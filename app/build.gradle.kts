@@ -32,11 +32,14 @@ val generateDesktopKeys = tasks.register("generateDesktopKeys") {
         rootDir.resolve("local.properties"),
     )
     val props = candidates.firstOrNull { it.isFile } ?: candidates.last()
-    inputs.files(listOf(props).filter { it.exists() })
+    // SOKOUL_NO_KEYS=1: a build for someone else carries no key at all (tools/build-friend.ps1).
+    val noKeys = System.getenv("SOKOUL_NO_KEYS") == "1"
+    inputs.property("noKeys", noKeys)
+    inputs.files(listOf(props).filter { it.exists() && !noKeys })
     outputs.dir(keysDir)
     doLast {
         val p = Properties()
-        if (props.isFile) props.inputStream().use { p.load(it) }
+        if (props.isFile && !noKeys) props.inputStream().use { p.load(it) }
         val keys = p.stringPropertyNames().filter { it.startsWith("sokoul.key.") }.sorted()
             .associate { it.removePrefix("sokoul.key.") to p.getProperty(it).trim() }
         fun esc(s: String) = s.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$")

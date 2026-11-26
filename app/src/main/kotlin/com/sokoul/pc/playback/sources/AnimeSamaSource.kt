@@ -126,13 +126,15 @@ internal object AnimeSamaParse {
  * reached, [direct] reads the site from the app and its players go to the local extractor.
  */
 class AnimeSamaSource(http: OkHttpClient, private val baseUrl: () -> String?, private val accessKey: () -> String?, private val probe: StreamProbe, private val localResolver: NativeEmbedResolver? = null,
-                      private val direct: AnimeSama? = null) {
+                      private val direct: AnimeSama? = null,
+                      /** Whether the owner of the account's server lets this device ask Anime-Sama (SourceAccess). */
+                      private val allowed: suspend () -> Boolean = { true }) {
     data class Result(val versions: List<PlayVersion> = emptyList(), val notices: List<SourceNotice> = emptyList())
     // A server that is off on the network may drop the connection instead of refusing it: 3 s to connect, so the
     // TV turns to the site without waiting the whole call time (29 s seen on the Formuler with Docker off).
     private val client = http.newBuilder().callTimeout(25, TimeUnit.SECONDS).connectTimeout(3, TimeUnit.SECONDS).build()
     private val json = Json { ignoreUnknownKeys = true }
-    suspend fun find(request: PlayRequest, names: List<String>, absolute: Int?): Result = withTimeoutOrNull(60_000L) {
+    suspend fun find(request: PlayRequest, names: List<String>, absolute: Int?): Result = if (!allowed()) Result() else withTimeoutOrNull(60_000L) {
         var unavailable = false
         val note = com.sokoul.pc.playback.session.StartClock::note
         val distinct = names.distinct()

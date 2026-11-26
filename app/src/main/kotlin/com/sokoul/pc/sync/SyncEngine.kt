@@ -59,6 +59,8 @@ class SyncEngine(
     private val onUi: suspend (() -> Unit) -> Unit = { it() },
     /** Called inside [onUi] after remote changes were merged: the screens read their data again. */
     private val afterRemoteChange: () -> Unit = {},
+    /** Runs after each cycle that reached the account (keys that follow the account, CloudKeys). Never fails a cycle. */
+    private val afterSync: suspend () -> Unit = {},
     private val clock: () -> Long = System::currentTimeMillis,
     private val newUuid: () -> String = { UUID.randomUUID().toString() },
 ) {
@@ -119,6 +121,11 @@ class SyncEngine(
                 FAILED
             }
             if (problem == null) {
+                try {
+                    afterSync()
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                }
                 val now = clock()
                 db.putSetting(LAST_OK, now.toString())
                 _status.value = SyncStatus(now, null)

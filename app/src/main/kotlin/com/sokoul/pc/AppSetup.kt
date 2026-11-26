@@ -85,6 +85,8 @@ fun realDeps(db: DesktopDb, player: CompletableFuture<DesktopPlayer?>, loaded: (
     val gate = ConnectionGate()
     val nativeEmbedResolver = com.sokoul.pc.playback.sources.NativeEmbedResolver(catalog.http)
     appScope.coroutineContext[kotlinx.coroutines.Job]?.invokeOnCompletion { nativeEmbedResolver.close() }
+    // Signed in to an account, the sites follow the owner's choice on the server (provider-policy).
+    val sourceAccess = com.sokoul.pc.account.SourceAccess(com.sokoul.pc.account.SokoulAccount(com.sokoul.pc.account.DbAccountStore(db), http))
     val realSources = RealSources(
         db, debrid, catalog,
         DebridTransfers(RealDebridApi(catalog.http, { ProviderConfig.key(db, "realdebrid") })),
@@ -114,6 +116,7 @@ fun realDeps(db: DesktopDb, player: CompletableFuture<DesktopPlayer?>, loaded: (
                     catalog.http, tmdb = { kind, id, language -> catalog.tmdb.namesAndImages(catalog.key(), kind, id, language) },
                 ),
             ).associateBy { it.name },
+            allowed = sourceAccess::allows,
         ),
         animeWeb = com.sokoul.pc.playback.sources.AniProjectSources(
             catalog.http,
@@ -129,6 +132,7 @@ fun realDeps(db: DesktopDb, player: CompletableFuture<DesktopPlayer?>, loaded: (
             localResolver = nativeEmbedResolver,
             // Without the Sokoul server (Docker off, or a TV away from the PC), the app reads Anime-Sama itself.
             direct = com.sokoul.sources.animesama.AnimeSama(catalog.http),
+            allowed = { sourceAccess.allows("AnimeSama") },
         ),
         kidsProfile = { profiles.current.kids },
     )

@@ -147,6 +147,8 @@ class AppDeps(
                 myList.reload()
                 alerts.reload()
             },
+            // Keys typed on one device follow the account to the others (openspec/changes/cloud-accounts).
+            afterSync = { com.sokoul.pc.account.CloudKeys(account, db).sync() },
         )
     }
     /** Pictures of live programmes: the guide's, else TMDB's for an unambiguous title. */

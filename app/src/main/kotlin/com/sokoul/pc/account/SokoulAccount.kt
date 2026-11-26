@@ -249,6 +249,10 @@ class SokoulAccount(
     suspend fun postWithSession(path: String, body: String): AccountResult<String> =
         authed(Request.Builder().post(body.toRequestBody(JSON_TYPE)), path) { it }
 
+    /** `DELETE` [path] with this device's session (a key removed on this device, CloudKeys). */
+    suspend fun deleteWithSession(path: String): AccountResult<String> =
+        authed(Request.Builder().delete(), path) { it }
+
     /** `PUT` [body] as JSON to [path] with this device's session (the account's credentials vault). */
     suspend fun putWithSession(path: String, body: String, expectedSession: String? = null): AccountResult<String> =
         authed(Request.Builder().put(body.toRequestBody(JSON_TYPE)), path, expectedSession) { it }

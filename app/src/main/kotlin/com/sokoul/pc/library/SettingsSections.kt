@@ -477,8 +477,8 @@ internal fun AboutPane(hooks: SettingsHooks) {
     // The licences of the anime data ask for their credit (manami's database is under ODbL).
     Label(
         L(
-            "Data: TMDB. Anime: Fribb anime-lists, manami-project anime-offline-database (ODbL), ARM, animeapi, Kitsu, Jikan, AniList, SeaDex (releases.moe), AniSkip. Sokoul is not endorsed by these services.",
-            "Données : TMDB. Animés : Fribb anime-lists, manami-project anime-offline-database (ODbL), ARM, animeapi, Kitsu, Jikan, AniList, SeaDex (releases.moe), AniSkip. Sokoul n'est pas approuvé par ces services.",
+            "This product uses the TMDB API but is not endorsed or certified by TMDB. Also: TheTVDB (metadata provided by TheTVDB), TVmaze (CC BY-SA), OMDb, fanart.tv, OpenSubtitles, Subdl, MangaDex. Anime: Fribb anime-lists, manami-project anime-offline-database (ODbL), ARM, animeapi, Kitsu, Jikan, AniList, SeaDex (releases.moe), AniSkip. Sokoul is not endorsed by these services.",
+            "Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB. Aussi : TheTVDB (métadonnées fournies par TheTVDB), TVmaze (CC BY-SA), OMDb, fanart.tv, OpenSubtitles, Subdl, MangaDex. Animés : Fribb anime-lists, manami-project anime-offline-database (ODbL), ARM, animeapi, Kitsu, Jikan, AniList, SeaDex (releases.moe), AniSkip. Sokoul n'est pas approuvé par ces services.",
         ).text(),
         Type.Meta, Palette.Secondary, Modifier.padding(start = 30.dp, end = 30.dp, bottom = 60.dp).testTag("settings-credits"),
     )

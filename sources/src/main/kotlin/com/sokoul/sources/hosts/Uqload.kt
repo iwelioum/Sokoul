@@ -82,8 +82,9 @@ class Uqload(private val fetcher: PageFetcher) : HostExtractor {
     private companion object {
         val videoId = Regex("[A-Za-z0-9_-]+")
         val uqloadName = Regex("[a-z]{2,24}")
-        val tracksBlock = Regex("""tracks\s*:\s*\[([\s\S]{0,8000}?)]""")
-        val trackEntry = Regex("""\{[^{}]*}""")
+        val tracksBlock = Regex("""tracks\s*:\s*\[([\s\S]{0,8000}?)\]""")
+        // Android's ICU regex rejects an unescaped "}": escape both braces.
+        val trackEntry = Regex("""\{[^{}]*\}""")
         val subtitleFile = Regex(""".+\.(vtt|srt)""", RegexOption.IGNORE_CASE)
         val defaultFlag = Regex("""["']?default["']?\s*:\s*["']?true""", RegexOption.IGNORE_CASE)
         val languages = listOf(

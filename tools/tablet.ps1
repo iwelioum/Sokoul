@@ -1,6 +1,8 @@
 # Builds the TV/tablet APK with the private API keys, installs it on the tablet and starts Sokoul.
 # Keys: $env:SOKOUL_KEYS_FILE, else ~/.sokoul-private/tv-keys.properties (outside the checkout, never committed).
-param([string]$Device = '192.168.129.24:45153')
+# Default: the Galaxy Tab S7 FE over USB (serial TABLET-SERIAL). Over Wi-Fi: -Device 192.168.0.24:5555 after
+# `adb -s TABLET-SERIAL tcpip 5555` (lost at each reboot).
+param([string]$Device = 'TABLET-SERIAL')
 $ErrorActionPreference = 'Continue'
 $root = Split-Path $PSScriptRoot -Parent
 if (!$env:SOKOUL_KEYS_FILE) { $env:SOKOUL_KEYS_FILE = Join-Path $HOME '.sokoul-private\tv-keys.properties' }
@@ -8,7 +10,7 @@ if (!(Test-Path $env:SOKOUL_KEYS_FILE)) { Write-Host "Keys file missing: $env:SO
 & (Join-Path $PSScriptRoot 'build-tv.ps1')
 if ($LASTEXITCODE -ne 0) { Write-Host 'Build failed.' -ForegroundColor Red; exit 1 }
 $apk = Join-Path $root 'build-output\tv\outputs\apk\release\tv-release.apk'
-adb connect $Device | Out-Null
+if ($Device -match ':') { adb connect $Device | Out-Null }
 adb -s $Device install -r $apk
 if ($LASTEXITCODE -ne 0) { Write-Host 'Install failed.' -ForegroundColor Red; exit 1 }
 # Compiled ahead of time at once: installed with adb, the app otherwise runs interpreted until the system compiles it

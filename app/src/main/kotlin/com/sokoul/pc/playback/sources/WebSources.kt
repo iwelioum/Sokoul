@@ -239,6 +239,8 @@ class WebSources(
     private val probe: StreamProbe,
     private val localResolver: NativeEmbedResolver? = null,
     private val direct: Map<String, WebSource> = emptyMap(),
+    /** Whether the owner of the account's server lets this device ask a source (SourceAccess); all by default. */
+    private val allowed: suspend (String) -> Boolean = { true },
 ) {
     // A server that is off on the network may drop the connection instead of refusing it: 3 s to connect.
     private val client = http.newBuilder().callTimeout(CALL_SECONDS, TimeUnit.SECONDS).connectTimeout(3, TimeUnit.SECONDS).build()
@@ -252,7 +254,7 @@ class WebSources(
     /** One list per source, in the order they answer. */
     suspend fun find(request: PlayRequest, onSource: suspend (List<PlayVersion>) -> Unit) {
         val base = base()
-        val routes = WebRoutes.of(request).filter { it.source in direct || base != null }
+        val routes = WebRoutes.of(request).filter { (it.source in direct || base != null) && allowed(it.source) }
         coroutineScope {
             routes.map { route ->
                 async {
