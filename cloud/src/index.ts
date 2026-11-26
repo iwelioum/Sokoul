@@ -9,6 +9,7 @@
 
 import { accessEmail } from './access';
 import * as accounts from './accounts';
+import * as providers from './providers';
 import * as keys from './keys';
 import * as sync from './sync';
 import { linkPage } from './page';
@@ -32,7 +33,7 @@ export async function route(request: Request, env: Env, now: number): Promise<Re
   const path = url.pathname;
   const method = request.method;
 
-  if (path === '/health' && method === 'GET') return json({ status: 'ok', service: 'sokoul-cloud' });
+  if (path === '/health' && method === 'GET') return json({ status: 'ok', service: 'sokoul-cloud', passwords: false });
 
   // --- Access door ------------------------------------------------------------------------------------------------
   if (path === '/web/link' && method === 'GET') {
@@ -119,6 +120,14 @@ export async function route(request: Request, env: Env, now: number): Promise<Re
       return json(await accounts.invite(env, me, (await readJson<{ email?: string }>(request, 4096)).email, now), 201);
     }
     if (parts.length === 2 && method === 'DELETE') { await accounts.deleteInvite(env, me, b); return noContent(); }
+  }
+  if (a === 'providers') {
+    if (b === 'allowed' && parts.length === 2 && method === 'GET') return json(await providers.allowedFor(env, me.role));
+    if (parts.length === 1 && method === 'GET') return json(await providers.list(env, me));
+    if (parts.length === 2 && method === 'PUT') {
+      await providers.set(env, me, b, (await readJson<{ access?: string }>(request, 1024)).access, now);
+      return noContent();
+    }
   }
   if (a === 'members') {
     if (parts.length === 1 && method === 'GET') return json(await accounts.listMembers(env, me));

@@ -19,6 +19,9 @@ p { margin: 0 0 12px; }
 .row .title { overflow-wrap: anywhere; }
 .row .detail { color: var(--text-2); font-size: 15px; }
 .inline { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+select { font: inherit; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 10px 12px; min-height: 44px; }
+select:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 input { flex: 1; min-width: 200px; font: inherit; color: var(--text); background: var(--field); border: 1px solid var(--line);
   border-radius: var(--radius); padding: 12px 14px; }
 input:focus-visible, button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }

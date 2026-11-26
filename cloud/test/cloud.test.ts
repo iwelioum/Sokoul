@@ -188,3 +188,22 @@ describe('members', () => {
     expect((await call('GET', '/api/invites', { token: owner })).body.some((i: any) => i.email === 'lea@example.com')).toBe(false);
   });
 });
+
+describe('streaming-site policy', () => {
+  it('keeps unverified sites for the owner until the owner opens one to members', async () => {
+    const { owner, member } = await ownerAndMember();
+    const mine = (await call('GET', '/api/providers/allowed', { token: owner })).body;
+    expect(mine.sources.coflix).toBe(true);
+    expect(mine.unknownAllowed).toBe(true);
+    const theirs = (await call('GET', '/api/providers/allowed', { token: member })).body;
+    expect(theirs.sources.coflix).toBe(false);
+    expect(theirs.unknownAllowed).toBe(false);
+
+    expect((await call('PUT', '/api/providers/coflix', { token: member, body: { access: 'all' } })).status).toBe(403);
+    expect((await call('PUT', '/api/providers/coflix', { token: owner, body: { access: 'all' } })).status).toBe(204);
+    expect((await call('GET', '/api/providers/allowed', { token: member })).body.sources.coflix).toBe(true);
+    expect((await call('PUT', '/api/providers/coflix', { token: owner, body: { access: 'off' } })).status).toBe(204);
+    expect((await call('GET', '/api/providers/allowed', { token: owner })).body.sources.coflix).toBe(false);
+    expect((await call('PUT', '/api/providers/tmdb', { token: owner, body: { access: 'all' } })).status).toBe(404);
+  });
+});

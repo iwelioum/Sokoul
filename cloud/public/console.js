@@ -224,6 +224,23 @@ function membersSection(me) {
   });
 }
 
+/** Owner: which unverified streaming sites members' apps may use. Same rule as the PC server's Sources page. */
+function sitesSection() {
+  return section('Sites pour les membres', async ({ status }) => {
+    const { providers } = await api('GET', '/api/providers');
+    const LABELS = { off: 'Personne', owner: 'Moi seulement', all: 'Tous les membres' };
+    return [
+      el('p.muted', 'Ces sites n’ont pas établi leur droit de diffuser ce qu’ils montrent. Par défaut, vous seul les utilisez.'),
+      ...providers.map((p) => {
+        const select = el('select', { ariaLabel: `Accès à ${p.name}` });
+        for (const [value, label] of Object.entries(LABELS)) select.append(el('option', { value, selected: value === p.access }, label));
+        select.addEventListener('change', () => act(status, () => api('PUT', `/api/providers/${encodeURIComponent(p.id)}`, { access: select.value }), `${p.name} : ${LABELS[select.value].toLowerCase()}.`));
+        return el('div.row', el('div.main', el('div.title', p.name)), select);
+      }),
+    ];
+  });
+}
+
 async function start() {
   try {
     if (!token) await signIn();
@@ -246,6 +263,7 @@ async function start() {
       el('p.muted', 'Votre compte, vos appareils et vos clés, que le PC soit allumé ou non.'),
       accountSection(me), devicesSection(), keysSection(), historySection(),
       me.role === 'owner' ? membersSection(me) : null,
+      me.role === 'owner' ? sitesSection() : null,
       el('div.inline', { style: 'margin-top:48px' }, signOut),
     );
   } catch (e) {
