@@ -3,6 +3,17 @@
 One section per phase of the private-infrastructure plan, newest first. Each records what was run, on which commit,
 and the result. A failure that existed before a change is listed as "baseline", never hidden.
 
+## Account cloud deployed, devices linked — 2026-11-26
+
+| Suite | Result |
+| --- | --- |
+| `gradlew :app:test` | 676 tests, 0 failures (AccountTest: the cloud hides name sign-in) |
+| `gradlew :server:test` | 137 tests, 1 failure = the Phase 0 baseline (`CatalogTest:86`) |
+| `cd cloud; npm test` | 14 tests, 0 failures (site policy: member refused, owner opens, off) |
+| Devices | TV and tablet linked to `account.sokoul.example`; update installed with `install -r`; no crash |
+
+Not checked: the TV and tablet with the PC switched off.
+
 ## Cloud accounts and keyless build — 2026-11-26
 
 Account cloud (`cloud/`, not deployed), app `CloudKeys`, account console, `tools/export-cloud.py`,
