@@ -234,7 +234,7 @@ class CatalogTest {
     @Test fun `each user uses their own key`() = testApplication {
         val s = server().also { it.install(this) }
         val (owner, ownerId) = client.owner(s)
-        val invite = client.postJson("/api/invites", token = owner).json().str("code")
+        val invite = client.invite(owner).json().str("code")
         val member = client.postJson("/api/auth/join", """{"code":"$invite","name":"Bo","passphrase":"another long phrase"}""").json().str("token")
         val memberId = client.getWith("/api/me", member).json().str("id")
         assertEquals(HttpStatusCode.Conflict, client.getWith("/api/catalog/search?q=x", member).status)

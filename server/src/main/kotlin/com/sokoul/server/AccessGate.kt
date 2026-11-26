@@ -11,6 +11,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.longOrNull
+import io.ktor.util.AttributeKey
 import org.slf4j.LoggerFactory
 import java.math.BigInteger
 import java.net.Inet4Address
@@ -26,6 +27,8 @@ import java.security.interfaces.RSAPublicKey
 import java.security.spec.RSAPublicKeySpec
 import java.time.Duration
 import java.util.Base64
+
+internal val AccessEmail = AttributeKey<String>("SokoulAccessEmail")
 
 /**
  * First lock of design D4: who may reach the server at all.
@@ -46,22 +49,22 @@ class AccessGate(
     private val nowSeconds: () -> Long = { System.currentTimeMillis() / 1000 },
 ) {
     sealed interface Decision {
-        data object Allow : Decision
+        data class Allow(val email: String? = null) : Decision
         data class Deny(val reason: String) : Decision
     }
 
     /** Decides for one request. [header] looks a request header up by name (case-insensitive). */
     suspend fun check(path: String, remoteAddress: String, header: (String) -> String?): Decision {
-        if (path == HEALTH_PATH) return Decision.Allow
+        if (path == HEALTH_PATH) return Decision.Allow()
         val access = config.access
         if (access == null) {
             if (CLOUDFLARE_HEADERS.any { header(it) != null }) return Decision.Deny("cloudflare_without_access")
-            return if (isAllowedLocal(remoteAddress, config.lan)) Decision.Allow else Decision.Deny("remote_address")
+            return if (isAllowedLocal(remoteAddress, config.lan, config.lanSubnets)) Decision.Allow() else Decision.Deny("remote_address")
         }
         // Devices at home (the PC itself, and the TV or tablet on the LAN when `lan=true`) reach the server directly; only
         // what came through Cloudflare, which always adds its `Cf-*` headers, must show an Access assertion.
         val throughCloudflare = CLOUDFLARE_HEADERS.any { header(it) != null }
-        if (!throughCloudflare && isAllowedLocal(remoteAddress, config.lan)) return Decision.Allow
+        if (!throughCloudflare && isAllowedLocal(remoteAddress, config.lan, config.lanSubnets)) return Decision.Allow()
         val token = header(ASSERTION_HEADER)?.trim()
         if (token.isNullOrEmpty()) return Decision.Deny("missing_assertion")
         return verifyAssertion(token, access)
@@ -99,7 +102,7 @@ class AccessGate(
         if (now > exp + LEEWAY_SECONDS) return Decision.Deny("expired")
         val nbf = payload.long("nbf")
         if (nbf != null && now < nbf - LEEWAY_SECONDS) return Decision.Deny("not_yet_valid")
-        return Decision.Allow
+        return Decision.Allow(payload.string("email")?.let(Accounts::normalizeEmail))
     }
 
     companion object {
@@ -110,6 +113,9 @@ class AccessGate(
         private val log = LoggerFactory.getLogger(AccessGate::class.java)
         private val json = Json { ignoreUnknownKeys = true }
         private val IPV4 = Regex("^\\d{1,3}(\\.\\d{1,3}){3}$")
+
+        /** True when the request carries a Cloudflare header, i.e. it came through the tunnel (the lock already checked it). */
+        fun fromCloudflare(header: (String) -> String?): Boolean = CLOUDFLARE_HEADERS.any { header(it) != null }
 
         private fun decodeB64(s: String): ByteArray? = runCatching { Base64.getUrlDecoder().decode(s) }.getOrNull()
 
@@ -124,10 +130,12 @@ class AccessGate(
          * Whether [remoteAddress] (an IP literal from the socket; never resolved through DNS) is loopback, or a
          * private-LAN address when [lan] is on.
          */
-        fun isAllowedLocal(remoteAddress: String, lan: Boolean): Boolean {
+        fun isAllowedLocal(remoteAddress: String, lan: Boolean, subnets: List<Cidr> = emptyList()): Boolean {
             val address = parseIpLiteral(remoteAddress) ?: return remoteAddress == "localhost"
             if (address.isLoopbackAddress) return true
             if (!lan) return false
+            // Declared blocks only (S4): the home network, plus e.g. 100.64.0.0/10 for Tailscale when the owner adds it.
+            if (subnets.isNotEmpty()) return subnets.any { it.contains(address) }
             return when (address) {
                 is Inet4Address -> address.isSiteLocalAddress || address.isLinkLocalAddress
                 // fc00::/7 (unique local) and fe80::/10 (link local).

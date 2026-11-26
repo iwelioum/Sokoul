@@ -37,6 +37,17 @@ class Database private constructor(val file: File) {
         }
     }
 
+    /** Reserves the write lock before a read that decides what to write. */
+    fun <T> writeTransaction(block: (Connection) -> T): T = connection { c ->
+        c.createStatement().use { it.execute("BEGIN IMMEDIATE") }
+        try {
+            block(c).also { c.createStatement().use { st -> st.execute("COMMIT") } }
+        } catch (t: Throwable) {
+            runCatching { c.createStatement().use { it.execute("ROLLBACK") } }.onFailure(t::addSuppressed)
+            throw t
+        }
+    }
+
     fun update(sql: String, vararg args: Any?): Int = connection { it.update(sql, *args) }
 
     fun <T> query(sql: String, vararg args: Any?, row: (ResultSet) -> T): List<T> =
@@ -217,6 +228,35 @@ object Migrations {
                     PRIMARY KEY (user_id, service)
                 )
                 """,
+            ),
+        ),
+        Migration(5, "invitation email", listOf("ALTER TABLE invites ADD COLUMN email TEXT")),
+        Migration(
+            6, "provider access policy",
+            listOf(
+                """
+                CREATE TABLE provider_policy (
+                    provider TEXT PRIMARY KEY,
+                    access TEXT NOT NULL CHECK (access IN ('off', 'owner', 'all')),
+                    updated_at INTEGER NOT NULL
+                )
+                """,
+            ),
+        ),
+        Migration(
+            7, "key loans",
+            listOf(
+                """
+                CREATE TABLE key_loans (
+                    borrower_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    service TEXT NOT NULL,
+                    lender_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    created_at INTEGER NOT NULL,
+                    PRIMARY KEY (borrower_id, service)
+                )
+                """,
+                "CREATE INDEX key_loans_lender ON key_loans(lender_id)",
+                "CREATE TABLE instance_settings (name TEXT PRIMARY KEY, value TEXT NOT NULL)",
             ),
         ),
     )

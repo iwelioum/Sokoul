@@ -18,9 +18,11 @@ import com.sokoul.sources.hosts.Hosts
 import com.sokoul.sources.purstream.PurStream
 import com.sokoul.sources.voirdrama.VoirDrama
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
@@ -124,10 +126,17 @@ class Playback(
     private val versionTtlMillis: Long = 2 * 60 * 60 * 1000L,
     maxResolutionsPerUser: Int = 2,
     private val debrid: WebDebrid? = null,
+    /** Who may use each site (Phase 3); null in tests that do not care. */
+    private val policy: ProviderPolicy? = null,
 ) {
+    private fun allowed(sourceName: String, role: Role): Boolean =
+        sourceName == WebDebrid.NAME || policy?.allows(Providers.idOf(sourceName), role) ?: true
+
     private class Stored(val sessionId: String, val link: SourceLink, val expiresAt: Long)
 
     private val versions = ConcurrentHashMap<String, Stored>()
+    /** A site that keeps failing is skipped for a while instead of costing every search its timeout. */
+    private val breaker = CircuitBreaker(nowMillis)
     private val resolutions = ConcurrencyLimiter(maxResolutionsPerUser)
 
     suspend fun versions(principal: SessionPrincipal, query: SourceQuery): VersionsBody {
@@ -138,10 +147,13 @@ class Playback(
                 if (kind == query.kind && id == query.tmdbId && language == "fr-FR") work.names
                 else runCatching { names(apiKey, kind, id, language).names }.getOrNull()
             }
-            val list = sources.create(lookup, work.anime) + listOfNotNull(debrid?.source(principal.userId, work))
+            val sites = sources.create(lookup, work.anime)
+            val open = withContext(Dispatchers.IO) { sites.filter { allowed(it.name, principal.role) } }
+            val list = open + listOfNotNull(debrid?.source(principal.userId, work))
             val results = coroutineScope {
                 list.map { source ->
                     async {
+                        if (!breaker.allow(source.name)) return@async source.name to SourceResult.Unavailable(PAUSED)
                         val r = try {
                             withTimeoutOrNull(sourceTimeoutMillis) { source.find(query) } ?: SourceResult.Unavailable(SourceResult.TIMEOUT)
                         } catch (e: CancellationException) {
@@ -149,6 +161,8 @@ class Playback(
                         } catch (e: Exception) {
                             SourceResult.Unavailable(SourceResult.NETWORK)
                         }
+                        // A site that answers (even "not found") is alive; only failures count.
+                        if (r is SourceResult.Unavailable) breaker.failure(source.name) else breaker.success(source.name)
                         source.name to r
                     }
                 }.awaitAll()
@@ -178,6 +192,8 @@ class Playback(
         val stored = versions[versionId]?.takeIf { it.sessionId == principal.sessionId && it.expiresAt > nowMillis() }
             ?: throw ApiError(404, "unknown_version")
         val link = stored.link
+        // The owner may have closed the site since the list was made.
+        if (!withContext(Dispatchers.IO) { allowed(link.source, principal.role) }) throw ApiError(403, "source_disabled")
         return resolutions.run(principal.userId) {
             if (link.source == WebDebrid.NAME && debrid != null) {
                 val media = withTimeoutOrNull(hostTimeoutMillis) { debrid.resolve(principal.userId, link.url) }
@@ -236,6 +252,8 @@ class Playback(
     }
 
     companion object {
+        /** A source skipped by the breaker: it failed several times in a row and rests for a few minutes. */
+        const val PAUSED = "paused"
         private val LANGUAGE_ORDER = listOf(AudioLanguage.VF, AudioLanguage.MULTI, AudioLanguage.VOSTFR, AudioLanguage.VO)
 
         /** French audio first (VF, MULTI, VOSTFR, VO, then unknown), then the best picture, then direct links before player pages. */

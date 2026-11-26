@@ -20,9 +20,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.Dns
+import okhttp3.Interceptor
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
+import java.io.IOException
 import java.net.Proxy
 import java.net.UnknownHostException
 import java.util.TimeZone
@@ -256,6 +259,20 @@ class LiveTv(
     }
 }
 
+/**
+ * Outbound calls to addresses a user or a third party chose (IPTV, key checks, subtitles): private, loopback and
+ * link-local addresses are refused. The DNS filter covers names; OkHttp skips DNS for an IP literal such as
+ * `http://192.168.1.1/`, and a redirect may point anywhere, so every connection's real socket address is checked too.
+ */
 internal fun OkHttpClient.Builder.onlyPublicInternet(): OkHttpClient.Builder = proxy(Proxy.NO_PROXY).dns { host ->
     Dns.SYSTEM.lookup(host).filter(StreamRelay::isPublicAddress).ifEmpty { throw UnknownHostException("Private upstream") }
+}.addNetworkInterceptor(PublicSocketOnly)
+
+/** Refuses a connection whose socket address is not on the public Internet (see [onlyPublicInternet]). */
+internal object PublicSocketOnly : Interceptor {
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val address = chain.connection()?.route()?.socketAddress?.address
+        if (address != null && !StreamRelay.isPublicAddress(address)) throw IOException("Private upstream")
+        return chain.proceed(chain.request())
+    }
 }

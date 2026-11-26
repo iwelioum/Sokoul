@@ -12,16 +12,25 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.util.concurrent.TimeUnit
 
 class SessionsTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -115,7 +124,7 @@ class SessionsTest {
         val tvId = tvLogin.str("sessionId")
 
         // A member cannot touch the owner's devices.
-        val code = client.postJson("/api/invites", token = pc).json().str("code")
+        val code = client.invite(pc).json().str("code")
         val member = client.postJson("/api/auth/join", """{"code":"$code","name":"Sam","passphrase":"sam's long phrase"}""").json().str("token")
         assertEquals(HttpStatusCode.NotFound, client.delete("/api/sessions/$tvId") { header(HttpHeaders.Authorization, "Bearer $member") }.status)
         assertEquals(HttpStatusCode.OK, client.getWith("/api/me", tv).status)
@@ -138,5 +147,70 @@ class SessionsTest {
         assertEquals(HttpStatusCode.Unauthorized, client.getWith("/api/me", phone).status)
         assertEquals(HttpStatusCode.Unauthorized, client.postJson("/api/auth/logout", token = phone).status)
         assertEquals(HttpStatusCode.OK, client.getWith("/api/me", pc).status)
+    }
+
+    @Test fun `changing a password requires the current one and keeps only this device`() = testApplication {
+        val s = TestServer(tmp).also { it.install(this) }
+        val pc = client.setupOwner()
+        val phone = client.login(OWNER, OWNER_PASS).json()
+        val second = phone.str("token")
+        val stream = s.services.relay.register(phone.str("sessionId"),
+            ResolvedMedia("https://fixture.example.test/media.m3u8", hls = true, headers = emptyMap()))
+        val next = "different fictional passphrase"
+        suspend fun change(current: String, proposed: String) =
+            client.postJson("/api/me/passphrase", """{"current":"$current","next":"$proposed"}""", pc)
+        assertEquals("weak_passphrase", change(OWNER_PASS, "short").json().str("error"))
+        assertEquals("passphrase_unchanged", change(OWNER_PASS, OWNER_PASS).json().str("error"))
+        repeat(5) { assertEquals("incorrect_passphrase", change("incorrect", next).json().str("error")) }
+        assertEquals(HttpStatusCode.TooManyRequests, change(OWNER_PASS, next).status)
+        assertEquals(HttpStatusCode.OK, client.getWith("/api/me", second).status)
+
+        s.advance(15 * MINUTE)
+        val oldProof = s.services.accounts.verify(OWNER, OWNER_PASS)!!
+        assertEquals(HttpStatusCode.NoContent, change(OWNER_PASS, next).status)
+        assertEquals(null, s.services.accounts.openSession(oldProof, "Stale", s.services.sessions))
+        assertEquals(HttpStatusCode.Unauthorized, client.login(OWNER, OWNER_PASS).status)
+        assertEquals(HttpStatusCode.OK, client.login(OWNER, next).status)
+        assertEquals(HttpStatusCode.Unauthorized, client.getWith("/api/me", second).status)
+        assertEquals(HttpStatusCode.OK, client.getWith("/api/me", pc).status)
+        assertEquals(0, s.services.relay.size)
+        assertEquals(HttpStatusCode.NotFound, client.get(stream.url).status)
+    }
+
+    @Test fun `signing out other devices keeps the caller and does not affect another account`() = testApplication {
+        TestServer(tmp).install(this)
+        val owner = client.setupOwner()
+        val code = client.invite(owner).json().str("code")
+        val member = client.postJson("/api/auth/join", """{"code":"$code","name":"Sam","passphrase":"sam's long phrase"}""").json().str("token")
+        val second = client.login("Sam", "sam's long phrase").json().str("token")
+        assertEquals(HttpStatusCode.Unauthorized, client.postJson("/api/sessions/revoke-others").status)
+        repeat(2) {
+            assertEquals(HttpStatusCode.NoContent, client.postJson("/api/sessions/revoke-others", token = member).status)
+        }
+        assertEquals(HttpStatusCode.OK, client.getWith("/api/me", member).status)
+        assertEquals(HttpStatusCode.OK, client.getWith("/api/me", owner).status)
+        assertEquals(HttpStatusCode.Unauthorized, client.getWith("/api/me", second).status)
+    }
+
+    @Test fun `other device revocation cancels an upstream response already in progress`() = testApplication {
+        MockWebServer().use { provider ->
+            provider.enqueue(MockResponse().setBody("fixture video").setBodyDelay(20, TimeUnit.SECONDS))
+            provider.start()
+            val s = TestServer(tmp).also { it.install(this) }
+            val pc = client.setupOwner()
+            val phone = client.login(OWNER, OWNER_PASS).json()
+            val stream = s.services.relay.register(phone.str("sessionId"),
+                ResolvedMedia(provider.url("/media.mp4").toString(), hls = false, headers = emptyMap()))
+            coroutineScope {
+                val reading = async(Dispatchers.IO) { client.get(stream.url) }
+                try {
+                    assertNotNull(withContext(Dispatchers.IO) { provider.takeRequest(5, TimeUnit.SECONDS) })
+                    assertEquals(HttpStatusCode.NoContent, client.postJson("/api/sessions/revoke-others", token = pc).status)
+                    assertEquals(HttpStatusCode.NotFound, withTimeout(5_000) { reading.await().status })
+                } finally {
+                    reading.cancel()
+                }
+            }
+        }
     }
 }

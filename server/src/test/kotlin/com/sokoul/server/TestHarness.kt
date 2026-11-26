@@ -87,3 +87,6 @@ suspend fun HttpClient.setupOwner(
 
 suspend fun HttpClient.login(name: String, passphrase: String, device: String = "Phone", extra: HttpRequestBuilder.() -> Unit = {}) =
     postJson("/api/auth/login", """{"name":"$name","passphrase":"$passphrase","deviceName":"$device"}""", extra = extra)
+
+suspend fun HttpClient.invite(token: String, email: String = "sam@example.test") =
+    postJson("/api/invites", """{"email":"$email"}""", token)

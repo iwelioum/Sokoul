@@ -88,6 +88,15 @@ class SessionStore(
         nowMillis(), sessionId, userId,
     ) == 1
 
+    fun revokeOthers(userId: String, sessionId: String): Set<String> =
+        db.connection { revokeOthers(it, userId, sessionId) }
+
+    internal fun revokeOthers(c: Connection, userId: String, sessionId: String): Set<String> = c.query(
+        "UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND id <> ? AND revoked_at IS NULL " +
+            "AND EXISTS (SELECT 1 FROM sessions WHERE id = ? AND user_id = ? AND revoked_at IS NULL AND expires_at > ?) RETURNING id",
+        nowMillis(), userId, sessionId, sessionId, userId, nowMillis(),
+    ) { it.getString(1) }.toSet()
+
     companion object {
         const val TOKEN_BYTES = 32
         const val TTL_MILLIS = 30L * 24 * 60 * 60 * 1000

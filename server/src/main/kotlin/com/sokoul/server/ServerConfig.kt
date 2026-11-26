@@ -20,6 +20,9 @@ import java.util.Properties
  * | `vault.keyFile`     | `SOKOUL_SERVER_VAULT_KEY_FILE`       | `vault.key` next to the config |
  * | `web.dir`           | `SOKOUL_SERVER_WEB_DIR`              | `web/` of the checkout or the install |
  * | `ffmpeg.path`       | `SOKOUL_SERVER_FFMPEG`               | `ffmpeg` on PATH, if any      |
+ * | `remote.video`      | `SOKOUL_SERVER_REMOTE_VIDEO`         | `false`: no video through the tunnel |
+ * | `lan.subnets`       | `SOKOUL_SERVER_LAN_SUBNETS`          | every private range, when `lan` is on |
+ * | `lan.url`           | `SOKOUL_SERVER_LAN_URL`              | `http://<this PC's home address>:<port>` |
  *
  * [toString] never prints the Access audience; nothing here should reach a log in clear.
  */
@@ -38,6 +41,15 @@ class ServerConfig(
     val ffmpegPath: String? = null,
     val sportsBase: String = "http://127.0.0.1:25565",
     val sportsAccessKey: String? = null,
+    /**
+     * Whether video may be relayed to a caller that came through Cloudflare. Off by default: Cloudflare's terms
+     * reserve serving video on its network to paid products (docs/security/THREAT_MODEL.md, S10).
+     */
+    val remoteVideo: Boolean = false,
+    /** With `lan` on, only these blocks pass the network lock without Access; empty = every private range. */
+    val lanSubnets: List<Cidr> = emptyList(),
+    /** The address phones at home open for video (shown when remote video is refused); null when `lan` is off. */
+    val lanUrl: String? = null,
 ) {
     /** Cloudflare Access settings; present only when both the team domain and the audience are set. */
     class AccessConfig(val teamDomain: String, val audience: String) {
@@ -47,7 +59,7 @@ class ServerConfig(
     }
 
     override fun toString(): String =
-        "ServerConfig(port=$port, bind=$bind, lan=$lan, dataDir=$dataDir, access=${access ?: "off"})"
+        "ServerConfig(port=$port, bind=$bind, lan=$lan, lanSubnets=$lanSubnets, dataDir=$dataDir, access=${access ?: "off"})"
 
     companion object {
         const val DEFAULT_PORT = 25570
@@ -67,6 +79,9 @@ class ServerConfig(
             "ffmpeg.path" to "SOKOUL_SERVER_FFMPEG",
             "sports.base" to "SOKOUL_SERVER_SPORTS_BASE",
             "sports.accessKey" to "SOKOUL_SERVER_SPORTS_ACCESS_KEY",
+            "remote.video" to "SOKOUL_SERVER_REMOTE_VIDEO",
+            "lan.subnets" to "SOKOUL_SERVER_LAN_SUBNETS",
+            "lan.url" to "SOKOUL_SERVER_LAN_URL",
         )
 
         private val HOST = Regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$")
@@ -107,13 +122,14 @@ class ServerConfig(
             val port = value("port")?.let { raw ->
                 raw.toIntOrNull()?.takeIf { it in 1..65535 } ?: throw IllegalArgumentException("port must be 1-65535")
             } ?: DEFAULT_PORT
-            val lan = value("lan")?.let { raw ->
+            fun flag(key: String): Boolean? = value(key)?.let { raw ->
                 when (raw.lowercase()) {
                     "true", "yes", "1", "on" -> true
                     "false", "no", "0", "off" -> false
-                    else -> throw IllegalArgumentException("lan must be true or false")
+                    else -> throw IllegalArgumentException("$key must be true or false")
                 }
-            } ?: false
+            }
+            val lan = flag("lan") ?: false
             val bind = value("bind") ?: if (lan) LAN_BIND else DEFAULT_BIND
             val dataDir = value("dataDir")?.let(::File)
                 ?: configFile?.absoluteFile?.parentFile
@@ -132,9 +148,14 @@ class ServerConfig(
             val vaultKeyFile = value("vault.keyFile")?.let(::File)
                 ?: File(configFile?.absoluteFile?.parentFile ?: dataDir, VAULT_KEY_FILE_NAME)
             val webDir = value("web.dir")?.let { File(it).absoluteFile }
+            val subnets = value("lan.subnets")?.let(Cidr::parseList).orEmpty()
             return ServerConfig(
                 port, bind, lan, dataDir, access, configFile, vaultKeyFile.absoluteFile, webDir, value("ffmpeg.path"),
                 value("sports.base") ?: "http://127.0.0.1:25565", value("sports.accessKey"),
+                remoteVideo = flag("remote.video") ?: false,
+                lanSubnets = subnets,
+                lanUrl = if (!lan) null else value("lan.url")?.trimEnd('/')
+                    ?: Cidr.homeAddress(subnets)?.let { "http://$it:$port" },
             )
         }
     }

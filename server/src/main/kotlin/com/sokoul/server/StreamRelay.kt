@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import okhttp3.Call
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
@@ -96,6 +97,7 @@ class StreamRelay(
     ) {
         @Volatile var lastAccess: Long = createdAt
         @Volatile var job: RemuxJob? = null
+        val upstreamCalls = mutableSetOf<Call>()
         val expiresAt: Long get() = createdAt + ttlMillis
     }
 
@@ -139,12 +141,15 @@ class StreamRelay(
         val compatible = mode != Mode.File || !Remuxer.needsRemux(probe, media.url)
         val id = Secrets.b64url(Secrets.bytes(32))
         val stream = Stream(id, sessionId, media, mode, probe, nowMillis(), Secrets.bytes(32), liveLease)
-        synchronized(streams) {
-            if (liveLease != null) streams.values.filter { it.liveLease == liveLease }.forEach(::remove)
-            // A session keeps its newest streams only.
-            streams.values.filter { it.sessionId == sessionId }.sortedBy { it.createdAt }
-                .dropLast(maxPerSession - 1).forEach(::remove)
-            streams[id] = stream
+        withContext(Dispatchers.IO) {
+            synchronized(streams) {
+                if (!sessionLive(sessionId)) throw ApiError(401, "unauthorized")
+                if (liveLease != null) streams.values.filter { it.liveLease == liveLease }.forEach(::remove)
+                // A session keeps its newest streams only.
+                streams.values.filter { it.sessionId == sessionId }.sortedBy { it.createdAt }
+                    .dropLast(maxPerSession - 1).forEach(::remove)
+                streams[id] = stream
+            }
         }
         val base = "/api/stream/$id"
         val subtitles = media.subtitles.map { (u, label, language) -> SubtitleBody(childPath(stream, 's', u), label, language) }
@@ -184,6 +189,11 @@ class StreamRelay(
         return true
     }
 
+    fun stopSessions(sessionIds: Set<String>) {
+        if (sessionIds.isEmpty()) return
+        synchronized(streams) { streams.values.filter { it.sessionId in sessionIds }.forEach(::remove) }
+    }
+
     /** Ends expired streams and stops remuxes idle for 30 minutes. Called every minute. */
     fun sweep() {
         val now = nowMillis()
@@ -202,8 +212,13 @@ class StreamRelay(
     fun remuxRunning(id: String): Boolean = streams[id]?.job != null
 
     private fun remove(s: Stream) {
-        streams.remove(s.id)
-        synchronized(s) { s.job?.stop(); s.job = null }
+        synchronized(s) {
+            streams.remove(s.id)
+            s.upstreamCalls.forEach(Call::cancel)
+            s.upstreamCalls.clear()
+            s.job?.stop()
+            s.job = null
+        }
     }
 
     /** Serves `/api/stream/<id>/<rest…>`. */
@@ -284,12 +299,22 @@ class StreamRelay(
         val builder = upstreamRequest(stream.media, target)
         val range = call.request.headers[HttpHeaders.Range]?.takeIf { RANGE.matches(it) }
         if (range != null && kind != 's') builder.header(HttpHeaders.Range, range)
-        val response = try {
-            withContext(Dispatchers.IO) { transport.newCall(builder.build()).execute() }
-        } catch (e: IOException) {
-            throw ApiError(502, "upstream_unavailable")
+        val upstream = transport.newCall(builder.build())
+        val registered = synchronized(stream) {
+            streams[stream.id] === stream && stream.upstreamCalls.add(upstream)
         }
-        response.use { r -> answer(call, stream, r, kind) }
+        if (!registered) return notFound(call)
+        try {
+            val response = withContext(Dispatchers.IO) { upstream.execute() }
+            response.use { r -> answer(call, stream, r, kind) }
+        } catch (e: IOException) {
+            if (call.response.isCommitted) throw e
+            if (upstream.isCanceled()) return notFound(call)
+            throw ApiError(502, "upstream_unavailable")
+        } finally {
+            synchronized(stream) { stream.upstreamCalls.remove(upstream) }
+            upstream.cancel()
+        }
     }
 
     private fun upstreamRequest(media: ResolvedMedia, url: HttpUrl) = Request.Builder().url(url).apply {

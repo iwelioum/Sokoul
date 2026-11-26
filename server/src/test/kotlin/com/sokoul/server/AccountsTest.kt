@@ -5,10 +5,15 @@ import com.sokoul.server.TestServer.Companion.MINUTE
 import com.sokoul.server.TestServer.Companion.OWNER
 import com.sokoul.server.TestServer.Companion.OWNER_PASS
 import io.ktor.client.request.get
+import io.ktor.client.request.delete
 import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.HttpHeaders
 import io.ktor.server.testing.testApplication
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -162,7 +167,7 @@ class AccountsTest {
         val owner = client.setupOwner()
         assertEquals(HttpStatusCode.Unauthorized, client.postJson("/api/invites").status)
 
-        val invite = client.postJson("/api/invites", token = owner)
+        val invite = client.invite(owner, " Sam@Example.Test ")
         assertEquals(HttpStatusCode.Created, invite.status)
         val body = invite.json()
         val code = body.str("code")
@@ -171,6 +176,7 @@ class AccountsTest {
         // Stored hashed only.
         val stored = s.db.query("SELECT code_hash FROM invites") { it.getBytes(1) }.single()
         assertArrayEquals(Secrets.sha256(code.replace("-", "")), stored)
+        assertEquals("sam@example.test", s.db.query("SELECT email FROM invites") { it.getString(1) }.single())
 
         val joined = client.postJson("/api/auth/join", """{"code":"${code.lowercase()}","name":"Sam","passphrase":"sam's long phrase","deviceName":"Tablet"}""")
         assertEquals(HttpStatusCode.Created, joined.status)
@@ -183,17 +189,109 @@ class AccountsTest {
         assertEquals(HttpStatusCode.BadRequest, reuse.status)
         assertEquals("""{"error":"invalid_invite"}""", reuse.bodyAsText())
 
-        val byMember = client.postJson("/api/invites", token = member)
+        val byMember = client.invite(member)
         assertEquals(HttpStatusCode.Forbidden, byMember.status)
         assertEquals("""{"error":"owner_only"}""", byMember.bodyAsText())
 
         assertEquals(HttpStatusCode.OK, client.login("sam", "sam's long phrase").status)
     }
 
+    @Test fun `remote invitations need the verified email and old codes still work on the host PC`() = testApplication {
+        val config = ServerConfig.from(Properties().apply {
+            setProperty("access.teamDomain", "team.cloudflareaccess.com")
+            setProperty("access.audience", "test-audience")
+        })
+        val jwt = TestJwt()
+        val s = TestServer(tmp, config)
+        s.install(this, AccessGate(config, AccessKeys({ jwt.jwks }), nowSeconds = { s.now / 1_000 }))
+        val owner = client.setupOwner()
+        assertEquals(HttpStatusCode.BadRequest, client.invite(owner, "invalid").status)
+        val code = client.invite(owner).json().str("code")
+        val expiry = s.now / 1_000 + 600
+        fun assertion(emailClaim: String) =
+            jwt.token("""{"iss":"https://team.cloudflareaccess.com","aud":"test-audience","exp":$expiry$emailClaim}""")
+        suspend fun join(code: String, name: String, assertion: String?) =
+            client.postJson("/api/auth/join", """{"code":"$code","name":"$name","passphrase":"fictional long passphrase"}""") {
+                if (assertion != null) {
+                    header(AccessGate.ASSERTION_HEADER, assertion)
+                    header("Cf-Access-Authenticated-User-Email", "sam@example.test")
+                }
+            }
+        repeat(6) {
+            val mismatch = join(code, "Sam", assertion(",\"email\":\"someone@example.test\""))
+            assertEquals(HttpStatusCode.Forbidden, mismatch.status)
+            assertEquals("invite_email_mismatch", mismatch.json().str("error"))
+        }
+        assertEquals("invite_email_mismatch", join(code, "Sam", assertion("")).json().str("error"))
+        assertEquals(HttpStatusCode.Created, join(code, "Sam", assertion(",\"email\":\" SAM@EXAMPLE.TEST \"")).status)
+        assertEquals(null, s.db.query("SELECT email FROM invites WHERE used_at IS NOT NULL") { it.getString(1) }.single())
+        val old = client.invite(owner).json().str("code")
+        s.db.update("UPDATE invites SET email = NULL WHERE code_hash = ?", Secrets.sha256(old.replace("-", "")))
+        assertEquals("invite_email_mismatch", join(old, "Lou", assertion(",\"email\":\"sam@example.test\"")).json().str("error"))
+        assertEquals(HttpStatusCode.Created, join(old, "Lou", null).status)
+    }
+
+    @Test fun `only the owner administers members and revocation and removal are scoped`() = testApplication {
+        val s = TestServer(tmp).also { it.install(this) }
+        val owner = client.setupOwner()
+        val ownerId = client.getWith("/api/me", owner).json().str("id")
+        val code = client.invite(owner).json().str("code")
+        val joined = client.postJson("/api/auth/join", """{"code":"$code","name":"Sam","passphrase":"sam's long phrase"}""").json()
+        val member = joined.str("token")
+        val memberId = joined.getValue("user").jsonObject.str("id")
+        val pendingCode = client.invite(owner, "guest@example.test").json().str("code")
+        val pendingResponse = client.getWith("/api/invites", owner)
+        val pending = Json.parseToJsonElement(pendingResponse.bodyAsText()).jsonArray.single().jsonObject
+        assertEquals(setOf("id", "email", "expiresAt"), pending.keys)
+        assertEquals("guest@example.test", pending.str("email"))
+        val invitePath = "/api/invites/${pending.str("id")}"
+        suspend fun delete(path: String, token: String) =
+            client.delete(path) { header(HttpHeaders.Authorization, "Bearer $token") }
+
+        for (response in listOf(client.invite(member), client.getWith("/api/invites", member), delete(invitePath, member),
+            client.getWith("/api/members", member), delete("/api/members/$memberId", member),
+            client.postJson("/api/credentials/import-pc", token = member))) {
+            assertEquals(HttpStatusCode.Forbidden, response.status)
+            assertEquals("owner_only", response.json().str("error"))
+        }
+        assertEquals(HttpStatusCode.Forbidden, delete("/api/members/$ownerId", owner).status)
+        assertEquals(HttpStatusCode.NoContent, delete(invitePath, owner).status)
+        assertEquals(HttpStatusCode.NotFound, delete(invitePath, owner).status)
+        assertEquals("invalid_invite", client.postJson("/api/auth/join",
+            """{"code":"$pendingCode","name":"Lou","passphrase":"lou's long phrase"}""").json().str("error"))
+        assertEquals("[]", client.getWith("/api/invites", owner).bodyAsText())
+
+        val memberOther = client.login("Sam", "sam's long phrase").json().str("token")
+        val listed = Json.parseToJsonElement(client.getWith("/api/members", owner).bodyAsText()).jsonArray.map { it.jsonObject }
+        assertEquals(listOf("owner", "member"), listed.map { it.str("role") })
+        assertEquals("2", listed.last().str("deviceCount"))
+        assertEquals(s.now.toString(), listed.last().str("lastSeenAt"))
+        assertEquals(setOf("id", "name", "role", "createdAt", "lastSeenAt", "deviceCount"), listed.last().keys)
+        for (id in listOf(memberId, ownerId)) {
+            s.services.vault.put(id, "tmdb", "fixture-key")
+            s.services.sync.push(id, listOf(SyncChange("resume", "profile", "movie:42", s.now,
+                kind = "movie", tmdbId = 42, positionMs = 40, durationMs = 120, title = "Fixture")))
+        }
+        val stream = s.services.relay.register(joined.str("sessionId"),
+            ResolvedMedia("https://fixture.example.test/media.m3u8", hls = true, headers = emptyMap()))
+        assertEquals(1, s.services.relay.size)
+        assertEquals(HttpStatusCode.NoContent, delete("/api/members/$memberId", owner).status)
+        for (token in listOf(member, memberOther)) {
+            assertEquals(HttpStatusCode.Unauthorized, client.getWith("/api/me", token).status)
+        }
+        assertEquals(0, s.services.relay.size)
+        assertEquals(HttpStatusCode.NotFound, client.get(stream.url).status)
+        assertEquals(HttpStatusCode.Unauthorized, client.login("Sam", "sam's long phrase").status)
+        for (table in listOf("credentials", "sync_resume", "sessions")) {
+            assertEquals(listOf(ownerId), s.db.query("SELECT user_id FROM $table") { it.getString(1) })
+        }
+        assertEquals(HttpStatusCode.OK, client.getWith("/api/me", owner).status)
+    }
+
     @Test fun `an invitation expires after 24 hours and names stay unique`() = testApplication {
         val s = TestServer(tmp).also { it.install(this) }
         val owner = client.setupOwner()
-        val first = client.postJson("/api/invites", token = owner).json().str("code")
+        val first = client.invite(owner).json().str("code")
         val taken = client.postJson("/api/auth/join", """{"code":"$first","name":"ANA","passphrase":"a long passphrase"}""")
         assertEquals(HttpStatusCode.Conflict, taken.status)
         assertEquals("""{"error":"name_taken"}""", taken.bodyAsText())

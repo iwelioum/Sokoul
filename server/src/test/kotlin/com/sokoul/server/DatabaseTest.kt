@@ -43,6 +43,18 @@ class DatabaseTest {
         }
     }
 
+    @Test fun `migration 5 preserves existing invitations from a v4 file`() {
+        val dir = tmp.newFolder("v4")
+        val old = Database.open(dir, Migrations.ALL.take(4))
+        old.update("INSERT INTO users (id, created_at, role) VALUES (?, ?, ?)", "owner", 1L, "owner")
+        old.update("INSERT INTO invites (id, code_hash, created_by, created_at, expires_at) VALUES (?, ?, ?, ?, ?)",
+            "invite", ByteArray(32), "owner", 1L, 2L)
+        assertEquals(4, old.schemaVersion())
+        val db = Database.open(dir)
+        assertEquals(Migrations.ALL.size, db.schemaVersion())
+        assertEquals(listOf("invite" to null), db.query("SELECT id, email FROM invites") { it.getString(1) to it.getString(2) })
+    }
+
     @Test fun `parameters are bound, not spliced`() {
         val db = Database.open(tmp.newFolder("data"))
         val hostile = "x'); DROP TABLE users; --"

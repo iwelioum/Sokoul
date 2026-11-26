@@ -48,7 +48,7 @@ class VaultTest {
 
     @Test fun `migration 4 adds the vault tables`() {
         val db = db()
-        assertEquals(4, db.schemaVersion())
+        assertTrue(db.schemaVersion() >= 4)
         val tables = db.query("SELECT name FROM sqlite_master WHERE type = 'table'") { it.getString(1) }
         assertTrue(tables.containsAll(listOf("credentials", "vault_keys")))
     }
@@ -197,7 +197,7 @@ class VaultTest {
         val server = TestServer(tmp)
         server.install(this)
         val owner = client.setupOwner()
-        val invite = client.postJson("/api/invites", token = owner).json().str("code")
+        val invite = client.invite(owner).json().str("code")
         val member = client.postJson("/api/auth/join", """{"code":"$invite","name":"Lou","passphrase":"another long passphrase"}""").json().str("token")
 
         assertEquals(HttpStatusCode.Unauthorized, client.putCredential("tmdb", tmdbKey, null).status)

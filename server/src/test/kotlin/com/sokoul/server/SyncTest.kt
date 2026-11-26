@@ -156,7 +156,7 @@ class SyncTest {
         assertEquals(HttpStatusCode.Unauthorized, client.postJson("/api/sync", push(listOf(profile("P", 1)))).status)
 
         val owner = client.setupOwner()
-        val code = client.postJson("/api/invites", token = owner).json().str("code")
+        val code = client.invite(owner).json().str("code")
         val member = client.postJson("/api/auth/join", """{"code":"$code","name":"Sam","passphrase":"sam's long phrase","deviceName":"Tablet"}""").json().str("token")
 
         val pushed = client.postJson("/api/sync", push(listOf(profile("P", 1), resume("P", "tv:1399:1:2", 5))), token = owner)

@@ -54,13 +54,18 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 
 @Serializable data class ErrorBody(val error: String)
+
+/** Video refused through the tunnel, with the address that plays it at home when the server listens there. */
+@Serializable data class RemoteVideoOffBody(val error: String, val homeUrl: String?)
 @Serializable data class HealthBody(val status: String, val version: String)
 @Serializable data class MeBody(val id: String, val name: String, val role: String)
 @Serializable data class SessionBody(val token: String, val sessionId: String, val user: MeBody)
 @Serializable data class SetupRequest(val name: String, val passphrase: String, val deviceName: String? = null)
 @Serializable data class LoginRequest(val name: String, val passphrase: String, val deviceName: String? = null)
 @Serializable data class JoinRequest(val code: String, val name: String, val passphrase: String, val deviceName: String? = null)
-@Serializable data class InviteBody(val code: String, val expiresAt: Long)
+@Serializable data class InviteBody(val id: String, val code: String, val expiresAt: Long)
+@Serializable data class InviteRequest(val email: String)
+@Serializable data class PassphraseRequest(val current: String, val next: String)
 @Serializable data class DeviceBody(val id: String, val deviceName: String, val createdAt: Long, val lastUsedAt: Long, val current: Boolean)
 @Serializable data class SessionsBody(val sessions: List<DeviceBody>)
 @Serializable data class LinkStartRequest(val deviceName: String? = null)
@@ -96,7 +101,8 @@ class Services(
     /** Outside services of the web client (Lot 7): TMDB, the sites, the hosts, ffmpeg. Tests pass fakes. */
     upstreamHttp: OkHttpClient = defaultUpstreamHttp(),
     tmdbBaseUrl: String = "https://api.themoviedb.org",
-    sourceFactory: SourceFactory = DefaultSources(upstreamHttp),
+    /** The sites follow addresses found on third-party pages: public Internet only (tests pass fakes). */
+    sourceFactory: SourceFactory = DefaultSources(upstreamHttp.newBuilder().onlyPublicInternet().build()),
     hostFor: (String) -> HostExtractor? = Hosts::forUrl,
     remuxer: Remuxer = Remuxer(null),
     /** Tests only: lets the relay reach a MockWebServer on loopback. */
@@ -108,8 +114,11 @@ class Services(
     val sessions = SessionStore(db, nowMillis)
     val links = DeviceLinks(db, sessions, nowMillis)
     val limiter = FailureLimiter(nowMillis)
+    val passphraseChanges = ConcurrencyLimiter(1)
     val sync = SyncStore(db, nowMillis, syncLimits)
     val vault: Vault by lazy { Vault.open(db, vaultKeyFile, credentialChecker, nowMillis) }
+    /** Copies this PC's Sokoul app keys into an account (only reachable from this PC itself). */
+    val pcKeyImport: PcKeyImport by lazy { PcKeyImport(vault) }
 
     /** Each PUT of a credential asks the real service: 20 per 15 minutes per account. */
     val credentialsLimiter = RateLimiter(nowMillis, max = 20, windowMillis = 15 * 60_000L)
@@ -118,8 +127,14 @@ class Services(
     /** Starting a stream asks a host and may start ffmpeg: 20 per 10 minutes per account. */
     val startLimiter = RateLimiter(nowMillis, max = 20, windowMillis = 10 * 60_000L)
 
+    /** Keys lent between accounts; [keyFor] is the only way server code reads a key. */
+    val loans by lazy { KeyLoans(db, vault, nowMillis) }
+
+    /** The caller's own key, else one lent to them (openspec/changes/onboarding-and-key-loans). */
+    fun keyFor(userId: String, service: String): String? = loans.resolve(userId, service)
+
     val tmdb = TmdbGateway(upstreamHttp, tmdbBaseUrl, nowMillis)
-    val catalog = Catalog(tmdb, { userId -> vault.reveal(userId, "tmdb") }, db)
+    val catalog = Catalog(tmdb, { userId -> keyFor(userId, "tmdb") }, db)
     val sagas = WebSagas(catalog, tmdb)
     val animation = WebAnimation(upstreamHttp, catalog, tmdb)
     val editorial = Editorial(catalog, tmdb, sagas, animation, db)
@@ -130,10 +145,11 @@ class Services(
         nowMillis = nowMillis,
         allowPrivate = relayAllowPrivate,
     )
-    private val debrid = WebDebrid(upstreamHttp, { userId -> vault.reveal(userId, "realdebrid") })
-    val playback = Playback(catalog, tmdb, sourceFactory, hostFor, relay, nowMillis, debrid = debrid)
-    val subtitles = WebSubtitles(upstreamHttp, { userId, service -> vault.reveal(userId, service) }, nowMillis)
-    val live = LiveTv(upstreamHttp, { userId -> vault.reveal(userId, "iptv") }, relay, nowMillis, relayAllowPrivate)
+    private val debrid = WebDebrid(upstreamHttp, { userId -> keyFor(userId, "realdebrid") })
+    val providers = ProviderPolicy(db, nowMillis)
+    val playback = Playback(catalog, tmdb, sourceFactory, hostFor, relay, nowMillis, debrid = debrid, policy = providers)
+    val subtitles = WebSubtitles(upstreamHttp, { userId, service -> keyFor(userId, service) }, nowMillis)
+    val live = LiveTv(upstreamHttp, { userId -> keyFor(userId, "iptv") }, relay, nowMillis, relayAllowPrivate)
     val sports = SportsClient(upstreamHttp, { sportsBase }, { sportsKey })
     val sportScores = SportScores(upstreamHttp.newBuilder().callTimeout(8, TimeUnit.SECONDS).build())
 }
@@ -164,7 +180,7 @@ fun Application.module(
         level = Level.INFO
         logger = LoggerFactory.getLogger("com.sokoul.server.Calls")
         // Method, path and status only: no query string (may hold codes), no headers (hold tokens), no bodies.
-        format { call -> "${call.response.status()?.value ?: "-"} ${call.request.httpMethod.value} ${call.request.path()}" }
+        format { call -> "${call.response.status()?.value ?: "-"} ${call.request.httpMethod.value} ${loggedPath(call.request.path())}" }
     }
 
     install(StatusPages) {
@@ -186,7 +202,7 @@ fun Application.module(
         }
         exception<Throwable> { call, cause ->
             // The class only: messages may quote input.
-            log.error("Unhandled {} on {} {}", cause::class.qualifiedName, call.request.httpMethod.value, call.request.path())
+            log.error("Unhandled {} on {} {}", cause::class.qualifiedName, call.request.httpMethod.value, loggedPath(call.request.path()))
             call.respond(HttpStatusCode.InternalServerError, ErrorBody("internal_error"))
         }
         status(HttpStatusCode.NotFound) { call, status -> call.respond(status, ErrorBody("not_found")) }
@@ -199,8 +215,19 @@ fun Application.module(
             call.request.headers[name]
         }
         if (decision is AccessGate.Decision.Deny) {
-            AccessGate.logDenied(decision.reason, call.request.httpMethod.value, call.request.path())
+            AccessGate.logDenied(decision.reason, call.request.httpMethod.value, loggedPath(call.request.path()))
             call.respond(HttpStatusCode.Forbidden, ErrorBody("access_denied"))
+            finish()
+        } else if (decision is AccessGate.Decision.Allow) {
+            decision.email?.let { call.attributes.put(AccessEmail, it) }
+        }
+    }
+
+    // Video stays at home unless the owner turned remote.video on: a stream start or a stream's bytes asked through
+    // the tunnel get a clear refusal instead of being relayed over Cloudflare (THREAT_MODEL S10).
+    if (!config.remoteVideo) intercept(ApplicationCallPipeline.Plugins) {
+        if (isVideoPath(call.request.path()) && AccessGate.fromCloudflare { call.request.headers[it] }) {
+            call.respond(HttpStatusCode.Forbidden, RemoteVideoOffBody("remote_video_off", config.lanUrl))
             finish()
         }
     }
@@ -421,9 +448,11 @@ private fun Route.liveRoutes(services: Services) {
         call.respond(services.sportScores.matches().sortedBy { it.start }.map { it.webScore() })
     }
     get("/sports/events/{id}/servers") {
+        call.requireProvider(services, Providers.SPORTS)
         call.respond(services.sports.servers(call.parameters["id"].orEmpty()).available())
     }
     post("/sports/events/{id}/start") {
+        call.requireProvider(services, Providers.SPORTS)
         services.startLimiter.check("user:" + call.session.userId)
         val body = call.receive<SportsStartRequest>()
         val url = services.sports.resolve(call.parameters["id"].orEmpty(), body.serverKey).available()
@@ -505,28 +534,35 @@ private fun Route.publicRoutes(services: Services) {
         val addressKey = "address:" + call.clientAddress()
         val accountKey = "account:" + body.name.trim().lowercase()
         limiter.retryAfterSeconds(addressKey, accountKey)?.let { throw ApiError(429, "too_many_attempts", it) }
-        val user = io { accounts.verify(body.name, body.passphrase) }
-        if (user == null) {
+        val signedIn = io {
+            accounts.verify(body.name, body.passphrase)?.let { proof ->
+                accounts.openSession(proof, SessionStore.cleanDeviceName(body.deviceName), services.sessions)?.let {
+                    sessionBody(proof.user, it)
+                }
+            }
+        }
+        if (signedIn == null) {
             limiter.recordFailure(addressKey, accountKey)
             throw ApiError(401, "invalid_credentials")
         }
         limiter.reset(addressKey, accountKey)
-        val issued = io { services.sessions.create(user.id, SessionStore.cleanDeviceName(body.deviceName)) }
-        call.respond(sessionBody(user, issued))
+        call.respond(signedIn)
     }
 
     post("/auth/join") {
         val body = call.receive<JoinRequest>()
         val addressKey = "address:" + call.clientAddress()
         limiter.retryAfterSeconds(addressKey)?.let { throw ApiError(429, "too_many_attempts", it) }
+        val email = call.attributes.getOrNull(AccessEmail)
+        val local = AccessGate.isDirectLoopback(call.request.local.remoteAddress) { call.request.headers[it] }
         val (user, issued) = io {
-            val member = try {
-                accounts.join(body.code, body.name, body.passphrase)
+            try {
+                accounts.join(body.code, body.name, body.passphrase, email, local,
+                    SessionStore.cleanDeviceName(body.deviceName), services.sessions)
             } catch (e: ApiError) {
                 if (e.code == "invalid_invite") limiter.recordFailure(addressKey)
                 throw e
             }
-            member to services.sessions.create(member.id, SessionStore.cleanDeviceName(body.deviceName))
         }
         call.respond(HttpStatusCode.Created, sessionBody(user, issued))
     }
@@ -573,6 +609,31 @@ private fun Route.sessionRoutes(services: Services) {
         call.respond(SessionsBody(list.map { DeviceBody(it.id, it.deviceName, it.createdAt, it.lastUsedAt, it.id == s.sessionId) }))
     }
 
+    post("/sessions/revoke-others") {
+        val s = call.session
+        io { services.relay.stopSessions(services.sessions.revokeOthers(s.userId, s.sessionId)) }
+        call.respond(HttpStatusCode.NoContent)
+    }
+
+    post("/me/passphrase") {
+        val s = call.session
+        val body = call.receive<PassphraseRequest>()
+        val key = "passphrase:" + s.userId
+        services.passphraseChanges.run(s.userId) {
+            services.limiter.retryAfterSeconds(key)?.let { throw ApiError(429, "too_many_attempts", it) }
+            io {
+                val proof = services.accounts.verify(s.name, body.current)
+                if (proof?.user?.id != s.userId) {
+                    services.limiter.recordFailure(key)
+                    throw ApiError(403, "incorrect_passphrase")
+                }
+                services.relay.stopSessions(services.accounts.changePassphrase(s, proof, body.current, body.next, services.sessions))
+                services.limiter.reset(key)
+            }
+        }
+        call.respond(HttpStatusCode.NoContent)
+    }
+
     delete("/sessions/{id}") {
         val id = call.parameters["id"].orEmpty()
         if (!io { services.sessions.revoke(call.session.userId, id) }) throw ApiError(404, "not_found")
@@ -586,10 +647,53 @@ private fun Route.sessionRoutes(services: Services) {
     }
 
     post("/invites") {
-        val s = call.session
-        if (s.role != Role.OWNER) throw ApiError(403, "owner_only")
-        val invite = io { services.accounts.createInvite(User(s.userId, s.name, s.role)) }
-        call.respond(HttpStatusCode.Created, InviteBody(invite.code, invite.expiresAt))
+        val owner = call.requireOwner()
+        val body = call.receive<InviteRequest>()
+        val invite = io { services.accounts.createInvite(owner.userId, body.email) }
+        call.respond(HttpStatusCode.Created, InviteBody(invite.id, invite.code, invite.expiresAt))
+    }
+
+    get("/invites") {
+        val owner = call.requireOwner()
+        call.respond(io { services.accounts.pendingInvites(owner.userId) })
+    }
+
+    delete("/invites/{id}") {
+        val owner = call.requireOwner()
+        if (!io { services.accounts.revokeInvite(owner.userId, call.parameters["id"].orEmpty()) }) {
+            throw ApiError(404, "not_found")
+        }
+        call.respond(HttpStatusCode.NoContent)
+    }
+
+    get("/providers/allowed") {
+        val role = call.session.role
+        call.respond(io { services.providers.allowedFor(role) })
+    }
+
+    get("/providers") {
+        call.requireOwner()
+        call.respond(io { services.providers.list() })
+    }
+
+    put("/providers/{id}") {
+        call.requireOwner()
+        val access = ProviderAccess.of(call.receive<ProviderAccessRequest>().access) ?: throw ApiError(400, "invalid_access")
+        io { services.providers.set(call.parameters["id"].orEmpty(), access) }
+        call.respond(HttpStatusCode.NoContent)
+    }
+
+    get("/members") {
+        call.requireOwner()
+        call.respond(io { services.accounts.members() })
+    }
+
+    delete("/members/{id}") {
+        val owner = call.requireOwner()
+        val id = call.parameters["id"].orEmpty()
+        if (id == owner.userId) throw ApiError(403, "owner_cannot_be_removed")
+        io { services.relay.stopSessions(services.accounts.removeMember(id)) }
+        call.respond(HttpStatusCode.NoContent)
     }
 
     // Profiles and progress of the caller's account (Lot 6): what changed after a cursor, and this device's changes.
@@ -631,9 +735,47 @@ private fun Route.sessionRoutes(services: Services) {
         }
     }
 
+    // The keys the PC app saved on this computer, copied into the caller's vault. Only from this PC itself (no
+    // Cloudflare header), as for the owner's setup: the app's database is on this disk.
+    post("/credentials/import-pc") {
+        call.requireOwner()
+        val local = AccessGate.isDirectLoopback(call.request.local.remoteAddress) { call.request.headers[it] }
+        if (!local) throw ApiError(403, "import_local_only")
+        services.credentialsLimiter.check("user:" + call.session.userId)
+        call.respond(services.pcKeyImport.run(call.session.userId))
+    }
+
     delete("/credentials/{service}") {
         val service = call.parameters["service"].orEmpty()
         if (!io { services.vault.delete(call.session.userId, service) }) throw ApiError(404, "not_found")
+        io { services.loans.endLoansOf(call.session.userId, service) }
+        call.respond(HttpStatusCode.NoContent)
+    }
+
+    get("/loans") {
+        call.respond(io { services.loans.overview(call.session) })
+    }
+
+    post("/loans") {
+        val body = call.receive<LoanRequest>()
+        io { services.loans.lend(call.session, body.borrowerId, body.service) }
+        call.respond(HttpStatusCode.NoContent)
+    }
+
+    delete("/loans/{borrowerId}/{service}") {
+        val taken = io { services.loans.takeBack(call.session, call.parameters["borrowerId"].orEmpty(), call.parameters["service"].orEmpty()) }
+        if (!taken) throw ApiError(404, "not_found")
+        call.respond(HttpStatusCode.NoContent)
+    }
+
+    get("/people") {
+        call.respond(io { services.loans.people(call.session) })
+    }
+
+    put("/settings/lending") {
+        call.requireOwner()
+        val body = call.receive<LendingSetting>()
+        io { services.loans.setMembersMayLend(body.enabled) }
         call.respond(HttpStatusCode.NoContent)
     }
 
@@ -643,6 +785,15 @@ private fun Route.sessionRoutes(services: Services) {
         call.respond(LinkConfirmBody(name))
     }
 }
+
+/** 403 `source_disabled` when the owner has not opened [providerId] to the caller. */
+private suspend fun ApplicationCall.requireProvider(services: Services, providerId: String) {
+    val role = session.role
+    if (!io { services.providers.allows(providerId, role) }) throw ApiError(403, "source_disabled")
+}
+
+private fun ApplicationCall.requireOwner(): SessionPrincipal =
+    session.also { if (it.role != Role.OWNER) throw ApiError(403, "owner_only") }
 
 /** The vault's checks: short timeouts, as a person waits for the answer. */
 fun defaultCheckHttp(): OkHttpClient = OkHttpClient.Builder()
@@ -657,6 +808,20 @@ fun defaultUpstreamHttp(): OkHttpClient = OkHttpClient.Builder()
     .connectTimeout(10, TimeUnit.SECONDS)
     .readTimeout(30, TimeUnit.SECONDS)
     .build()
+
+/** Routes that start a stream or carry its bytes. */
+private val VIDEO_PATH = Regex(
+    "^/api/(stream/.*|play/start|live/start|live/replay/start|live/vod/[^/]+/start|sports/events/[^/]+/start)$",
+)
+
+internal fun isVideoPath(path: String): Boolean = VIDEO_PATH.matches(path)
+
+/**
+ * The path as the call log writes it. A stream path carries its capability (whoever holds the id plays the stream)
+ * and, for playlist children, a sealed upstream address: both are masked.
+ */
+internal fun loggedPath(path: String): String =
+    if (path.startsWith("/api/stream/")) "/api/stream/***" else path
 
 /** 1 000 changes with long overviews stay far below this. */
 private const val MAX_SYNC_BODY_BYTES = 8L * 1024 * 1024

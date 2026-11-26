@@ -42,9 +42,9 @@ class AccessGateTest {
         }
 
     @Test fun `valid assertion passes`() = runTest {
-        assertEquals(AccessGate.Decision.Allow, gate().check(jwt.token(payload())))
+        assertEquals(AccessGate.Decision.Allow("owner@example.com"), gate().check(jwt.token(payload())))
         // A single string audience is accepted too, from any remote (the tunnel decides who reaches us).
-        assertEquals(AccessGate.Decision.Allow, gate().check(jwt.token(payload(aud = "\"$aud\"")), remote = "203.0.113.9"))
+        assertEquals(AccessGate.Decision.Allow("owner@example.com"), gate().check(jwt.token(payload(aud = "\"$aud\"")), remote = "203.0.113.9"))
     }
 
     @Test fun `missing assertion is denied`() = runTest {
@@ -53,7 +53,7 @@ class AccessGateTest {
     }
 
     @Test fun `health needs nothing`() = runTest {
-        assertEquals(AccessGate.Decision.Allow, gate().check(null, path = "/health", remote = "203.0.113.9"))
+        assertEquals(AccessGate.Decision.Allow(), gate().check(null, path = "/health", remote = "203.0.113.9"))
     }
 
     @Test fun `wrong audience, issuer and expired tokens are denied`() = runTest {
@@ -64,8 +64,8 @@ class AccessGateTest {
     }
 
     @Test fun `leeway of 60 seconds`() = runTest {
-        assertEquals(AccessGate.Decision.Allow, gate().check(jwt.token(payload(exp = now - 59))))
-        assertEquals(AccessGate.Decision.Allow, gate().check(jwt.token(payload(nbf = now + 59))))
+        assertEquals(AccessGate.Decision.Allow("owner@example.com"), gate().check(jwt.token(payload(exp = now - 59))))
+        assertEquals(AccessGate.Decision.Allow("owner@example.com"), gate().check(jwt.token(payload(nbf = now + 59))))
     }
 
     @Test fun `forged signatures are denied`() = runTest {
@@ -85,7 +85,7 @@ class AccessGateTest {
         val fetches = IntArray(1)
         var clock = 0L
         val g = gate(fetches) { clock }
-        assertEquals(AccessGate.Decision.Allow, g.check(jwt.token(payload())))
+        assertEquals(AccessGate.Decision.Allow("owner@example.com"), g.check(jwt.token(payload())))
         assertEquals(1, fetches[0])
         // Cached key: no fetch.
         g.check(jwt.token(payload()))
@@ -100,8 +100,8 @@ class AccessGateTest {
 
     @Test fun `local mode accepts loopback only`() = runTest {
         val local = AccessGate(ServerConfig.from(Properties()))
-        assertEquals(AccessGate.Decision.Allow, local.check(null, viaCloudflare = false, remote = "127.0.0.1"))
-        assertEquals(AccessGate.Decision.Allow, local.check(null, viaCloudflare = false, remote = "0:0:0:0:0:0:0:1"))
+        assertEquals(AccessGate.Decision.Allow(), local.check(null, viaCloudflare = false, remote = "127.0.0.1"))
+        assertEquals(AccessGate.Decision.Allow(), local.check(null, viaCloudflare = false, remote = "0:0:0:0:0:0:0:1"))
         assertEquals(AccessGate.Decision.Deny("remote_address"), local.check(null, viaCloudflare = false, remote = "192.168.0.20"))
         assertEquals(AccessGate.Decision.Deny("remote_address"), local.check(null, viaCloudflare = false, remote = "203.0.113.9"))
         assertEquals(AccessGate.Decision.Deny("remote_address"), local.check(null, viaCloudflare = false, remote = "evil.example"))
@@ -132,7 +132,7 @@ class AccessGateTest {
 
     @Test fun `in access mode home devices reach the server directly`() = runTest {
         val direct = { _: String -> null }
-        assertEquals(AccessGate.Decision.Allow, gate().check("/api/me", "127.0.0.1", direct))
+        assertEquals(AccessGate.Decision.Allow(), gate().check("/api/me", "127.0.0.1", direct))
         assertEquals(AccessGate.Decision.Deny("missing_assertion"), gate().check("/api/me", "192.168.0.23", direct))
         assertEquals(AccessGate.Decision.Deny("missing_assertion"), gate().check("/api/me", "203.0.113.9", direct))
         val lanConfig = ServerConfig.from(Properties().apply {
@@ -141,7 +141,7 @@ class AccessGateTest {
             setProperty("lan", "true")
         })
         val lanGate = AccessGate(lanConfig, AccessKeys({ jwt.jwks }), nowSeconds = { now })
-        assertEquals(AccessGate.Decision.Allow, lanGate.check("/api/me", "192.168.0.23", direct))
+        assertEquals(AccessGate.Decision.Allow(), lanGate.check("/api/me", "192.168.0.23", direct))
         assertEquals(AccessGate.Decision.Deny("missing_assertion"), lanGate.check(null, remote = "192.168.0.23"))
     }
 }

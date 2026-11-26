@@ -29,6 +29,8 @@ file means every setting takes its default. Environment variables override the f
 | `port` | `SOKOUL_SERVER_PORT` | `25570` | TCP port |
 | `bind` | `SOKOUL_SERVER_BIND` | `127.0.0.1` | Listen address |
 | `lan` | `SOKOUL_SERVER_LAN` | `false` | `true`: listen on `0.0.0.0` (unless `bind` is set) and accept private-LAN callers |
+| `lan.subnets` | `SOKOUL_SERVER_LAN_SUBNETS` | every private range | with `lan`, only these blocks (`192.168.0.0/24,100.64.0.0/10`) pass without Access |
+| `lan.url` | `SOKOUL_SERVER_LAN_URL` | this PC's address in `lan.subnets` | named in the `remote_video_off` refusal as `homeUrl` |
 | `dataDir` | `SOKOUL_SERVER_DATA_DIR` | the config file's folder | Holds `sokoul-server.db` and `backups/` |
 | `access.teamDomain` | `SOKOUL_SERVER_ACCESS_TEAM_DOMAIN` | unset | e.g. `myteam.cloudflareaccess.com` |
 | `access.audience` | `SOKOUL_SERVER_ACCESS_AUDIENCE` | unset | The Access application's AUD tag |
@@ -37,6 +39,7 @@ file means every setting takes its default. Environment variables override the f
 | `ffmpeg.path` | `SOKOUL_SERVER_FFMPEG` | `ffmpeg` on the `PATH` | Remux for Safari; without it MKV/AC3 files are relayed as they are |
 | `sports.base` | `SOKOUL_SERVER_SPORTS_BASE` | `http://127.0.0.1:25565` | Mainapi for the Sport page |
 | `sports.accessKey` | `SOKOUL_SERVER_SPORTS_ACCESS_KEY` | unset | Mainapi access key for native sports streams |
+| `remote.video` | `SOKOUL_SERVER_REMOTE_VIDEO` | `false` | `true`: relay video to callers that came through Cloudflare. Off by default: Cloudflare's terms reserve video on its network to paid products, and a refused call answers `403 remote_video_off` |
 
 The two `access.*` keys must be set together. Set both, or leave both unset.
 
@@ -86,10 +89,29 @@ The instance is private: one owner, plus family members the owner invites. There
   `401 invalid_credentials`. After 5 failures in 15 minutes from one address, or on one account, sign-in answers
   `429 too_many_attempts` with `Retry-After`. The counters live in memory. Behind the tunnel the address is
   `Cf-Connecting-IP`, which only Access-verified requests can carry.
-- **Invitations**: the owner calls `POST /api/invites` and gets `{"code":"XXXX-XXXX-XXXX","expiresAt"}`. The code
-  works once, for 24 hours, and is stored hashed. The new member calls `POST /api/auth/join`
-  `{"code","name","passphrase","deviceName"?}`: a wrong, used or expired code is `400 invalid_invite`, and a taken name
-  is `409 name_taken`. Members cannot invite (`403 owner_only`).
+- **Invitations**: the owner calls `POST /api/invites` with `{"email"}` and gets `{"id","code","expiresAt"}`. The
+  e-mail is normalized and cleared after redemption. The code works once, for 24 hours, and only its hash is stored. The owner adds the e-mail
+  to the Cloudflare Access policy in the dashboard and sends the code separately. The server holds no Cloudflare
+  management token.
+- The invitee calls `POST /api/auth/join` with `{"code","name","passphrase","deviceName"?}`. Outside direct
+  loopback, the invitation must match the e-mail claim of the verified Access JWT. A mismatch or a missing claim
+  returns `403 invite_email_mismatch` without consuming the code. Existing invitations with no e-mail still work
+  on the host PC. Wrong, used, expired and revoked codes return `400 invalid_invite`. Taken names return `409 name_taken`.
+- Owner-only routes (`403 owner_only` for members): `GET /api/invites` lists pending invitations as
+  `[{id,email,expiresAt}]`; `DELETE /api/invites/{id}` cancels a pending invitation.
+  `GET /api/members` lists `[{id,name,role,createdAt,lastSeenAt,deviceCount}]`; `DELETE /api/members/{id}`
+  removes a member and their sessions, vault entries and synced data, and stops their relays. The owner cannot
+  delete the owner account. These lists expose account activity and device counts only.
+- Provider access (owner only): `GET /api/providers` lists the registry `[{id,name,kind,rights,sends,terms,access}]`;
+  `PUT /api/providers/{id} {"access":"off|owner|all"}` sets who may use an `unverified_site` (`400 not_gated` for
+  the others). Sites default to `owner`. Versions skip a site the caller may not use; starting one answers
+  `403 source_disabled`, as do the sports stream routes. See `docs/providers/PROVIDER_COMPLIANCE.md`.
+- Key loans: `GET /api/loans` → `{given,received,all,membersMayLend,mayLend}` (`all` only for the owner);
+  `POST /api/loans {borrowerId,service}` lends one of the caller's own keys (`409 no_own_key`, `409 already_lent`,
+  `403 lending_off` for a member while the owner has not allowed it); `DELETE /api/loans/{borrowerId}/{service}` by
+  the lender or the owner; `GET /api/people` lists the other accounts for someone allowed to lend;
+  `PUT /api/settings/lending {enabled}` (owner; off ends every member's loan). The server uses a lent key only when
+  the borrower has none of their own; no route returns a lent value or its hint. Deleting the key ends its loans.
 - `GET /api/me` returns `{"id","name","role"}` (`owner` or `member`).
 - Passkeys (WebAuthn) come later.
 
@@ -101,6 +123,10 @@ The instance is private: one owner, plus family members the owner invites. There
   (times in epoch milliseconds, most recent first).
 - `DELETE /api/sessions/{id}` revokes one of the caller's devices (`204`, or `404` for an unknown or foreign id). The
   device's next call gets `401`.
+- `POST /api/me/passphrase` with `{"current","next"}` checks the current password and revokes all other
+  sessions atomically with the change. Incorrect current passwords return `403 incorrect_passphrase` and five
+  failures in 15 minutes trigger `429 too_many_attempts`. The current device keeps its session.
+- `POST /api/sessions/revoke-others` revokes the caller's other devices and leaves the current session active.
 - `POST /api/auth/logout` revokes the current session.
 
 ## Linking a TV
@@ -234,6 +260,12 @@ key and the key file is missing or is another one; it never makes new keys over 
 > By default the key file sits next to `server.properties`, which is also the default data folder: set `dataDir` or
 > `vault.keyFile` so the two live apart, and the server warns at start while they do not. To start the vault over
 > after losing the file, stop the server and run `DELETE FROM credentials; DELETE FROM vault_keys;` on the database.
+>
+> Two helpers do this without printing the key (Windows):
+> - `.\tools\server.ps1 move-key` copies the key to `%APPDATA%\SokoulServerKey\vault.key`, checks the copy and sets
+>   `vault.keyFile`; restart the server, then delete the old file yourself.
+> - `.\tools\server.ps1 export-key -To E:\SokoulKey` copies it to a removable drive, the only way to recover the
+>   stored keys if the PC's disk dies.
 
 The apps: signed in to an account, Settings › Sources and keys also saves each key it accepts to the vault. Use
 **Import local credentials to my account** to bring over previously entered keys and the active IPTV subscription.
@@ -444,6 +476,7 @@ There is one file, `sokoul-server.db`, set up as follows:
   and `seq`.
 - migration 4 adds the credentials vault: `vault_keys` (the wrapped data key, one row) and `credentials` (user, service,
   sealed blob, hint, verdict, checked_at, updated_at; keyed by user and service).
+- migration 5 adds a nullable e-mail to existing `invites` rows.
 
 To change the schema, append a migration. Never edit a shipped one.
 

@@ -4,13 +4,17 @@ Sokoul server helper (Windows). See docs/server.md.
   .\tools\server.ps1 run                      Start the server in this window (gradlew :server:run).
   .\tools\server.ps1 install-service          Print the steps to start it at log-on (installs nothing).
   .\tools\server.ps1 backup [-To <folder>]    Copy sokoul-server.db with a timestamp.
+  .\tools\server.ps1 move-key [-To <folder>]  Move the vault key out of the data folder (default %APPDATA%\SokoulServerKey)
+                                              and point vault.keyFile at it. The old file stays until you delete it.
+  .\tools\server.ps1 export-key -To <folder>  Copy the vault key to a removable drive: the only way to recover the
+                                              stored keys if this PC's disk dies. Keep that drive away from the PC.
   .\tools\server.ps1 tunnel [-Hostname sokoul.example.com] [-Email you@example.com]
                                               Print the Cloudflare Tunnel + Access steps (runs nothing).
 
 Nothing here prints a key. The config file is $env:SOKOUL_SERVER_CONFIG, or %LOCALAPPDATA%\SokoulServer\server.properties.
 #>
 param(
-    [Parameter(Position = 0)][ValidateSet('run', 'install-service', 'backup', 'tunnel')][string]$Command = 'run',
+    [Parameter(Position = 0)][ValidateSet('run', 'install-service', 'backup', 'move-key', 'export-key', 'tunnel')][string]$Command = 'run',
     [string]$To,
     [string]$Hostname = 'sokoul.example.com',
     [string]$Email = 'you@example.com'
@@ -38,6 +42,25 @@ function Get-Setting([string]$Key, [string]$EnvName, [string]$Default) {
 
 function Get-DataDir { Get-Setting 'dataDir' 'SOKOUL_SERVER_DATA_DIR' (Split-Path -Parent (Get-ConfigFile)) }
 function Get-Port { Get-Setting 'port' 'SOKOUL_SERVER_PORT' '25570' }
+function Get-KeyFile { Get-Setting 'vault.keyFile' 'SOKOUL_SERVER_VAULT_KEY_FILE' (Join-Path (Split-Path -Parent (Get-ConfigFile)) 'vault.key') }
+
+# Copies the 32-byte vault key to $Target with owner-only access and checks the copy byte for byte. Prints no key.
+function Copy-VaultKey([string]$Target) {
+    $source = Get-KeyFile
+    if (-not (Test-Path $source)) { throw "No vault key at $source" }
+    if (Test-Path $Target) { throw "$Target already exists: nothing was overwritten" }
+    New-Item -ItemType Directory -Force (Split-Path -Parent $Target) | Out-Null
+    Copy-Item $source $Target
+    $a = [IO.File]::ReadAllBytes($source)
+    $b = [IO.File]::ReadAllBytes($Target)
+    if ($a.Length -ne 32 -or $b.Length -ne 32 -or -not [Linq.Enumerable]::SequenceEqual($a, $b)) {
+        Remove-Item $Target -Force
+        throw "The copy does not match the key: nothing was changed"
+    }
+    # Owner only, nothing inherited (as the server creates it).
+    & icacls $Target /inheritance:r /grant:r "$($env:USERNAME):F" | Out-Null
+    return $source
+}
 
 switch ($Command) {
     'run' {
@@ -93,6 +116,29 @@ cloudflared runs as its own service: see '.\tools\server.ps1 tunnel'.
             }
         }
         Write-Output "Backup written: $target"
+    }
+
+    'move-key' {
+        $folder = if ($To) { $To } else { Join-Path $env:APPDATA 'SokoulServerKey' }
+        $target = Join-Path $folder 'vault.key'
+        $old = Copy-VaultKey $target
+        $config = Get-ConfigFile
+        $lines = @()
+        if (Test-Path $config) { $lines = @(Get-Content $config | Where-Object { $_ -notmatch '^\s*vault\.keyFile\s*[=:]' }) }
+        $lines += "vault.keyFile=$($target -replace '\\', '/')"
+        Set-Content -Path $config -Value $lines -Encoding ascii
+        @"
+Vault key copied to $target and vault.keyFile set in $config.
+Restart the server: it must start and show your keys as before.
+Then delete the old copy yourself:  Remove-Item "$old"
+"@ | Write-Output
+    }
+
+    'export-key' {
+        if (-not $To) { throw "Give the removable drive's folder, for example: -To E:\SokoulKey" }
+        $target = Join-Path $To ("vault-{0}.key" -f (Get-Date -Format 'yyyyMMdd'))
+        Copy-VaultKey $target | Out-Null
+        Write-Output "Vault key copied to $target. Unplug the drive and keep it away from this PC."
     }
 
     'tunnel' {
