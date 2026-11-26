@@ -1,0 +1,88 @@
+# API inventory
+
+Every outside service the code calls, as found in the code on 2026-11-26. "Apps" = PC (`app/`) and Android (`tv/`,
+which compiles the app sources). "Server" = Ktor server (`server/`). "Legacy" = old Node/Python backend (`API/`).
+Per-user = each account brings its own key (server vault or app settings). Terms, quotas and licences per service
+belong in `PROVIDER_COMPLIANCE.md` (Phase 3); this file is the factual map.
+
+Not found in the code: Trakt, Prowlarr, Torznab, Jackett, Wastream, Qloo. Tailscale appears in docs only.
+
+## Shared building blocks
+
+| Piece | File | What it gives |
+| --- | --- | --- |
+| `ServiceCheck` | `core/src/main/kotlin/com/sokoul/credentials/ServiceCheck.kt` | Service list (`SERVICES`), hosts, one real check call per key, Accepted / Refused / Unreachable |
+| `ServiceGuides` | `core/src/main/kotlin/com/sokoul/credentials/ServiceGuides.kt` | User-facing guides; served at `GET /api/service-guides` |
+| `ProviderHttp` | `core/src/main/kotlin/com/sokoul/pc/data/providers/Providers.kt` | SQLite cache with TTL and stale fallback, `SingleFlight`, 2 calls per service, pause after 401/403 (10 min doubling to 24 h) and 429 (`Retry-After`) |
+| `TmdbClient` | `core/.../iptv/data/net/TmdbClient.kt` | TMDB cache with per-call TTL, stale fallback |
+| `RealDebridApi` | `core/.../debrid/RealDebridApi.kt` | 260 ms pacing, 429 retry |
+| `onlyPublicInternet()` | `server/.../LiveTv.kt:259` | DNS filter refusing private answers |
+| `StreamRelay` | `server/.../StreamRelay.kt` | Socket-level private-address refusal, signed capabilities |
+| `FailureLimiter`, `RateLimiter`, `ConcurrencyLimiter` | `server/.../Limits.kt` | Server rate limits |
+
+No circuit breaker and no per-service kill switch exist yet.
+
+## Keys, accounts and enrichment
+
+| Service | Host | Purpose | Auth | Called by |
+| --- | --- | --- | --- | --- |
+| TMDB API | api.themoviedb.org | Catalogue, details, search, videos, providers | Per-user key | Apps, Server, Legacy |
+| TMDB images | image.tmdb.org | Posters, backdrops, logos | None | Apps, Web (direct) |
+| Real-Debrid REST | api.real-debrid.com/rest/1.0 | Torrents, unrestrict, account | Per-user token | Apps, Server, Legacy |
+| Real-Debrid OAuth | api.real-debrid.com/oauth/v2 | Device sign-in | Device flow | Apps |
+| Torrentio | torrentio.strem.fun | Version search (with RD token in path) | RD token | Apps |
+| Comet | comet.elfhosted.com | Version search | RD token in config | Apps |
+| Custom Stremio add-ons | user-provided | Extra search | — | Apps |
+| BestDebrid | bestdebrid.com | Host unlocking | Legacy access key | Apps via Legacy |
+| Deepbrid, Debridr | deepbrid.com, debridr.com | Debrid | Env keys | Legacy |
+| IPTV Xtream / M3U | user's provider | Channels, guide, replay, VOD | Per-user login or URL | Apps, Server |
+| OMDb | www.omdbapi.com | Ratings, awards | Per-user key | Apps (not through `ProviderHttp`) |
+| fanart.tv | webservice.fanart.tv, assets.fanart.tv | Logos, backdrops | Per-user key | Apps; Web shows images |
+| TheTVDB v4 | api4.thetvdb.com | Missing episode data | Per-user key → token | Apps |
+| TVmaze | api.tvmaze.com | Next episode | None | Apps |
+| Watchmode | api.watchmode.com | Where to watch (US) | Per-user key | Apps |
+| TasteDive | tastedive.com/api | Similar titles | Per-user key | Apps |
+| Movie of the Night | api.movieofthenight.com/v4 | Streaming offers | Per-user key | Apps |
+| OpenSubtitles | api.opensubtitles.com/api/v1 | Subtitles | Per-user key | Apps, Server |
+| SubDL | api.subdl.com, dl.subdl.com | Subtitles fallback | Per-user key | Apps, Server |
+| Google Translate (unofficial) | translate.googleapis.com | Subtitle translation | None | Apps |
+| Wikipedia | {fr,en}.wikipedia.org | Saga summaries | None | Apps |
+| AniList | graphql.anilist.co | Anime/manga lists, schedule | None | Apps, Server |
+| MangaDex | api.mangadex.org | Manga chapters | None | Apps, Server |
+| AnimeThemes | api.animethemes.moe | Openings/endings | None | Apps |
+| Fandom | {wiki}.fandom.com | Wiki facts | None | Apps |
+| AnimeFillerList | www.animefillerlist.com | Filler episodes | None | Apps |
+| Studio Ghibli API | ghibliapi.vercel.app | Ghibli films | None | Apps |
+| ARM, animeapi, Kitsu, SeaDex, AniSkip | arm.haglund.dev, animeapi.my.id, kitsu.app, releases.moe, api.aniskip.com | Anime ids, releases, skip times | None | Apps (Legacy too for ARM/AniSkip) |
+| Fribb / manami lists | raw.githubusercontent.com, github.com | Offline anime id lists | None | Apps |
+| IntroDB | api.introdb.app | Intro/credit times | None | Apps |
+| TheIntroDB, SkipDB | api.theintrodb.org, api.skipdb.tv | Skip segments | Env key | Legacy |
+| ESPN scoreboard | site.api.espn.com | Live scores | None | Apps, Server |
+| Streamed (sports) | streamed.pk, embed.st via Legacy | Sports events and streams | Legacy access key | Apps, Server via Legacy |
+| iptv-org | iptv-org.github.io/api | Channel logos | None | Apps |
+| YouTube | youtube.com, i.ytimg.com, youtube-nocookie.com | Trailers (yt-dlp on PC, NewPipe on TV, embed on Web) | None | Apps, Web |
+| Wikidata, Apple TV, AlloCiné | query.wikidata.org, tv.apple.com, allocine.fr | Extra trailers | None | Apps |
+| Cloudflare Access certs | `<team>.cloudflareaccess.com/cdn-cgi/access/certs` | JWT keys for the network gate and verified invitee e-mail | Team domain + audience; no management API token | Server |
+| Cloudflare / Google DNS-over-HTTPS | 1.1.1.1, 8.8.8.8 | Fallback DNS for blocked sites | None | Apps, Server |
+| Sokoul server | 127.0.0.1:25570 or LAN | Accounts, sync, vault | Session token | Apps, Web |
+| Legacy backend | 127.0.0.1:25565 / :25566 / :25569 | Unported sites, sports, debrid tools, relays, watch party | Access key | Apps |
+| AniProject backend | user-provided | Optional anime streams | — | Apps |
+
+## Streaming sites and hosts (`sources/`)
+
+Used by the server (`DefaultSources`, `Playback.kt:61`) and by the apps. Rights not established: see
+`THREAT_MODEL.md` A4 and the source policy (Phase 3).
+
+| Kind | Names (host) |
+| --- | --- |
+| Sites | PurStream (purstream.*), Coflix (coflix.*), FStream (french-stream.net), VoirDrama (voirdrama.to), AnimeSama (anime-sama.*, proxy.liyao.space) |
+| Embed hosts | Voe, Vidmoly, Sibnet, Uqload, DoodStream, LuluStream, Veev, Vidara, SeekStreaming, Fsvid/Vidzy |
+| Legacy-only (blocked or dead on 2026-11-25) | Cpasmal, Wiflix/Flemmix/Cinestream, Omega, J1F, SwiftFlow, KissKH, Darkiworld |
+
+## How video reaches each client
+
+| Client | Path |
+| --- | --- |
+| Web | Always through the server's `StreamRelay` (`/api/stream/<id>/…`), remuxed with ffmpeg for Safari when needed |
+| PC (libVLC) | Direct URL; `LocalMediaRelay` on 127.0.0.1 when headers are needed; Legacy relays for legacy sources |
+| Android (Media3) | Direct URL with headers; curl-impersonate for Fsvid/Vidzy; Legacy relays |
