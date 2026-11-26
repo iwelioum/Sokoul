@@ -21,7 +21,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import java.time.LocalDate
 
-@Serializable data class ShelfLink(val title: String, val route: String, val image: String? = null)
+@Serializable data class ShelfLink(val title: String, val route: String, val image: String? = null, val backdrop: String? = null)
 @Serializable data class ShelfPlan(
     val id: String, val title: String,
     val style: String = "Poster", val links: List<ShelfLink> = emptyList(),
@@ -47,7 +47,7 @@ class Editorial(
         else -> throw ApiError(404, "not_found")
     }
 
-    fun plan(section: String, language: String): List<ShelfPlan> =
+    suspend fun plan(userId: String, section: String, language: String): List<ShelfPlan> =
         PagePlans.of(page(section)).mapNotNull { row ->
             fun links(title: L, values: List<ShelfLink>) = ShelfPlan(row.id, title.local(language), links = values)
             when (row) {
@@ -57,7 +57,12 @@ class Editorial(
                 is PageRow.Categories -> links(L("Genres", "Genres"), genres(row.kind, language))
                 is PageRow.Platforms -> links(L("Platforms", "Plateformes"), Platform.entries.map { ShelfLink(it.label, "shelf/platform/${row.kind ?: "movie"}-${it.name.lowercase()}") })
                 PageRow.Studios -> links(L("Studios", "Studios"), Studio.entries.map { ShelfLink(it.label, "shelf/studio/${it.name.lowercase()}") })
-                PageRow.Sagas -> links(L("Collections", "Collections"), sagas.list(language, 1).items.take(12).map { ShelfLink(it.title, "collections/${it.id}", it.poster) })
+                PageRow.Sagas -> {
+                    // Each saga tile shows its films' backdrop under the logo, as in the apps.
+                    val entries = sagas.list(language, 1).items.take(12)
+                    val backdrops = sagas.backdrops(userId, language, entries.map { it.id })
+                    links(L("Collections", "Collections"), entries.map { ShelfLink(it.title, "collections/${it.id}", it.poster, backdrops[it.id]) })
+                }
                 PageRow.Discover -> links(L("Discover", "Découvrir"), listOf(
                     ShelfLink(L("Release Calendar", "Calendrier des sorties").local(language), "discover/releases"),
                     ShelfLink(L("Pick For Me", "Choisir pour moi").local(language), "discover/pick"),

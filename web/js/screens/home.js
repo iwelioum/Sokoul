@@ -163,7 +163,8 @@ function studioTile(link, brand) {
 }
 
 function sagaTile(link) {
-  const art = h('div.card-art.art-landscape.saga-art', h('span.card-fade'));
+  // The saga's own backdrop under its logo, as on the apps' collection tiles.
+  const art = h('div.card-art.art-landscape.saga-art', link.backdrop ? img(link.backdrop, '', 'saga-backdrop') : null, h('span.card-fade'));
   const logo = link.image ? img(link.image, link.title, 'saga-logo', false) : null;
   if (logo) {
     logo.addEventListener('error', () => logo.replaceWith(h('span.saga-name', link.title)), { once: true });

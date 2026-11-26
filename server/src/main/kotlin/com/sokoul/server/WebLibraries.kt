@@ -3,6 +3,7 @@ package com.sokoul.server
 import com.sokoul.credentials.GuideText
 import com.sokoul.credentials.ServiceGuides
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -55,6 +56,18 @@ class WebSagas(private val catalog: Catalog, private val tmdb: TmdbGateway) {
         val offset = (page - 1) * 30
         val entries = sagas.drop(offset).take(30).map { WebCollection(it.id, it.title(language), it.poster) }
         return WebCollections(entries, offset + entries.size < sagas.size)
+    }
+
+    /** The backdrop of each saga's first collection, by saga id; a saga TMDB cannot answer for simply has none. */
+    suspend fun backdrops(userId: String, language: String, ids: List<String>): Map<String, String?> = coroutineScope {
+        val key = runCatching { catalog.keyOf(userId) }.getOrNull() ?: return@coroutineScope emptyMap()
+        ids.mapNotNull { id -> sagas.firstOrNull { it.id == id } }.map { saga ->
+            async {
+                saga.id to saga.collections.firstOrNull()?.let { collection ->
+                    runCatching { tmdb.get(key, "collection/$collection", emptyMap(), language).jStr("backdrop_path") }.getOrNull()
+                }?.let { TmdbGateway.image(it, "w780") }
+            }
+        }.awaitAll().toMap()
     }
 
     suspend fun detail(userId: String, language: String, id: String): WebCollectionDetail = coroutineScope {

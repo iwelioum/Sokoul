@@ -303,7 +303,7 @@ private fun Route.catalogRoutes(services: Services) {
         call.respond(services.editorial.brandTiles(call.session.userId, call.language(), kind))
     }
     get("/catalog/sections/{section}") {
-        call.respond(services.editorial.plan(call.parameters["section"].orEmpty(), call.language()))
+        call.respond(services.editorial.plan(call.session.userId, call.parameters["section"].orEmpty(), call.language()))
     }
     get("/catalog/sections/{section}/rows/{row}") {
         call.respond(services.editorial.row(call.session.userId, call.language(), call.parameters["section"].orEmpty(),
