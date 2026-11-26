@@ -10,6 +10,7 @@ import {
   cardRow, skeletonRow, posterTile, landscapeTile, seeAllTile, continueTile, leftLabel,
 } from '../cards.js';
 import { heroInfo, playCard, labeledRound, dots, cinemaLabels } from '../hero.js';
+import { keySetup, pcImportPanel, canImportPcKeys } from './sources.js';
 
 const carouselPositions = new Map();
 /** Titles a row shows before "See All" (HomeScreen.ROW_CAP), and a Top 10's ten. */
@@ -225,6 +226,31 @@ function titleRow(row, result, section) {
   return cardRow(row.title, cards, { kind, id: row.id });
 }
 
+/* ---------------------------------------------------------------- First step */
+
+/**
+ * Without a TMDB key no row can load: instead of one "key missing" message per row, the page shows the one step
+ * left — the PC app's keys in one click on the server's PC, else the TMDB key's form and how-to.
+ */
+async function firstStep(root, signal) {
+  const reload = () => { if (!signal.aborted) location.reload(); };
+  const page = h('div.page.page-narrow.first-step', h('h1.page-title', t('firstStepTitle')), h('p.lead', t('firstStepIntro')),
+    h('a.btn.btn-secondary.first-step-all', { href: '#/welcome' }, h('span', t('startLink'))));
+  root.replaceChildren(page);
+  if (canImportPcKeys()) page.append(pcImportPanel(signal, reload));
+  try {
+    const [guides, credentials] = await Promise.all([api.guides({ signal }), api.credentials({ signal })]);
+    if (signal.aborted) return;
+    const guide = guides.find((g) => g.id === 'tmdb');
+    if (guide) {
+      page.append(h('section.first-step-key', h('h2.section-title', guide.name),
+        ...keySetup(guide, credentials.find((c) => c.service === 'tmdb'), signal, reload)));
+    }
+  } catch (error) {
+    if (!signal.aborted) page.append(problem(error, () => firstStep(root, signal)));
+  }
+}
+
 /* ---------------------------------------------------------------- Page */
 
 export async function render({ root, signal, go, params }) {
@@ -276,7 +302,13 @@ export async function render({ root, signal, go, params }) {
       if (featured) {
         try {
           heroItems = (await rowData(featured)).items.filter((item) => item.backdrop || item.poster).slice(0, SLIDES);
-        } catch { /* no hero: the page starts with its rows */ }
+        } catch (error) {
+          if (error?.needsKey && error.body?.service === 'tmdb' && !signal.aborted) {
+            await firstStep(root, signal);
+            return;
+          }
+          /* otherwise no hero: the page starts with its rows */
+        }
       }
       if (signal.aborted) return;
       top.replaceChildren(heroItems.length

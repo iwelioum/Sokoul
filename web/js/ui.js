@@ -215,10 +215,14 @@ export function problem(error, retry) {
   const message = { iptv_unavailable: 'iptvUnavailable', sports_unavailable: 'sportUnavailable',
     sports_access_required: 'sportsAccessRequired', channel_not_found: 'channelUnavailable',
     anime_unavailable: 'animeUnavailable', manga_unavailable: 'mangaUnavailable',
-    iptv_vod_unavailable: 'vodUnavailable', replay_unavailable: 'replayUnavailable' }[error?.code];
+    iptv_vod_unavailable: 'vodUnavailable', replay_unavailable: 'replayUnavailable',
+    remote_video_off: 'remoteVideoOff', source_disabled: 'sourceDisabled' }[error?.code];
   const text = t(message || (error?.offline ? 'noAnswer' : 'loadFailed'));
+  // Refused through the tunnel: say where it plays at home when the server listens on the home network.
+  const home = error?.code === 'remote_video_off' && typeof error.body?.homeUrl === 'string' && /^http:\/\/[\d.]+:\d+$/.test(error.body.homeUrl)
+    ? h('p.message-text', t('remoteVideoHome', { url: error.body.homeUrl })) : null;
   return h('div.message', { role: 'status' },
-    h('p.message-text', text),
+    h('p.message-text', text), home,
     retry ? secondaryButton(t('retry'), retry) : null);
 }
 

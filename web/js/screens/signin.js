@@ -4,6 +4,8 @@ import { api, session, ApiError } from '../api.js';
 import { t } from '../i18n.js';
 import * as store from '../store.js';
 import { h, setTitle } from '../ui.js';
+// The owner account can only be created from the PC that runs the server (the server refuses it otherwise).
+import { onServerPc } from './sources.js';
 
 function deviceName() {
   const ua = navigator.userAgent;
@@ -13,15 +15,56 @@ function deviceName() {
   return [standalone ? 'Sokoul' : browser, what].filter(Boolean).join(' · ').slice(0, 60);
 }
 
-export function render({ root, query, path, signal, go }) {
-  const joining = path === 'join';
-  const setup = path === 'setup';
-  const heading = t(joining ? 'joinInvite' : setup ? 'createOwner' : 'signinTitle');
-  setTitle(heading);
+
+export function render(ctx) {
+  const { root, query, path, signal } = ctx;
   root.classList.add('screen-center', 'screen-signin');
+  if (path === 'link' && query.get('code')) {
+    renderForm(ctx, 'signin');
+    return;
+  }
+  // Ask the server first, so the screen shows the one step that applies instead of three choices.
+  api.setupStatus({ signal }).then((status) => {
+    if (signal.aborted) return;
+    if (status?.needsOwner) {
+      if (onServerPc()) renderForm(ctx, 'setup');
+      else renderNotReady(ctx);
+    } else {
+      renderForm(ctx, path === 'join' ? 'join' : 'signin');
+    }
+  }).catch(() => {
+    if (!signal.aborted) renderForm(ctx, path === 'join' ? 'join' : 'signin');
+  });
+}
+
+function renderNotReady({ root, signal, go }) {
+  const heading = t('notReadyTitle');
+  setTitle(heading);
+  const retry = h('button.btn.btn-primary.btn-block', { type: 'button' }, h('span', t('retry')));
+  retry.addEventListener('click', () => { if (!signal.aborted) go('#/signin', true); });
+  root.replaceChildren(h('div.form-card',
+    h('img.signin-logo', { src: 'icons/icon-192.png', alt: '', width: 72, height: 72 }),
+    h('h1.page-title', heading),
+    h('p.lead', t('notReadyIntro')),
+    h('ol.signin-steps',
+      h('li', t('notReadyStep1'), ' ', h('strong', 'http://127.0.0.1:25570')),
+      h('li', t('notReadyStep2')),
+      h('li', t('notReadyStep3')),
+    ),
+    retry,
+  ));
+}
+
+function renderForm({ root, query, signal, go }, mode) {
+  const joining = mode === 'join';
+  const setup = mode === 'setup';
+  const creating = joining || setup;
+  const heading = t(joining ? 'joinTitle' : setup ? 'welcomeTitle' : 'signinTitle');
+  setTitle(heading);
+  root.replaceChildren();
 
   const code = query.get('code');
-  if (path === 'link' && code) {
+  if (mode === 'signin' && code && location.hash.startsWith('#/link')) {
     root.append(h('div.form-card',
       h('img.signin-logo', { src: 'icons/icon-192.png', alt: '', width: 72, height: 72 }),
       h('h1.page-title', t('linkTitle')),
@@ -39,25 +82,37 @@ export function render({ root, query, path, signal, go }) {
     autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'next', required: true, maxlength: 64,
   });
   const passInput = h('input.field', {
-    id: 'signin-pass', name: 'password', type: 'password', autocomplete: joining || setup ? 'new-password' : 'current-password', enterkeyhint: 'go',
-    required: true, maxlength: 1024,
+    id: 'signin-pass', name: 'password', type: 'password', autocomplete: creating ? 'new-password' : 'current-password', enterkeyhint: 'go',
+    required: true, maxlength: 1024, 'aria-describedby': creating ? 'signin-pass-hint' : null,
+  });
+  const reveal = h('button.btn-text.field-reveal', { type: 'button', 'aria-controls': 'signin-pass', 'aria-pressed': 'false' }, t('showPassword'));
+  reveal.addEventListener('click', () => {
+    const shown = passInput.type === 'password';
+    passInput.type = shown ? 'text' : 'password';
+    reveal.setAttribute('aria-pressed', String(shown));
+    reveal.textContent = t(shown ? 'hidePassword' : 'showPassword');
   });
   const error = h('p.form-error', { role: 'alert', 'aria-live': 'polite' });
-  const submitLabel = t(joining || setup ? 'save' : 'signinButton');
+  const submitLabel = t(creating ? 'createMyAccount' : 'signinButton');
   const submit = h('button.btn.btn-primary.btn-block', { type: 'submit' }, h('span', submitLabel));
-  const alternate = h('div.signin-alternate', joining || setup ? h('a.btn-text', { href: '#/signin' }, t('signinTitle'))
-    : h('a.btn-text', { href: '#/join' }, t('joinInvite')));
+  // Setup has no alternative: nobody can sign in or be invited before the owner exists.
+  const alternate = setup ? null : h('div.signin-alternate', joining
+    ? h('a.btn-text', { href: '#/signin' }, t('haveAccount'))
+    : h('a.btn-text', { href: '#/join' }, t('haveInvite')));
 
   const form = h('form.form-card', { novalidate: true },
     h('img.signin-logo', { src: 'icons/icon-192.png', alt: '', width: 72, height: 72 }),
     h('h1.page-title', heading),
-    h('p.lead', t(joining || setup ? 'newAccountIntro' : 'signinIntro')),
+    h('p.lead', t(joining ? 'joinIntro' : setup ? 'welcomeIntro' : 'signinIntro')),
     joining ? h('label.field-label', { for: 'signin-invite' }, t('inviteCode')) : null,
     joining ? invitation : null,
-    h('label.field-label', { for: 'signin-name' }, t('name')),
+    joining ? h('p.field-hint', t('inviteCodeHint')) : null,
+    h('label.field-label', { for: 'signin-name' }, t(creating ? 'yourName' : 'name')),
     nameInput,
-    h('label.field-label', { for: 'signin-pass' }, t('passphrase')),
+    creating ? h('p.field-hint', t('nameHint')) : null,
+    h('div.field-label-row', h('label.field-label', { for: 'signin-pass' }, t('passphrase')), reveal),
     passInput,
+    creating ? h('p.field-hint', { id: 'signin-pass-hint' }, t('passwordHint')) : null,
     error,
     submit, alternate,
   );
@@ -70,8 +125,8 @@ export function render({ root, query, path, signal, go }) {
       error.textContent = t('missingFields');
       return;
     }
-    if ((joining || setup) && passphrase.length < 12) {
-      error.textContent = t('newAccountIntro');
+    if (creating && passphrase.length < 12) {
+      error.textContent = t('passwordTooShort');
       return;
     }
     error.textContent = '';
@@ -83,11 +138,14 @@ export function render({ root, query, path, signal, go }) {
       if (signal.aborted) return;
       session.set(res.token);
       store.reset();
-      go(next && next.startsWith('#/') && !next.startsWith('#/signin') ? next : '#/profiles', true);
+      // A new member starts with Getting started: their own keys come first.
+      const landing = joining ? `#/profiles?next=${encodeURIComponent('#/welcome')}` : '#/profiles';
+      go(next && next.startsWith('#/') && !next.startsWith('#/signin') ? next : landing, true);
     } catch (err) {
       const status = err instanceof ApiError ? err.status : 0;
       if (signal.aborted) return;
-      error.textContent = status === 429 ? t('tooMany') : setup ? t('setupFailed') : joining ? t('joinFailed')
+      error.textContent = status === 429 ? t('tooMany') : setup ? t('setupFailed')
+        : joining ? t(err.code === 'invite_email_mismatch' ? 'inviteEmailMismatch' : 'joinFailed')
         : status === 401 ? t('wrongCredentials') : t('noAnswer');
       submit.disabled = false;
       submit.firstChild.textContent = submitLabel;
@@ -97,8 +155,5 @@ export function render({ root, query, path, signal, go }) {
   });
 
   root.append(form);
-  if (!joining && !setup) api.setupStatus({ signal }).then((status) => {
-    if (status?.needsOwner && !signal.aborted) alternate.prepend(h('a.btn-text', { href: '#/setup' }, t('createOwner')));
-  }).catch(() => {});
-  if (window.matchMedia('(pointer: fine)').matches) nameInput.focus();
+  if (window.matchMedia('(pointer: fine)').matches) (joining && !invitation.value ? invitation : nameInput).focus();
 }

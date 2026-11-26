@@ -18,6 +18,8 @@ import * as live from './screens/live.js';
 import * as discover from './screens/discover.js';
 import * as work from './screens/work.js';
 import * as settings from './screens/settings.js';
+import * as credits from './screens/credits.js';
+import * as welcome from './screens/welcome.js';
 import { preferences } from './preferences.js';
 
 document.documentElement.lang = lang;
@@ -49,6 +51,8 @@ const ROUTES = [
   [/^sources(?:\/([a-z]+))?$/, sources, { nav: 'settings', back: true, keys: ['service'] }],
   [/^settings(?:\/(home|playback|language|menu))?$/, settings, { nav: 'settings', keys: ['pane'] }],
   [/^account$/, account, { nav: 'settings', back: true }],
+  [/^credits$/, credits, { nav: 'settings', back: true }],
+  [/^welcome$/, welcome, { nav: 'settings', back: true }],
 ];
 
 // The menu's pages and their icons, in the apps' order (App.kt).

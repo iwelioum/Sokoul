@@ -366,6 +366,11 @@ button, a, [role='button'], .card, .segment, .option {
 .source-field .field-label { margin: 0; }
 .source-feedback:empty { display: none; }
 .source-guide { margin-top: 32px; }
+/* The PC import and the first-run step: one readable column, the button clear of the text above it. */
+.pc-import { margin-top: 28px; max-width: 44em; }
+.pc-import .form-actions { margin-top: 18px; }
+.first-step > * { max-width: 44em; }
+.first-step-key { margin-top: 40px; }
 .source-guide ol { margin: 12px 0 20px; padding-inline-start: 24px; }
 .source-guide li { margin-block: 8px; }
 .list-toggle[aria-pressed='true'] { background: var(--focus-fond); color: var(--focus-encre); }
@@ -493,7 +498,10 @@ button, a, [role='button'], .card, .segment, .option {
 .profile { position: relative; }
 .profile-plus { background: var(--plaque); }
 .signin-alternate, .invite-output, .account-invite { display: grid; gap: 9px; margin-top: 16px; }
-.account-invite > .btn { justify-self: start; }
+.account-form { display: grid; gap: 8px; max-width: 30rem; }
+.account-form .field-label { margin-bottom: 0; }
+.account-form .btn { justify-self: start; margin-top: 6px; }
+.account-invite .list-label { overflow-wrap: anywhere; }
 .player-actions { display: flex; align-items: center; gap: 6px; }
 
 .reader { padding-top: calc(var(--safe-t) + var(--nav-h) + 22px); }
@@ -911,6 +919,27 @@ button, a, [role='button'], .card, .segment, .option {
 }
 
 .form-card .lead { margin-top: 10px; }
+
+/* Sign-in: a one-line hint under a field, the Show/Hide toggle beside the password label, the "not ready" steps. */
+.field-hint {
+  margin: 8px 0 0;
+  font-size: var(--fs-sec);
+  line-height: var(--lh-sec);
+  color: var(--texte-3);
+}
+.field-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.field-label-row .field-label { margin-bottom: 8px; }
+.field-reveal { font-size: var(--fs-sec); }
+.signin-steps {
+  margin: 24px 0 28px;
+  padding-left: 1.4em;
+  display: grid;
+  gap: 12px;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--texte-2);
+}
+.signin-steps strong { color: var(--texte); font-weight: 600; word-break: break-all; }
 .form-card > .btn-block { margin-top: 8px; }
 .form-card > .avatar { margin-bottom: 24px; }
 .form-actions { display: flex; gap: 12px; flex-wrap: wrap; }
@@ -1961,3 +1990,32 @@ body[data-screen='settings'] { background: radial-gradient(120% 90% at 100% 0%, 
 /* Collections: the saga's backdrop fills the tile, its logo sits over it. */
 .collection-card .art > img.collection-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .collection-card .art > img.collection-logo { position: absolute; inset: 30% 10%; width: 80%; height: 40%; object-fit: contain; z-index: 2; }
+
+/* Phase 3: owner choice per web source. */
+.web-sources { margin-top: 48px; }
+.web-sources .list { max-width: 44em; }
+.web-sources .setting-value { flex: none; max-width: none; }
+.web-sources .setting-select { min-width: 9.5em; }
+
+/* Getting started and key loans (onboarding-and-key-loans). */
+.start-progress { margin: 8px 0 32px; font-weight: 600; color: var(--texte); }
+.start-tier { margin-top: 36px; }
+.start-list { list-style: none; margin: 12px 0 0; padding: 0; }
+.start-row {
+  display: flex; align-items: center; gap: 16px; padding: 14px 0; color: var(--texte); text-decoration: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.start-mark {
+  flex: none; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 700; border: 2px solid rgba(255, 255, 255, 0.35);
+}
+.start-done { background: var(--texte); color: var(--fond, #000); border-color: var(--texte); }
+.start-lent { border-color: var(--texte); }
+.start-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.start-detail { color: var(--texte-2); font-size: 14px; }
+.start-state { color: var(--texte); }
+.start-chevron { flex: none; width: 18px; height: 18px; opacity: 0.6; }
+@media (hover: hover) and (pointer: fine) { .start-row:hover .start-chevron { opacity: 1; } }
+.first-step-all { margin-top: 20px; }
+.lend-panel, .key-loans { margin-top: 48px; }
+.borrowed-note { color: var(--texte); }
