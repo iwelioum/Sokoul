@@ -1,0 +1,128 @@
+// Sokoul account cloud (openspec/changes/cloud-accounts): accounts, devices, sync and sealed keys.
+//
+// Two doors:
+// - `/web/*` sits behind Cloudflare Access; the Worker checks the Access assertion itself and turns the verified
+//   e-mail into a browser session (`POST /web/session`) or confirms a device code (`/web/link`).
+// - `/api/*` takes a bearer session token, from a browser session or a linked device. Access bypasses these paths;
+//   the token is the lock.
+// No route fetches, relays or unlocks video, nor calls Real-Debrid or an IPTV provider.
+
+import { accessEmail } from './access';
+import * as accounts from './accounts';
+import * as keys from './keys';
+import * as sync from './sync';
+import { linkPage } from './page';
+import { ApiError, Env, errorResponse, json, noContent, readJson } from './util';
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    try {
+      return await route(request, env, Date.now());
+    } catch (e) {
+      if (e instanceof ApiError) return errorResponse(e);
+      // No detail leaves: it could hold a value from the request.
+      console.error('sokoul-cloud: unexpected error', e instanceof Error ? e.name : 'unknown');
+      return json({ error: 'internal' }, 500);
+    }
+  },
+};
+
+export async function route(request: Request, env: Env, now: number): Promise<Response> {
+  const url = new URL(request.url);
+  const path = url.pathname;
+  const method = request.method;
+
+  if (path === '/health' && method === 'GET') return json({ status: 'ok', service: 'sokoul-cloud' });
+
+  // --- Access door ------------------------------------------------------------------------------------------------
+  if (path === '/web/link' && method === 'GET') {
+    await accessEmail(request, env, now);
+    return linkPage(url.searchParams.get('code') ?? '');
+  }
+  if (path === '/web/session' && method === 'POST') {
+    const email = await accessEmail(request, env, now);
+    const user = await accounts.userForEmail(env, email, now);
+    const body = await readJson<{ deviceName?: string }>(request).catch(() => ({} as { deviceName?: string }));
+    const session = await accounts.createSession(env, user.id, body.deviceName ?? 'Web browser', now, 'browser');
+    return json({ token: session.token, sessionId: session.sessionId, user: accounts.meBody(user) });
+  }
+  if (path === '/web/link/confirm' && method === 'POST') {
+    const email = await accessEmail(request, env, now);
+    const user = await accounts.userForEmail(env, email, now);
+    const body = await readJson<{ userCode?: string }>(request);
+    return json({ deviceName: await accounts.linkConfirm(env, user.id, body.userCode, now) });
+  }
+  if (path.startsWith('/web/')) throw new ApiError(404, 'not_found');
+
+  // --- linking a device (no session yet) ---------------------------------------------------------------------------
+  if (path === '/api/link/start' && method === 'POST') {
+    const body = await readJson<{ deviceName?: string }>(request, 4096);
+    return json(await accounts.linkStart(env, body.deviceName, now));
+  }
+  if (path === '/api/link/poll' && method === 'POST') {
+    const body = await readJson<{ deviceCode?: string }>(request, 4096);
+    const r = await accounts.linkPoll(env, body.deviceCode, now);
+    switch (r.state) {
+      case 'pending': return json({ error: 'pending' }, 428);
+      case 'expired': return json({ error: 'expired' }, 410);
+      case 'slow_down': throw new ApiError(429, 'slow_down', accounts.LINK.intervalSeconds);
+      case 'linked': return json({ token: r.token, sessionId: r.sessionId, user: accounts.meBody(r.user) });
+    }
+  }
+  if (!path.startsWith('/api/')) throw new ApiError(404, 'not_found');
+
+  // --- session door ------------------------------------------------------------------------------------------------
+  const me = await accounts.principal(request, env, now);
+  const parts = path.split('/').filter(Boolean).slice(1); // after "api"
+  const [a, b] = parts.map(decodeURIComponent);
+
+  if (a === 'me' && parts.length === 1) {
+    if (method === 'GET') return json(accounts.meBody({ id: me.userId, name: me.name, role: me.role }));
+    if (method === 'PUT') {
+      await accounts.setName(env, me, (await readJson<{ name?: string }>(request, 4096)).name);
+      return noContent();
+    }
+  }
+  if (a === 'link' && b === 'confirm' && method === 'POST') {
+    const body = await readJson<{ userCode?: string }>(request, 4096);
+    return json({ deviceName: await accounts.linkConfirm(env, me.userId, body.userCode, now) });
+  }
+  if (a === 'sessions') {
+    // Same shape as the PC server ({sessions: [...]}): the apps read either one.
+    if (parts.length === 1 && method === 'GET') return json({ sessions: await accounts.listSessions(env, me) });
+    if (parts.length === 2 && method === 'DELETE') { await accounts.revokeSession(env, me, b); return noContent(); }
+  }
+  if (a === 'auth' && b === 'logout' && method === 'POST') {
+    await accounts.revokeSession(env, me, me.sessionId);
+    return noContent();
+  }
+  if (a === 'sync' && parts.length === 1) {
+    if (method === 'GET') return json(await sync.pull(env, me.userId, url.searchParams.get('since')));
+    if (method === 'POST') return json(await sync.push(env, me.userId, await readJson(request, 4 * 1024 * 1024), now));
+  }
+  if (a === 'keys') {
+    if (parts.length === 1 && method === 'GET') {
+      // Values go to linked devices only: a browser session never reads a key (it sees /api/keys/state).
+      if (me.kind !== 'device') throw new ApiError(403, 'device_only');
+      return json({ keys: await keys.all(env, me.userId) });
+    }
+    if (parts.length === 2 && b === 'state' && method === 'GET') return json(await keys.states(env, me.userId));
+    if (parts.length === 2 && method === 'PUT') {
+      await keys.put(env, me.userId, b, (await readJson<{ value?: string }>(request, 8 * 1024)).value, now);
+      return noContent();
+    }
+    if (parts.length === 2 && method === 'DELETE') { await keys.remove(env, me.userId, b); return noContent(); }
+  }
+  if (a === 'invites') {
+    if (parts.length === 1 && method === 'GET') return json(await accounts.listInvites(env, me, now));
+    if (parts.length === 1 && method === 'POST') {
+      return json(await accounts.invite(env, me, (await readJson<{ email?: string }>(request, 4096)).email, now), 201);
+    }
+    if (parts.length === 2 && method === 'DELETE') { await accounts.deleteInvite(env, me, b); return noContent(); }
+  }
+  if (a === 'members') {
+    if (parts.length === 1 && method === 'GET') return json(await accounts.listMembers(env, me));
+    if (parts.length === 2 && method === 'DELETE') { await accounts.removeMember(env, me, b); return noContent(); }
+  }
+  throw new ApiError(404, 'not_found');
+}

@@ -1,0 +1,27 @@
+# Sokoul account cloud (openspec/changes/cloud-accounts). Deploying is the owner's decision: see README.md.
+name = "sokoul-cloud"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+# Only on the owner's hostname, behind Access; no public *.workers.dev address.
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "account.sokoul.example", custom_domain = true }]
+
+# The account console (public/): static files; the API and the Access door run in the Worker first.
+[assets]
+directory = "./public"
+run_worker_first = ["/api/*", "/web/*", "/health"]
+
+[vars]
+# The owner's Cloudflare Access team and application audience (public values, not secrets).
+ACCESS_TEAM_DOMAIN = "your-team.cloudflareaccess.com"
+ACCESS_AUD = "your-access-application-aud"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sokoul-accounts"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# Secrets, never here: `npx wrangler secret put VAULT_KEY` (32 random bytes, base64) and
+# `npx wrangler secret put OWNER_EMAIL` (the e-mail that becomes the owner on first sign-in; kept out of git).
