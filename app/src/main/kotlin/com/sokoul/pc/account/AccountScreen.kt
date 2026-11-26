@@ -96,8 +96,8 @@ object AccountCopy {
     val title = L("Sokoul account", "Compte Sokoul")
     val notConnected = L("Not connected", "Non connecté")
     val serverWhat = L(
-        "The Sokoul server is a small program on your home PC that keeps your account, your profiles and where you stopped, so every TV, tablet and PC shares them.",
-        "Le serveur Sokoul est un petit programme sur le PC de la maison qui garde votre compte, vos profils et où vous en êtes, pour que chaque TV, tablette et PC les partagent.",
+        "The Sokoul server keeps your account, your profiles and where you stopped, so every TV, tablet and PC shares them: your online account, or the program on the home PC.",
+        "Le serveur Sokoul garde votre compte, vos profils et où vous en êtes, pour que chaque TV, tablette et PC les partagent : votre compte en ligne, ou le programme sur le PC de la maison.",
     )
 }
 
@@ -204,8 +204,8 @@ private fun ServerSection(view: AccountView.NeedsServer, model: AccountPanelMode
         )
         Label(
             L(
-                "On the PC that runs it, the address is 127.0.0.1:25570. Elsewhere, use that PC's address on your Wi-Fi, shown in the server's window.",
-                "Sur le PC qui le fait tourner, l'adresse est 127.0.0.1:25570. Ailleurs, utilisez l'adresse de ce PC sur votre Wi-Fi, affichée dans la fenêtre du serveur.",
+                "Your online account: the address its owner gave you (account.… ). The home PC: 127.0.0.1:25570 on that PC, or its Wi-Fi address shown in the server's window.",
+                "Compte en ligne : l'adresse donnée par son propriétaire (account.…). PC de la maison : 127.0.0.1:25570 sur ce PC, ou son adresse Wi-Fi affichée dans la fenêtre du serveur.",
             ).text(),
             AccType.Secondary, Secondary,
         )
@@ -222,12 +222,15 @@ private fun SignedOutSection(view: AccountView.SignedOut, model: AccountPanelMod
     Column(Modifier.widthIn(max = 1200.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
         Label(AccountCopy.notConnected.text(), AccType.Title, Color.White, maxLines = 1)
         Label(
-            if (model.kind != DeviceKind.Tv) L(
+            if (model.namedSignIn) L(
                 "Link this device with your phone, or sign in with your name and passphrase.",
                 "Reliez cet appareil avec votre téléphone, ou connectez-vous avec votre nom et votre phrase secrète.",
-            ).text() else L(
+            ).text() else if (model.kind == DeviceKind.Tv) L(
                 "Link this TV with your phone: a code and a QR code, nothing to type on the remote.",
                 "Reliez cette TV avec votre téléphone : un code et un code QR, rien à saisir avec la télécommande.",
+            ).text() else L(
+                "Link this device with your phone: a code and a QR code, nothing else to type.",
+                "Reliez cet appareil avec votre téléphone : un code et un code QR, rien d'autre à saisir.",
             ).text(),
             AccType.Body, Secondary,
         )
@@ -235,7 +238,7 @@ private fun SignedOutSection(view: AccountView.SignedOut, model: AccountPanelMod
         Spacer(Modifier.height(8.dp))
         Row(Modifier.focusGroup(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             Capsule(linkThis(model.kind), primary = true, tag = "account-link", requester = first) { model.startLinking() }
-            if (model.keyboard) Capsule(L("Sign in", "Se connecter").text(), primary = false, tag = "account-sign-in") { model.showSignIn() }
+            if (model.namedSignIn) Capsule(L("Sign in", "Se connecter").text(), primary = false, tag = "account-sign-in") { model.showSignIn() }
         }
         Spacer(Modifier.height(24.dp))
         ServerLine(model)
@@ -301,8 +304,8 @@ private fun LinkingSection(view: AccountView.Linking, model: AccountPanelModel, 
     }
     val buttons: @Composable () -> Unit = {
         Row(Modifier.focusGroup(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            if (model.keyboard) Capsule(L("Sign in with my name", "Me connecter avec mon nom").text(), primary = false, tag = "account-sign-in", requester = first) { model.showSignIn() }
-            Capsule(L("Cancel", "Annuler").text(), primary = false, tag = "account-cancel-link", requester = if (model.keyboard) remember { FocusRequester() } else first) { model.backToSignedOut() }
+            if (model.namedSignIn) Capsule(L("Sign in with my name", "Me connecter avec mon nom").text(), primary = false, tag = "account-sign-in", requester = first) { model.showSignIn() }
+            Capsule(L("Cancel", "Annuler").text(), primary = false, tag = "account-cancel-link", requester = if (model.namedSignIn) remember { FocusRequester() } else first) { model.backToSignedOut() }
         }
     }
     val qr: @Composable () -> Unit = {

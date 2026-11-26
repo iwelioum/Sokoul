@@ -68,6 +68,12 @@ private val accountJson = Json { ignoreUnknownKeys = true; encodeDefaults = true
 interface AccountStore {
     var serverUrl: String?
     var session: StoredSession?
+
+    /**
+     * Whether the server has name + passphrase sign-in: false on the account cloud. Read when the address is saved;
+     * null when never read (an address saved by an older version).
+     */
+    var passwords: Boolean?
 }
 
 data class StoredSession(val token: Secret, val sessionId: String, val user: AccountUser?)
@@ -89,16 +95,25 @@ class DbAccountStore(private val db: DesktopDb) : AccountStore {
             db.putSetting(SESSION_META, value?.let { accountJson.encodeToString(SessionMeta(it.sessionId, it.user)) })
         }
 
+    override var passwords: Boolean?
+        get() = db.setting(PASSWORDS)?.toBooleanStrictOrNull()
+        set(value) = db.putSetting(PASSWORDS, value?.toString())
+
     @Serializable private data class SessionMeta(val sessionId: String, val user: AccountUser? = null)
 
     companion object {
         const val SESSION_KEY = "sokoul_session"
         private const val SESSION_META = "sokoul_session_meta"
+        private const val PASSWORDS = "sokoul_server_passwords"
     }
 }
 
 /** In memory: tests and renders. */
-class MemoryAccountStore(override var serverUrl: String? = null, override var session: StoredSession? = null) : AccountStore
+class MemoryAccountStore(
+    override var serverUrl: String? = null,
+    override var session: StoredSession? = null,
+    override var passwords: Boolean? = true,
+) : AccountStore
 
 /**
  * The app side of the private Sokoul server's accounts (docs/server.md): sign-in, the TV link by code and QR, the
@@ -131,8 +146,23 @@ class SokoulAccount(
         if (!ok) return AccountResult.Failed(if (health.status == 403) Problems.forCode("access_denied") else Problems.notSokoul)
         if (url != store.serverUrl) store.session = null
         store.serverUrl = url
+        store.passwords = passwordsOf(health.body)
         return AccountResult.Ok(url)
     }
+
+    /** Whether the server offers name + passphrase sign-in: the PC server does, the account cloud links by code only. */
+    val passwordSignIn: Boolean get() = store.passwords ?: true
+
+    /** Asks the server once when it was never asked (an address saved by an older version). */
+    suspend fun learnPasswordSignIn() {
+        if (store.passwords != null) return
+        val url = store.serverUrl ?: return
+        val health = call(Request.Builder().url("$url/health").get().build()) as? Call.Answer ?: return
+        if (health.status == 200) store.passwords = passwordsOf(health.body)
+    }
+
+    private fun passwordsOf(body: String): Boolean =
+        runCatching { json.decodeFromString<HealthBody>(body) }.getOrNull()?.let { it.passwords ?: (it.service != "sokoul-cloud") } ?: true
 
     /** Signs in with a name and passphrase (PC, tablet: a device with a keyboard). */
     suspend fun login(name: String, passphrase: String, deviceName: String): AccountResult<SokoulSession> =
@@ -300,7 +330,8 @@ class SokoulAccount(
 
     private fun post(url: String, body: String) = Request.Builder().url(url).post(body.toRequestBody(JSON_TYPE)).build()
 
-    @Serializable private data class HealthBody(val status: String = "", val version: String = "")
+    // [passwords] false: the server has no name + passphrase sign-in (the account cloud links devices by code only).
+    @Serializable private data class HealthBody(val status: String = "", val version: String = "", val service: String = "", val passwords: Boolean? = null)
     @Serializable private data class ErrorAnswer(val error: String)
     @Serializable private data class LoginBody(val name: String, val passphrase: String, val deviceName: String) {
         override fun toString(): String = "LoginBody(name=$name, passphrase=***, deviceName=$deviceName)"

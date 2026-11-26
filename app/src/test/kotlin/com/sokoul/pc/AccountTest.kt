@@ -379,4 +379,27 @@ class AccountTest {
         assertEquals("Used yesterday", lastUsedText(now - 86_400_000L, now))
         assertEquals("Used 3 days ago", lastUsedText(now - 3 * 86_400_000L, now))
     }
+
+    @Test fun theAccountCloudOffersNoNameSignIn() = runBlocking {
+        val store = MemoryAccountStore()
+        val account = account(store)
+        server.enqueue(json(200, """{"status":"ok","service":"sokoul-cloud","passwords":false}"""))
+        assertTrue(account.setServer(base()) is AccountResult.Ok)
+        assertFalse(account.passwordSignIn)
+        val model = AccountPanelModel(account, CoroutineScope(Dispatchers.Unconfined), keyboard = true, deviceName = "Tab", serverPc = false)
+        assertFalse(model.namedSignIn)
+
+        // The PC server answers without the field: name sign-in stays.
+        server.enqueue(json(200, """{"status":"ok","version":"1"}"""))
+        assertTrue(account.setServer(base() + "/") is AccountResult.Ok)
+        assertTrue(account.passwordSignIn)
+
+        // An address saved by an older version: asked once, then remembered.
+        val older = MemoryAccountStore(base(), passwords = null)
+        server.enqueue(json(200, """{"status":"ok","service":"sokoul-cloud","passwords":false}"""))
+        account(older).learnPasswordSignIn()
+        assertEquals(false, older.passwords)
+        account(older).learnPasswordSignIn()
+        assertEquals(3, server.requestCount)
+    }
 }

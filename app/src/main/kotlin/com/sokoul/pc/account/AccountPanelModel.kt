@@ -61,6 +61,10 @@ class AccountPanelModel(
     var view by mutableStateOf<AccountView>(AccountView.Loading)
         private set
 
+    /** Name + passphrase sign-in is offered: a keyboard here and a server that has it (not the account cloud). */
+    var namedSignIn by mutableStateOf(keyboard && account.passwordSignIn)
+        private set
+
     private var job: Job? = null
 
     /** The server's address as typed by the person, for the address line and the QR caption. */
@@ -68,6 +72,11 @@ class AccountPanelModel(
 
     fun open() {
         cancel()
+        namedSignIn = keyboard && account.passwordSignIn
+        if (keyboard && account.server != null) scope.launch {
+            account.learnPasswordSignIn()
+            namedSignIn = account.passwordSignIn
+        }
         when {
             account.server == null -> view = AccountView.NeedsServer(if (serverPc) ProviderConfig.SOKOUL_SERVER_LOCAL_URL else "")
             account.session() != null -> refresh()
@@ -84,7 +93,10 @@ class AccountPanelModel(
     fun saveServer(address: String) = launch {
         view = AccountView.NeedsServer(address, checking = true)
         when (val r = account.setServer(address)) {
-            is AccountResult.Ok -> if (account.session() != null) showSignedIn(justConnected = false) else showSignedOut()
+            is AccountResult.Ok -> {
+                namedSignIn = keyboard && account.passwordSignIn
+                if (account.session() != null) showSignedIn(justConnected = false) else showSignedOut()
+            }
             is AccountResult.Failed -> view = AccountView.NeedsServer(address, problem = r.problem)
         }
     }
