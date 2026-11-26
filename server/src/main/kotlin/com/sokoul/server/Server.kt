@@ -293,7 +293,10 @@ private fun Route.catalogRoutes(services: Services) {
         call.respond(catalog.browse(call.session.userId, call.language(), call.parameters["section"].orEmpty(), call.page()))
     }
     get("/catalog/collections") {
-        call.respond(services.sagas.list(call.language(), call.page()))
+        // Each tile gets its saga's backdrop under the logo, as on the home row and in the apps.
+        val page = services.sagas.list(call.language(), call.page())
+        val backdrops = services.sagas.backdrops(call.session.userId, call.language(), page.items.map { it.id })
+        call.respond(page.copy(items = page.items.map { it.copy(backdrop = backdrops[it.id]) }))
     }
     get("/catalog/collections/{id}") {
         call.respond(services.sagas.detail(call.session.userId, call.language(), call.parameters["id"].orEmpty()))

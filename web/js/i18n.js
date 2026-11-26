@@ -284,7 +284,8 @@ const FR = {
   playEpisode: 'Lire S{season} É{episode}',
   resumeEpisode: 'Reprendre S{season} É{episode}',
   // Search
-  searchPlaceholder: 'Films, séries, distribution et plus',
+  searchPlaceholder: 'Films, séries, acteurs',
+  searchPlaceholderShort: 'Rechercher',
   searchHint: 'Tapez le titre d’un film ou d’une série.',
   searchNone: 'Aucun résultat pour « {q} ».',
   // Player
@@ -603,7 +604,8 @@ const EN = {
   noEpisodes: 'No known episodes for this season.',
   playEpisode: 'Play S{season} E{episode}',
   resumeEpisode: 'Resume S{season} E{episode}',
-  searchPlaceholder: 'Movies, shows, cast and more',
+  searchPlaceholder: 'Movies, shows, cast',
+  searchPlaceholderShort: 'Search',
   searchHint: 'Type the title of a film or a series.',
   searchNone: 'No results for “{q}”.',
   versions: 'Versions',

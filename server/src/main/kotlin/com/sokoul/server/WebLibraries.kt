@@ -25,7 +25,7 @@ fun webServiceGuides(language: String): List<WebServiceGuide> {
     }
 }
 
-@Serializable data class WebCollection(val id: String, val title: String, val poster: String? = null)
+@Serializable data class WebCollection(val id: String, val title: String, val poster: String? = null, val backdrop: String? = null)
 @Serializable data class WebCollections(val items: List<WebCollection>, val more: Boolean)
 @Serializable data class WebCollectionDetail(val title: String, val items: List<CatalogItem>)
 

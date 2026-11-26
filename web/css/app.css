@@ -1663,6 +1663,8 @@ body.is-playing { overflow: hidden; }
   caret-color: var(--texte); -webkit-appearance: none; appearance: none;
 }
 .search-field::placeholder { color: var(--texte-2); font-weight: 600; opacity: 1; }
+/* A phone keeps the whole hint on one line ("Films, séries, distribution…" was cut). */
+@media (max-width: 600px) { .search-field { font-size: 26px; } }
 .search-field:focus { outline: none; }
 .search-field::-webkit-search-cancel-button { filter: grayscale(1) brightness(2); }
 .search-line { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: rgba(255, 255, 255, 0.18); transition: background-color 220ms var(--ease); }
@@ -1955,3 +1957,7 @@ body[data-screen='settings'] { background: radial-gradient(120% 90% at 100% 0%, 
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
   .skeleton { animation: none; }
 }
+
+/* Collections: the saga's backdrop fills the tile, its logo sits over it. */
+.collection-card .art > img.collection-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.collection-card .art > img.collection-logo { position: absolute; inset: 30% 10%; width: 80%; height: 40%; object-fit: contain; z-index: 2; }

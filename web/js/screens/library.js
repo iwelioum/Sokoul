@@ -28,7 +28,8 @@ export async function render({ root, params, query, signal }) {
   content.append(grid, skeletonLines(3));
 
   const collectionCard = (item) => h('a.card.card-poster.collection-card', { href: `#/collections/${item.id}` },
-    h('div.art.art-poster', img(item.poster, ''), item.poster ? null : h('span.collection-name', item.title)),
+    h('div.art.art-poster', item.backdrop ? img(item.backdrop, '', 'collection-backdrop') : null, h('span.card-fade'),
+      item.poster ? img(item.poster, '', 'collection-logo') : h('span.collection-name', item.title)),
     h('div.card-text', h('div.card-title', item.title)));
 
   async function load() {

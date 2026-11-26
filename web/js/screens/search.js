@@ -20,7 +20,7 @@ export function render({ root, query, signal }) {
   let tab = TABS.some(([key]) => key === query.get('tab')) ? query.get('tab') : 'all';
   const input = h('input.search-field', {
     type: 'search', inputmode: 'search', enterkeyhint: 'search', autocomplete: 'off', autocorrect: 'off',
-    autocapitalize: 'none', spellcheck: 'false', placeholder: t('searchPlaceholder'), 'aria-label': t('search'), maxlength: 100,
+    autocapitalize: 'none', spellcheck: 'false', placeholder: t(matchMedia('(max-width: 600px)').matches ? 'searchPlaceholderShort' : 'searchPlaceholder'), 'aria-label': t('search'), maxlength: 100,
   });
   const results = h('div.search-results', { 'aria-live': 'polite' });
   const filters = h('div.search-tabs', { 'aria-label': t('search') });
