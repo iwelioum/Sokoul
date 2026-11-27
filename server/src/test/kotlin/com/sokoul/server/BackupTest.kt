@@ -80,25 +80,46 @@ class BackupTest {
         }
     }
 
-    @Test fun `restore keeps the replaced database and key aside, and the key only when asked`() {
+    @Test fun `a different vault key is refused without with-key, then replaced and kept aside with it`() {
         val h = home()
         val db = Database.open(h.dataDir)
         services(h, db).also { it.accounts.createOwner("Ana", "correct horse battery"); it.vault }
         val backup = Backups(db, h.vaultKey, h.backupKey, File(h.dataDir, "backups")).make()
+        // The documented new-PC order: the server's first start already wrote a database and its own vault key.
         val target = home()
         File(target.dataDir, Database.FILE_NAME).writeText("old")
+        File(target.dataDir, Database.FILE_NAME + "-wal").writeText("old wal")
         target.vaultKey.writeBytes(ByteArray(32) { 7 })
 
-        val kept = Backups.restore(backup, h.backupKey.readBytes(), target.dataDir, target.vaultKey, withKey = false)
-        assertNotNull(kept.keptDatabase)
-        assertTrue(kept.keptDatabase!!.name.startsWith("sokoul-server.db.before-restore-"))
-        assertFalse(kept.vaultKeyWritten)
+        val refused = runCatching { Backups.restore(backup, h.backupKey.readBytes(), target.dataDir, target.vaultKey, withKey = false) }
+        assertEquals("vault_key_differs", (refused.exceptionOrNull() as BackupException).code)
+        assertEquals("old", File(target.dataDir, Database.FILE_NAME).readText())
+        assertEquals("old wal", File(target.dataDir, Database.FILE_NAME + "-wal").readText())
         assertTrue(target.vaultKey.readBytes().all { it == 7.toByte() })
 
-        val withKey = Backups.restore(backup, h.backupKey.readBytes(), target.dataDir, target.vaultKey, withKey = true, nowMillis = 1_900_000_000_000L)
-        assertTrue(withKey.vaultKeyWritten)
-        assertTrue(withKey.keptVaultKey!!.readBytes().all { it == 7.toByte() })
+        val done = Backups.restore(backup, h.backupKey.readBytes(), target.dataDir, target.vaultKey, withKey = true, nowMillis = 1_900_000_000_000L)
+        assertTrue(done.keptDatabase!!.name.startsWith("sokoul-server.db.before-restore-"))
+        // SQLite finds the kept copy's WAL under its own naming (<file>-wal).
+        assertEquals("old wal", File(target.dataDir, done.keptDatabase.name + "-wal").readText())
+        assertTrue(done.vaultKeyWritten)
+        assertTrue(done.keptVaultKey!!.readBytes().all { it == 7.toByte() })
         assertTrue(h.vaultKey.readBytes().contentEquals(target.vaultKey.readBytes()))
+        assertTrue(Services(Database.open(target.dataDir), { 1_800_000_000_000L }, PassphraseHasher(1_000), vaultKeyFile = target.vaultKey, credentialChecker = checker).accounts.hasUsers())
+
+        // The same key already in place: no --with-key needed, nothing written.
+        val again = Backups.restore(backup, h.backupKey.readBytes(), target.dataDir, target.vaultKey, withKey = false, nowMillis = 1_900_000_100_000L)
+        assertFalse(again.vaultKeyWritten)
+    }
+
+    @Test fun `a backup cut short leaves no plain copy, and the overview does not count one`() {
+        val h = home()
+        val db = Database.open(h.dataDir)
+        services(h, db).accounts.createOwner("Ana", "correct horse battery")
+        val dir = File(h.dataDir, "backups").apply { mkdirs() }
+        File(dir, ".snapshot-left.tmp").writeText("plain")
+        File(dir, ".sokoul-server-20260101-000000.sokbak.tmp").writeText("half")
+        Backups(db, h.vaultKey, h.backupKey, dir).make()
+        assertEquals(listOf(Backups.EXTENSION), dir.listFiles()!!.map { "." + it.name.substringAfterLast('.') }.distinct())
     }
 
     @Test fun `one backup a day, the fourteen newest kept, a copy in the second folder`() {

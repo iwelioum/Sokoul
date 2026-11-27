@@ -20,7 +20,7 @@ Not found in the code: Trakt, Prowlarr, Torznab, Jackett, Wastream, Qloo. Tailsc
 | `StreamRelay` | `server/.../StreamRelay.kt` | Socket-level private-address refusal, signed capabilities |
 | `FailureLimiter`, `RateLimiter`, `ConcurrencyLimiter` | `server/.../Limits.kt` | Server rate limits |
 
-The server pauses a failing site (`CircuitBreaker`, Phase 3) and the owner can cut any provider for everyone from the control centre (`ProviderGate`, Phase 6); calls and failures over 24 h are counted for the licensed services and the sites.
+The server pauses a failing site (`CircuitBreaker`, Phase 3) and the owner can cut any provider from the control centre for every call the server makes (`ProviderGate`, Phase 6). The PC and TV apps call TMDB, Real-Debrid and the subtitle services themselves, so a cut does not reach them yet (docs/quality/KNOWN_LIMITATIONS.md); calls and failures over 24 h are counted for the licensed services and the sites.
 
 ## Keys, accounts and enrichment
 

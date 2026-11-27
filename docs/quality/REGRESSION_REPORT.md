@@ -9,7 +9,7 @@ Change: `openspec/changes/updates-and-recovery`.
 
 | Suite | Command | Result |
 | --- | --- | --- |
-| Server | `gradlew :server:test` | 162 tests, **0 failures** (155 before). New: BackupTest (4), UpdatesTest (4). |
+| Server | `gradlew :server:test` | 163 tests, **0 failures** (155 before). New: BackupTest (5), UpdatesTest (4). After the JUDGE fixes. |
 | App | `gradlew :app:test` | 691 tests, 3 skipped, **0 failures** (688 before). New: UpdaterTest (3). |
 | Backup end to end | built server, separate data folder | `server backup` then `server restore`: database restored, previous one kept aside. A changed byte: `wrong_key_or_changed`, nothing touched. |
 | APK | `apksigner verify`, `aapt2 dump badging` | 1.1.0 (10100), v2 and v3 signatures, same certificate as the installed apps. |

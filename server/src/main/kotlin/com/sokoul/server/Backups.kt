@@ -40,17 +40,21 @@ class Backups(
         dir.mkdirs()
         val stamp = LocalDateTime.ofInstant(Instant.ofEpochMilli(nowMillis()), zone).format(NAME_TIME)
         val target = File(dir, "sokoul-server-$stamp$EXTENSION")
-        val snapshot = File(dir, ".snapshot-${Secrets.id()}.db")
+        // Leftovers of a backup cut short (power loss): a plain snapshot must not stay beside the sealed files.
+        dir.listFiles { f -> f.name.startsWith(".snapshot-") || (f.name.startsWith(".sokoul-server-") && f.name.endsWith(".tmp")) }
+            ?.forEach { it.delete() }
+        val snapshot = File(dir, ".snapshot-${Secrets.id()}.tmp")
+        val tmp = File(dir, ".${target.name}.tmp")
         try {
             // A consistent copy while the server keeps writing (WAL): SQLite's own VACUUM INTO.
             db.update("VACUUM INTO '" + snapshot.absolutePath.replace("'", "''") + "'")
             val plain = zip(snapshot.readBytes(), vaultKeyFile.takeIf { it.isFile }?.readBytes())
             val sealed = seal(VaultKeyFile.loadOrCreate(keyFile), plain)
-            val tmp = File(dir, ".${target.name}.tmp")
             tmp.writeBytes(sealed)
             Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
         } finally {
             snapshot.delete()
+            tmp.delete()
         }
         copyTo?.let { other ->
             runCatching {
@@ -144,15 +148,24 @@ class Backups(
         }
 
         /**
-         * Puts [backup] in place in [dataDir] (D2). The caller checks first that the server is stopped. The current
-         * database (and its -wal/-shm) is kept aside as `.before-restore-<time>`; the vault key is written only when
-         * missing or with [withKey], the old one kept aside the same way.
+         * Puts [backup] in place in [dataDir] (D2). The caller checks first that the server is stopped. Everything is
+         * checked before a file moves: the seal, the database's integrity, and the vault key. A vault key already in
+         * place that differs from the backup's is refused (`vault_key_differs`) unless [withKey] replaces it, since
+         * the restored database cannot be read with another key. The current database (and its -wal/-shm, named so
+         * SQLite still finds them) is kept aside as `.before-restore-<time>`, the replaced key the same way. If a move
+         * fails, the moves done so far are undone.
          */
         fun restore(backup: File, key: ByteArray, dataDir: File, vaultKeyFile: File, withKey: Boolean, nowMillis: Long = System.currentTimeMillis()): Restored {
             val entries = unzip(open(key, backup.readBytes()))
             val database = entries[DB_ENTRY] ?: throw BackupException("no_database")
+            val vaultKey = entries[KEY_ENTRY]
+            val keyFile = vaultKeyFile.absoluteFile
+            val writeKey = vaultKey != null && (withKey || !keyFile.exists())
+            if (vaultKey != null && !writeKey && !keyFile.readBytes().contentEquals(vaultKey)) throw BackupException("vault_key_differs")
             dataDir.mkdirs()
-            val incoming = File(dataDir, ".restore-${Secrets.id()}.db")
+            val incoming = File(dataDir, ".restore-${Secrets.id()}.tmp")
+            val done = ArrayList<Pair<File, File>>() // (from, to), to undo in reverse order
+            fun move(from: File, to: File) { Files.move(from.toPath(), to.toPath()); done += from to to }
             try {
                 incoming.writeBytes(database)
                 if (!integrityOk(incoming)) throw BackupException("database_damaged")
@@ -161,28 +174,36 @@ class Backups(
                 var kept: File? = null
                 if (target.exists()) {
                     kept = File(dataDir, "${Database.FILE_NAME}.before-restore-$stamp")
-                    Files.move(target.toPath(), kept.toPath())
+                    move(target, kept)
                 }
                 for (suffix in listOf("-wal", "-shm")) {
                     val side = File(dataDir, Database.FILE_NAME + suffix)
-                    if (side.exists()) Files.move(side.toPath(), File(dataDir, "${Database.FILE_NAME}$suffix.before-restore-$stamp").toPath())
+                    // Beside the kept copy under SQLite's own naming, so opening it replays its last writes.
+                    if (side.exists()) move(side, File(dataDir, (kept?.name ?: "${Database.FILE_NAME}.before-restore-$stamp") + suffix))
                 }
-                Files.move(incoming.toPath(), target.toPath())
+                move(incoming, target)
 
-                val vaultKey = entries[KEY_ENTRY]
-                var keyWritten = false
                 var keptKey: File? = null
-                if (vaultKey != null && (withKey || !vaultKeyFile.exists())) {
-                    vaultKeyFile.absoluteFile.parentFile?.mkdirs()
-                    if (vaultKeyFile.exists()) {
-                        keptKey = File(vaultKeyFile.absoluteFile.parentFile, "${vaultKeyFile.name}.before-restore-$stamp")
-                        Files.move(vaultKeyFile.toPath(), keptKey.toPath())
+                if (writeKey) {
+                    keyFile.parentFile?.mkdirs()
+                    if (keyFile.exists()) {
+                        keptKey = File(keyFile.parentFile, "${keyFile.name}.before-restore-$stamp")
+                        move(keyFile, keptKey)
                     }
-                    vaultKeyFile.writeBytes(vaultKey)
-                    VaultKeyFile.restrictToOwner(vaultKeyFile.toPath())
-                    keyWritten = true
+                    val tmpKey = File(keyFile.parentFile, ".${keyFile.name}.${Secrets.id()}.tmp")
+                    tmpKey.writeBytes(vaultKey!!)
+                    VaultKeyFile.restrictToOwner(tmpKey.toPath())
+                    Files.move(tmpKey.toPath(), keyFile.toPath())
                 }
-                return Restored(target, kept, keyWritten, keptKey)
+                done.clear()
+                return Restored(target, kept, writeKey, keptKey)
+            } catch (e: Exception) {
+                // Back as it was, newest move first: the restored copy returns to the incoming name (deleted below),
+                // then the kept database, its side files and the key return to their places.
+                if (done.isNotEmpty()) {
+                    done.asReversed().forEach { (from, to) -> runCatching { if (!from.exists()) Files.move(to.toPath(), from.toPath()) } }
+                }
+                throw if (e is BackupException) e else BackupException("restore_failed")
             } finally {
                 incoming.delete()
             }

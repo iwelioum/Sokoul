@@ -16,6 +16,8 @@ class UpdateController(
     private val updater: AppUpdater,
     private val scope: CoroutineScope,
     private val install: (java.io.File) -> InstallOutcome,
+    /** False on the PC: a version is only announced there, never downloaded (it is the TV's APK). */
+    private val canInstall: Boolean = true,
 ) {
     var state: UpdateState by mutableStateOf(UpdateState.Off)
         private set
@@ -32,6 +34,7 @@ class UpdateController(
 
     /** Downloads, verifies and hands the file to the platform; the Settings row's press when a version is offered. */
     fun installAvailable() {
+        if (!canInstall) return
         val manifest = (state as? UpdateState.Available)?.manifest ?: (state as? UpdateState.Installing)?.manifest ?: return
         if (job?.isActive == true) return
         job = scope.launch {
@@ -47,7 +50,11 @@ class UpdateController(
         UpdateState.NotSignedIn -> L("Sign in to your Sokoul server", "Connectez-vous à votre serveur Sokoul").text()
         UpdateState.Checking -> L("Checking…", "Vérification…").text()
         UpdateState.UpToDate -> L("Up to date", "À jour").text()
-        is UpdateState.Available -> L("Version ${s.manifest.versionName} available", "Version ${s.manifest.versionName} disponible").text()
+        is UpdateState.Available -> if (canInstall) {
+            L("Version ${s.manifest.versionName} available", "Version ${s.manifest.versionName} disponible").text()
+        } else {
+            L("Version ${s.manifest.versionName}: update with .\\tools\\install-desktop.ps1", "Version ${s.manifest.versionName} : mettez à jour avec .\\tools\\install-desktop.ps1").text()
+        }
         is UpdateState.Downloading -> L("Downloading ${s.manifest.versionName}…", "Téléchargement de la ${s.manifest.versionName}…").text()
         is UpdateState.Installing -> when (s.outcome) {
             InstallOutcome.Started -> L("Confirm on the screen Android shows", "Confirmez sur l'écran d'Android").text()
@@ -62,6 +69,6 @@ class UpdateController(
 
     /** True when a press installs (or retries installing) the offered version. */
     val offersInstall: Boolean
-        get() = state is UpdateState.Available ||
+        get() = canInstall && state is UpdateState.Available ||
             (state as? UpdateState.Installing)?.outcome.let { it == InstallOutcome.NeedsPermission || it == InstallOutcome.Failed }
 }

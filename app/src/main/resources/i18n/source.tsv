@@ -1260,6 +1260,7 @@ USUAL BROADCASTER	DIFFUSEUR HABITUEL
 Usually on 	Habituellement sur 
 Version %d of %d	Version %d sur %d
 Version {1} available	Version {1} disponible
+Version {1}: update with .\tools\install-desktop.ps1	Version {1} : mettez à jour avec .\tools\install-desktop.ps1
 Versions	Versions
 Versions are still arriving…	Les versions arrivent encore…
 Very large	Très grande

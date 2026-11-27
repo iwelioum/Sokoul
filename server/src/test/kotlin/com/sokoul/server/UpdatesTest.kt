@@ -55,6 +55,10 @@ class UpdatesTest {
         val updates = Updates(root)
         updates.publish("tv", tmp.newFile("a.apk").apply { writeText("one") }, "1.0.0", 10000, null, key)
         updates.publish("tv", tmp.newFile("b.apk").apply { writeText("two") }, "1.1.0", 10100, null, key)
+        // A version the devices could not fetch, or a code that does not match it, is refused before anything moves.
+        for ((version, code) in listOf("1.2.0-beta" to 10200, "../1.2.0" to 10200, "1.2.0" to 10300)) {
+            assertTrue(runCatching { updates.publish("tv", tmp.newFile().apply { writeText("x") }, version, code, null, key) }.isFailure)
+        }
         assertEquals(listOf("sokoul-tv-1.1.0.apk"), File(root, "tv").listFiles { f -> f.name.endsWith(".apk") }!!.map { it.name })
     }
 

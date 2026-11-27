@@ -21,15 +21,18 @@ class Updates(private val root: File) {
         require(app in APPS) { "Unknown app: $app" }
         val folder = File(root, app).apply { mkdirs() }
         val name = "sokoul-$app-$version.apk"
+        // The same rule file() applies: a version that would not be served (or would leave the folder) is refused here.
+        require(NAME.matches(name) && code == UpdateSigning.versionCode(version)) { "Version must be like 1.2.3 and match its code: $version, $code" }
         val tmp = File(folder, ".$name.tmp")
         apk.copyTo(tmp, overwrite = true)
         val manifest = UpdateManifest(app, version, code, name, tmp.length(), UpdateSigning.sha256Hex(tmp), notes?.take(500), nowMillis)
         val signed = UpdateSigning.sign(manifest, key)
         Files.move(tmp.toPath(), File(folder, name).toPath(), StandardCopyOption.REPLACE_EXISTING)
-        // The manifest last: a device never sees a manifest whose file is not in place yet.
-        File(folder, SIG).writeText(signed.signature)
-        val manifestTmp = File(folder, ".$MANIFEST.tmp").apply { writeText(signed.manifest, Charsets.UTF_8) }
-        Files.move(manifestTmp.toPath(), File(folder, MANIFEST).toPath(), StandardCopyOption.REPLACE_EXISTING)
+        // The signed manifest last, in one file (signature line, then the manifest's exact text) swapped in one move:
+        // a device never sees a manifest whose file is not in place, nor a manifest with another one's signature.
+        val signedTmp = File(folder, ".$SIGNED.tmp").apply { writeText(signed.signature + "\n" + signed.manifest, Charsets.UTF_8) }
+        Files.move(signedTmp.toPath(), File(folder, SIGNED).toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+        File(folder, "manifest.json").delete(); File(folder, "manifest.sig").delete() // the two-file layout of 1.1.0's first build
         // Older files go: the manifest names the only one a device may take.
         folder.listFiles { f -> f.isFile && f.name.endsWith(".apk") && f.name != name }?.forEach { it.delete() }
         return Published(name, manifest)
@@ -39,9 +42,9 @@ class Updates(private val root: File) {
     fun current(app: String): SignedManifest? {
         if (app !in APPS) return null
         val folder = File(root, app)
-        val manifest = File(folder, MANIFEST).takeIf { it.isFile }?.readText(Charsets.UTF_8) ?: return null
-        val signature = File(folder, SIG).takeIf { it.isFile }?.readText()?.trim() ?: return null
-        return SignedManifest(manifest, signature)
+        val text = File(folder, SIGNED).takeIf { it.isFile }?.readText(Charsets.UTF_8) ?: return null
+        val cut = text.indexOf('\n').takeIf { it > 0 } ?: return null
+        return SignedManifest(text.substring(cut + 1), text.substring(0, cut).trim())
     }
 
     /** The file the current manifest names; null when absent or when the name would leave the folder. */
@@ -54,8 +57,7 @@ class Updates(private val root: File) {
 
     companion object {
         val APPS = setOf("tv")
-        private const val MANIFEST = "manifest.json"
-        private const val SIG = "manifest.sig"
+        private const val SIGNED = "manifest.signed"
         private val NAME = Regex("^sokoul-[a-z]+-[0-9.]+\\.apk$")
         private val json = Json { ignoreUnknownKeys = true }
     }

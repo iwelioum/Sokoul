@@ -12,6 +12,9 @@ mark it fixed with the change that fixed it.
 | Accounts and sessions | `users`, `sessions` tables (PBKDF2 hashes, SHA-256 token hashes) | Someone signs in as a member or as the owner |
 | The owner's PC and home network | Windows host running the server, cloudflared and the old Docker backend | A member or a stranger reaches other machines or files at home |
 | Watch history, profiles, PIN digests | `sync_items` per user and profile | Privacy of family members |
+| Backups | `backups\*.sokbak`, sealed with `backup.key` (AES-256-GCM) | `backup.key` opens a backup, and a backup holds `vault.key`: the backup key is worth the vault key |
+| Update signing key | `~/.sokoul-private/update-signing.p8`, owner's PC only | Someone signs an APK every device offers (still refused by Android unless it also has the APK certificate) |
+| APK certificate | `~/.sokoul-private/release.keystore` | With the update key, a malicious update on every device |
 | Remote access | Cloudflare tunnel `sokoul` + Access app (owner e-mail only) | Tunnel suspended (Cloudflare terms), domain lost (expires 2027-11-26) |
 
 ## Who we defend against
@@ -61,6 +64,23 @@ are checked independently (`AccessGate.kt`, `Sessions.kt`).
 A lent key is resolved on the server only (`Services.keyFor`); routes return names and services, never a value
 or a hint. Risks accepted by design: the borrower's usage counts on the lender's quota or account (warning shown for
 Real-Debrid and IPTV); members lend only while the owner allows it; the lender or the owner ends a loan at once.
+
+## Updates and backups (2026-11-27)
+
+- **Backup key = vault key.** A sealed backup contains the vault key, so `backup.key` must be guarded like
+  `vault.key`. By default it sits beside `vault.key` in `%LOCALAPPDATA%\SokoulServer`, on the same disk as
+  `backups\`: the seal protects the copies sent to `backup.copyTo` and the USB drive, not the live folder. The
+  server warns at start when the backup key is in the data folder.
+- **An update needs two keys.** The device offers only a manifest signed with the update key (ECDSA P-256, exact
+  bytes), with a higher version code. Android then installs it only when the APK is signed with the certificate
+  already on the device. `REQUEST_INSTALL_PACKAGES` lets the app hand a verified file to Android's installer, which
+  still asks the person to confirm.
+- **The update routes need a session.** No unauthenticated caller can download the APK.
+- **The `Sokoul-Client` header** is stored per session only when it matches `^[A-Za-z0-9 ./()_-]{1,64}$`.
+- **A restore** checks the seal, the database's integrity and the vault key before changing a file, undoes its moves
+  on failure, and refuses a different vault key without `--with-key`.
+- **The backup's time is not covered by the seal.** Someone with write access to `backups\` could rename an older
+  backup as a newer one. This needs write access to the owner's folder, so it is accepted.
 
 ## Git history scan (2026-11-26)
 

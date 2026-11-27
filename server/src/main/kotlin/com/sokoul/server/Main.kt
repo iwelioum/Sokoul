@@ -43,6 +43,10 @@ fun main(args: Array<String>) {
     if (config.vaultKeyFile.toPath().startsWith(db.file.absoluteFile.parentFile.toPath())) {
         log.warn("The vault key file is in the data folder: keep its backup apart from the database's (docs/server.md)")
     }
+    if (config.backupKeyFile.toPath().startsWith(db.file.absoluteFile.parentFile.toPath())) {
+        // A sealed backup holds the vault key: the backup key opens it, so its copy belongs on another drive.
+        log.warn("The backup key is in the data folder, beside the backups: copy it to a separate drive (.\\tools\\server.ps1 export-backup-key)")
+    }
     if (!services.accounts.hasUsers()) {
         log.info("No account yet: create the owner from this PC with POST /api/setup (see docs/server.md)")
     }

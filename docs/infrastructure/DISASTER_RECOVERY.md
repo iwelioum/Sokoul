@@ -25,8 +25,10 @@ A refused backup (`wrong_key_or_changed`, `database_damaged`) changes nothing: t
 3. Write `%LOCALAPPDATA%\SokoulServer\server.properties` again. The usual lines are in `docs/server.md`: `lan`, the
    Access team and audience, `backup.copyTo`.
 4. Restore, giving the backup key copy:
-   `.\tools\server.ps1 restore -From E:\SokoulBackups\sokoul-server-<date>.sokbak -Key E:\SokoulKey\backup.key`
-   The vault key comes back from inside the backup, so every stored key works again.
+   `.\tools\server.ps1 restore -From E:\SokoulBackups\sokoul-server-<date>.sokbak -Key E:\SokoulKey\backup.key -WithKey`
+   The server's first start in step 2 created a new, empty vault key. `-WithKey` replaces it with the one inside the
+   backup, so every stored key works again. The new key is kept aside as `vault.key.before-restore-<time>`. Without
+   `-WithKey`, the restore refuses (`vault_key_differs`) and changes nothing.
 5. Copy `E:\SokoulKey\backup.key` to `%LOCALAPPDATA%\SokoulServer\backup.key`, so that the daily backups keep the same
    key.
 6. Cloudflare: install `cloudflared` and log the tunnel in again (`.\tools\server.ps1 tunnel` prints the steps). The

@@ -147,7 +147,7 @@ class AppDeps(
         val updater = com.sokoul.pc.update.AppUpdater(
             source, com.sokoul.desktop.data.DesktopKeys.all["update_public"], com.sokoul.pc.BuildInfo.VERSION_CODE, com.sokoul.pc.Platform.updateCacheDir(),
         )
-        com.sokoul.pc.update.UpdateController(updater, scope, com.sokoul.pc.Platform::installUpdate)
+        com.sokoul.pc.update.UpdateController(updater, scope, com.sokoul.pc.Platform::installUpdate, com.sokoul.pc.Platform.CAN_INSTALL_UPDATES)
     }
     /**
      * Profiles, resume points, My List and alerts across the account's devices (Lot 6). Does nothing signed out; only

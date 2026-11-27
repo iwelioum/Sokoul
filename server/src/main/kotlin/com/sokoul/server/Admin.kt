@@ -143,7 +143,7 @@ class Admin(
         val members = accounts.members()
         val invites = db.query("SELECT COUNT(*) FROM invites WHERE used_at IS NULL AND expires_at > ?", nowMillis()) { it.getInt(1) }.single()
         // Hand-made copies (`server.ps1 backup`) and the server's own sealed ones (updates-and-recovery).
-        val files = backupsDir.listFiles { f -> f.isFile && (f.name.endsWith(".db") || f.name.endsWith(Backups.EXTENSION)) }.orEmpty()
+        val files = backupsDir.listFiles { f -> f.isFile && !f.name.startsWith(".") && (f.name.endsWith(".db") || f.name.endsWith(Backups.EXTENSION)) }.orEmpty()
         val newest = files.maxOfOrNull { backupTime(it) }
         val renewBy = domainRenewBy()
         val daysLeft = renewBy?.let { ChronoUnit.DAYS.between(today, it) }

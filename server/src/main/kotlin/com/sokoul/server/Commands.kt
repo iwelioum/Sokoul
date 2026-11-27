@@ -13,7 +13,8 @@ object Commands {
     private const val USAGE = """Usage:
   server backup                                   Write a sealed backup now.
   server restore <file> [--key <backup.key>] [--with-key]
-                                                  Put a backup in place (the server must be stopped).
+                                                  Put a backup in place (the server must be stopped). --with-key
+                                                  replaces the vault key already here by the backup's (a new PC).
   server update-key --out <folder>                Create the update signing key; prints the public key.
   server sign-update --app <tv> --apk <file> --version <1.2.3> --key <update-signing.p8> [--code <n>] [--notes <text>]
                                                   Publish an update for the devices."""
@@ -28,7 +29,14 @@ object Commands {
         }
     } catch (e: BackupException) {
         System.err.println("Backup refused: ${e.code}")
+        if (e.code == "vault_key_differs") {
+            System.err.println("This PC has another vault key than the backup's. On a new PC, run the restore again with --with-key (the current key is kept aside).")
+        }
         5
+    } catch (e: java.io.IOException) {
+        // Disk full, a locked file: a restore has undone its moves (Backups.restore) before this.
+        System.err.println("Refused, nothing changed: ${e.javaClass.simpleName}")
+        6
     } catch (e: IllegalArgumentException) {
         System.err.println(e.message ?: "Invalid arguments")
         System.err.println(USAGE)
@@ -105,7 +113,8 @@ object Commands {
         val apk = File(opts["apk"] ?: throw IllegalArgumentException("sign-update needs --apk"))
         require(apk.isFile) { "No such file: ${apk.path}" }
         val version = opts["version"] ?: throw IllegalArgumentException("sign-update needs --version")
-        val code = opts["code"]?.toIntOrNull() ?: UpdateSigning.versionCode(version)
+        val code = UpdateSigning.versionCode(version)
+        opts["code"]?.let { require(it.toIntOrNull() == code) { "--code $it does not match version $version ($code)" } }
         val key = File(opts["key"] ?: throw IllegalArgumentException("sign-update needs --key"))
         val config = ServerConfig.load()
         val published = Updates(File(config.dataDir, "updates")).publish(app, apk, version, code, opts["notes"], UpdateSigning.loadPrivateKey(key.readBytes()))

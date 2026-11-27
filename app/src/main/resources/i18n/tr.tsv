@@ -1140,3 +1140,4 @@ Up to date	Güncel
 Update	Güncelleme
 Update with .\tools\install-desktop.ps1	.\tools\install-desktop.ps1 ile güncelleyin
 Version {1} available	{1} sürümü mevcut
+Version {1}: update with .\tools\install-desktop.ps1	Sürüm {1}: .\tools\install-desktop.ps1 ile güncelleyin
