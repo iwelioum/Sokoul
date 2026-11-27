@@ -1,0 +1,107 @@
+# Sokoul CI (phase 9): build and test the shared code, the server, the PC app and the account cloud, scan for
+# secrets, and audit dependencies. No key is needed or used: builds run with SOKOUL_NO_KEYS=1, and the Android
+# module is left out (it needs the owner's private keys and native toolchains).
+name: CI
+
+on:
+  push:
+    branches: [main, "fix/**", "feat/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  jvm:
+    name: Core, server and PC app tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      SOKOUL_NO_KEYS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Tests
+        # settings.gradle.kts includes :tv only when ANDROID_HOME is set; the runner sets it, so it is removed here.
+        run: env -u ANDROID_HOME ./gradlew :core:test :server:test :app:test --console=plain --stacktrace
+      - name: Test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: build-output/*/reports/tests/
+          retention-days: 7
+
+  cloud:
+    name: Account cloud tests and audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: cloud
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: cloud/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Dependency audit (production dependencies)
+        run: npm audit --omit=dev --audit-level=high
+
+  web:
+    name: Web client syntax
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Every module parses
+        run: |
+          for f in $(git ls-files 'web/*.js' 'web/*.mjs'); do node --check "$f"; done
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks on the new commits (values redacted)
+        # Only what this push or pull request adds: the history before CI existed is scanned once by hand
+        # (docs/quality/KNOWN_LIMITATIONS.md).
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+          HEAD: ${{ github.sha }}
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz | tar -xz gitleaks
+          if [ "$EVENT" = "pull_request" ]; then RANGE="$BASE..$HEAD"
+          elif [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then RANGE="$BEFORE..$HEAD"
+          else RANGE="-1"; fi
+          ./gitleaks git --redact --no-banner --exit-code 1 --log-opts="$RANGE" .
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
