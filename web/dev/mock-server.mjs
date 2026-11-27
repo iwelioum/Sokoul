@@ -177,6 +177,11 @@ const hasMedia = (() => { try { return ensureMedia(); } catch { return false; } 
 
 // --------------------------------------------------------------------------------------------------------- routing
 
+const mockAdmin = { remoteOff: false, log: [
+  { at: Date.now() - 3600000, action: 'site_access', target: 'coflix=owner' },
+  { at: Date.now() - 86400000, action: 'invite_created', target: 'inv-1' },
+] };
+
 function send(res, status, body, headers = {}) {
   const data = body === undefined ? '' : JSON.stringify(body);
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers });
@@ -231,6 +236,25 @@ async function api(req, res, url) {
   const user = [...users.values()].find((u) => u.id === s.userId);
 
   if (p === '/api/me') return send(res, 200, user);
+  // Control centre (openspec/changes/control-centre): fixed demo numbers, the switch and the log in memory.
+  if (p.startsWith('/api/admin/') && user.role !== 'owner') return send(res, 403, { error: 'owner_only' });
+  if (p === '/api/admin/overview') return send(res, 200, {
+    health: { status: 'ok', version: '0.1.0', api: 1, uptimeSeconds: 93780, openCircuits: ['coflix'],
+      parts: [{ name: 'database', ok: true }, { name: 'vault', ok: true }, { name: 'disk', ok: true, detail: '412 GiB free' }] },
+    alerts: [{ id: 'domain_soon', level: 'warning', days: 20 }, { id: 'no_recent_backup', level: 'warning' }],
+    members: { total: 3, devices: 5, invites: 1 }, backups: { count: 2, newestAt: Date.now() - 9 * 86400000 },
+    domain: { renewBy: '2026-12-16', daysLeft: 20 }, remoteOff: mockAdmin.remoteOff, log: mockAdmin.log,
+  });
+  if (p === '/api/admin/remote' && req.method === 'PUT') {
+    mockAdmin.remoteOff = Boolean((await readJson(req)).off);
+    mockAdmin.log.unshift({ at: Date.now(), action: mockAdmin.remoteOff ? 'remote_off' : 'remote_on' });
+    return send(res, 204);
+  }
+  if (p === '/api/admin/revoke-all' && req.method === 'POST') {
+    mockAdmin.log.unshift({ at: Date.now(), action: 'revoke_all', target: '4' });
+    return send(res, 200, { revoked: 4 });
+  }
+  if (p === '/api/admin/domain' && req.method === 'PUT') return send(res, 204);
   if (p === '/api/auth/logout' && req.method === 'POST') { sessions.delete(token); return send(res, 204); }
   if (p === '/api/sessions') {
     const list = [...sessions.values()].filter((x) => x.userId === user.id).sort((a, b) => b.lastUsedAt - a.lastUsedAt)
@@ -279,8 +303,10 @@ async function api(req, res, url) {
       ],
     });
   }
-  const section = p.match(/^\/api\/catalog\/sections\/(home|movies|series|anime)(?:\/rows\/(top-movie|top-tv))?$/);
+  const section = p.match(/^\/api\/catalog\/sections\/(home|movies|series|anime)(?:\/rows\/(top-movie|top-tv|broken))?$/);
   if (section) {
+    // A row whose service fails (openspec resilience); MOCK_ROWS_FAIL=1 makes every row fail.
+    if (section[2] === 'broken' || (section[2] && process.env.MOCK_ROWS_FAIL === '1')) return send(res, 502, { error: 'tmdb_unavailable' });
     if (section[2]) {
       const kind = section[2] === 'top-movie' ? 'movie' : 'tv';
       return send(res, 200, { items: items.filter((item) => item.kind === kind).map(toItem), more: false });
@@ -288,6 +314,7 @@ async function api(req, res, url) {
     const mode = ['series', 'anime'].includes(section[1]) ? 'tv' : 'movie';
     return send(res, 200, [
       { id: 'top-' + mode, title: 'À la une', style: 'Top10' },
+      { id: 'broken', title: 'Rangée en panne', style: 'Poster' },
       { id: 'platforms', title: 'Explorer', style: 'Poster', links: [{ title: 'Collections', route: 'collections' }] },
     ]);
   }

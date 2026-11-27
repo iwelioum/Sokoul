@@ -137,6 +137,9 @@ class Playback(
     private val versions = ConcurrentHashMap<String, Stored>()
     /** A site that keeps failing is skipped for a while instead of costing every search its timeout. */
     private val breaker = CircuitBreaker(nowMillis)
+
+    /** Sources resting after failures in a row (Health). */
+    fun openCircuits(): List<String> = breaker.pausedNames()
     private val resolutions = ConcurrencyLimiter(maxResolutionsPerUser)
 
     suspend fun versions(principal: SessionPrincipal, query: SourceQuery): VersionsBody {

@@ -72,3 +72,12 @@ tasks.processResources {
         include("curated_sagas.json", "all_sagas.json", "anime_categories_fr.txt")
     }
 }
+
+// The apps' page plans for the account cloud (openspec/changes/web-online); PlanExportTest checks the file is current.
+tasks.register<JavaExec>("exportPlans") {
+    group = "sokoul"
+    description = "Writes cloud page plans and saga data from the app sources."
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("com.sokoul.server.PlanExportKt")
+    args(rootProject.file("cloud/src/plans.json").absolutePath)
+}

@@ -1,8 +1,10 @@
 ﻿import { api } from '../api.js';
 import { t } from '../i18n.js';
 import { preferences, setPreference } from '../preferences.js';
+import * as store from '../store.js';
 import { currentProfile } from '../store.js';
 import { h, icon, problem, secondaryButton, setTitle, skeletonLines } from '../ui.js';
+import { CLOUD_CONSOLE, HOME_ONLY_SECTIONS, isCloud } from '../cloud.js';
 
 const SECTIONS = ['home', 'movies', 'series', 'anime'];
 const MENU = ['home', 'myList', 'movies', 'series', 'anime', 'collections', 'tv', 'sports'];
@@ -26,9 +28,11 @@ export async function render({ root, params, signal }) {
       [t('editProfiles'), '#/profiles?edit=1', 'person'], [t('account'), '#/account', 'server'], [t('history'), '#/history', 'history'],
     ]],
     [t('settingsDevice'), [
-      [t('sources'), '#/sources', 'movies'], [t('playbackSettings'), '#/settings/playback', 'play', 'playback'],
+      ...(isCloud() ? [[t('cloudConsole'), CLOUD_CONSOLE, 'server']]
+        : [[t('sources'), '#/sources', 'movies'], [t('playbackSettings'), '#/settings/playback', 'play', 'playback'],
+          ...(store.user()?.role === 'owner' ? [[t('adminTitle'), '#/admin', 'server']] : [])]),
       [t('homeRows'), '#/settings/home', 'collections', 'home'], [t('menuSettings'), '#/settings/menu', 'menu', 'menu'],
-      [t('interfaceLanguage'), '#/settings/language', 'language', 'language'], [t('linkTv'), '/link', 'tv'],
+      [t('interfaceLanguage'), '#/settings/language', 'language', 'language'], [t('linkTv'), isCloud() ? '/web/link' : '/link', 'tv'],
     ]],
   ];
   const sections = currentProfile()?.kids ? [[t('settingsProfile'), [
@@ -72,12 +76,12 @@ export async function render({ root, params, signal }) {
       select('seekStep', 'seek', [5, 10, 15, 30].map((n) => [n, t('seconds', { n })])));
   } else if (pane === 'menu') {
     const renderMenu = () => content.replaceChildren(
-      orderList(MENU.filter((id) => id !== 'home').map((id) => ({ id, title: titleOf(id) })),
+      orderList(MENU.filter((id) => id !== 'home' && (!isCloud() || !HOME_ONLY_SECTIONS.has(id))).map((id) => ({ id, title: titleOf(id) })),
         preferences().menu, (value) => setPreference('menu', value), renderMenu));
     renderMenu();
   } else if (pane === 'home') {
     const tabs = h('select.setting-select', { 'aria-label': t('homeRows'), onChange: loadRows },
-      SECTIONS.map((id) => h('option', { value: id }, titleOf(id))));
+      SECTIONS.filter((id) => !isCloud() || !HOME_ONLY_SECTIONS.has(id)).map((id) => h('option', { value: id }, titleOf(id))));
     const list = h('div.settings-rows');
     content.replaceChildren(h('label.setting-row', h('span.setting-label', t('page')), h('span.setting-value', tabs, icon('chevron', 'setting-updown'))), list);
     await loadRows();

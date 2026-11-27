@@ -38,6 +38,19 @@ Shown on the web **Credits** page (`#/credits`):
 
 The PC and TV apps carry the same notices in Settings › Credits.
 
+## Account-cloud anime and manga catalogue
+
+- AniList requests are on-demand catalogue queries only. Free-text search is not cached; the Worker does not download
+  lists or mirror the provider catalogue. A Belgian legal review must decide whether offering this private catalogue
+  and chapter-reader integration is permitted under AniList's non-complementary-service clause.
+- MangaDex chapter requests include the scanlation-group relation. The web work page and reader credit MangaDex and
+  display the group name, linking to its MangaDex page when its UUID is supplied.
+- If a scanlation group requests removal, the owner records the request and adds its MangaDex UUID to
+  `MANGADEX_BLOCKED_GROUPS` in `cloud/wrangler.toml`, then deploys and checks that its chapters no longer appear.
+  The Worker omits blocked groups from the chapter list and refuses their chapter-page manifests. This list is
+  public configuration, not a secret; it contains provider group IDs only.
+- The Worker does not proxy MangaDex page bytes. The browser fetches approved image URLs directly from MangaDex.
+
 ## Questions for a lawyer (Belgium)
 
 1. Private use of a streaming site within a closed circle of family and friends: is the user exposed under Belgian
@@ -47,6 +60,8 @@ The PC and TV apps carry the same notices in Settings › Credits.
 3. Does the owner, by running a server for invited people, take on a provider's obligations (GDPR controller for
    members' data, hosting liability)?
 4. Is a TMDB key used by a private multi-user server still "non-commercial personal use" under TMDB's terms?
+5. Is Sokoul's private anime catalogue and MangaDex chapter-reader integration complementary to AniList, or does
+   AniList's non-complementary-service restriction require an explicit agreement?
 
 ## Apps
 

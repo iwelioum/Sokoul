@@ -1,6 +1,7 @@
 import { api } from '../api.js';
 import { t, ago, shortDate } from '../i18n.js';
 import * as store from '../store.js';
+import { CLOUD_CONSOLE, isCloud } from '../cloud.js';
 import { h, icon, avatar, problem, skeletonLines, setTitle, empty, serviceName } from '../ui.js';
 
 function linkRow(label, href) {
@@ -190,21 +191,23 @@ export async function render({ root, signal, signOut }) {
   }, deviceStatus, signal, t('confirmRevokeOtherDevices'));
   revokeOthers.hidden = true;
   const devices = listSlot(signal, api.sessions, ({ sessions }) => {
-    revokeOthers.hidden = !sessions.some((s) => !s.current);
+    revokeOthers.hidden = isCloud() || !sessions.some((s) => !s.current);
     return sessions.map((s) => listRow(s.deviceName || t('deviceName'),
       s.current ? t('thisDevice') : t('lastUsed', { when: ago(s.lastUsedAt) }),
       s.current ? null : action(t('revoke'), async () => { await api.revokeSession(s.id); await devices.load(); },
         deviceStatus, signal)));
   }, 'noDevices');
-  const owner = me?.role === 'owner' ? ownerSections(me, signal) : null;
+  const owner = !isCloud() && me?.role === 'owner' ? ownerSections(me, signal) : null;
   root.append(h('div.page.page-narrow',
     h('h1.page-title', t('account')),
     h('div.account-head', profile ? avatar(profile, 'avatar-medium') : null,
       h('div', h('div.account-name', me?.name || ''),
-        h('div.account-role', t(owner ? 'owner' : 'member')))),
-    h('ul.list', linkRow(t('switchProfile'), '#/profiles'), linkRow(t('sources'), '#/sources'), linkRow(t('linkTv'), '/link'), linkRow(t('credits'), '#/credits')),
+        h('div.account-role', t(me?.role === 'owner' ? 'owner' : 'member')))),
+    h('ul.list', linkRow(t('switchProfile'), '#/profiles'),
+      isCloud() ? linkRow(t('cloudConsole'), CLOUD_CONSOLE) : linkRow(t('sources'), '#/sources'),
+      linkRow(t('linkTv'), isCloud() ? '/web/link' : '/link'), linkRow(t('credits'), '#/credits')),
     h('section', h('h2.section-title', t('devices')), devices.node, revokeOthers, deviceStatus),
-    passwordSection(signal, devices.load), owner?.node,
+    isCloud() ? null : passwordSection(signal, devices.load), owner?.node,
     h('div.page-actions', h('button.btn.btn-secondary', { type: 'button', onClick: signOut }, t('signOut')))));
   await Promise.all([devices.load(), owner?.load()]);
 }

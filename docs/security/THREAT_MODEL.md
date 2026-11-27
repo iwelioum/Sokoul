@@ -83,3 +83,16 @@ locally and are git-ignored).
 - Every query filtered by the session's user id; no BOLA found (audit 2026-11-26).
 - Stream relay: signed per-session capabilities, private addresses refused at the socket (`StreamRelay.kt`).
 - Strict CSP, `nosniff`, `X-Frame-Options: DENY`, path-traversal guard (`WebFiles.kt`).
+
+## Account cloud web catalogue (web-online)
+
+- Access protects the site and console at the host. The Worker verifies Access itself for browser session
+  bootstrap, reusing a stored browser token only for the currently verified account. Device APIs remain behind the
+  bearer gate. Confirm the host-wide Access rule and unauthenticated catalogue 401 after deployment.
+- TMDB metadata uses a Worker secret passed in Authorization to a fixed provider host. Redirects are not followed; non-success responses (including redirects) are rejected.
+  Shared cache entries may contain public metadata only. Free-text member searches bypass them.
+- AniList and MangaDex are queried from fixed Worker hosts. Redirects are not followed; non-success responses are rejected, and response bodies are capped at 1 MB.
+  AniList searches are not cached; non-search metadata is kept in a five-minute, size-bounded isolate cache. MangaDex
+  chapter identifiers and page manifests are validated; image URLs are restricted to MangaDex hosts and image bytes
+  load directly in the browser. The Worker does not proxy manga images or video.
+- The account Worker serves catalogue metadata. The cloud site's playback actions lead to device or PC guidance.

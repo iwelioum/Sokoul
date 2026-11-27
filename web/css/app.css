@@ -1029,6 +1029,7 @@ button, a, [role='button'], .card, .segment, .option {
   background: var(--filet);
 }
 .list-link { width: 100%; }
+.chapter-row-link { width: auto; }
 
 /* Rows start on the text edge: their padding sits outside it. */
 .list { margin-left: -18px; margin-right: -18px; }
@@ -2019,3 +2020,13 @@ body[data-screen='settings'] { background: radial-gradient(120% 90% at 100% 0%, 
 .first-step-all { margin-top: 20px; }
 .lend-panel, .key-loans { margin-top: 48px; }
 .borrowed-note { color: var(--texte); }
+
+/* Control centre (openspec/changes/control-centre): monochrome, a mark per part, the backup command as code. */
+.admin-mark { font-size: var(--fs-sec); font-weight: 600; color: var(--texte-2); white-space: nowrap; }
+.admin-mark[data-ok='false'] { color: var(--texte); }
+.admin-command {
+  margin: 12px 0 0; padding: 14px 18px; border: 1px solid var(--filet); border-radius: 12px;
+  font: 500 var(--fs-sec) / 1.4 ui-monospace, 'Cascadia Mono', Consolas, monospace; color: var(--texte); overflow-x: auto;
+}
+.admin-emergency .page-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+.admin-body > section + section { margin-top: var(--section-above); }

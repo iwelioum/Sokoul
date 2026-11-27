@@ -57,7 +57,6 @@ import java.util.concurrent.TimeUnit
 
 /** Video refused through the tunnel, with the address that plays it at home when the server listens there. */
 @Serializable data class RemoteVideoOffBody(val error: String, val homeUrl: String?)
-@Serializable data class HealthBody(val status: String, val version: String)
 @Serializable data class MeBody(val id: String, val name: String, val role: String)
 @Serializable data class SessionBody(val token: String, val sessionId: String, val user: MeBody)
 @Serializable data class SetupRequest(val name: String, val passphrase: String, val deviceName: String? = null)
@@ -96,7 +95,7 @@ class Services(
     hasher: PassphraseHasher = PassphraseHasher(),
     syncLimits: SyncLimits = SyncLimits(),
     /** The vault's master key file (`ServerConfig.vaultKeyFile`); read, or created, the first time the vault is used. */
-    vaultKeyFile: File,
+    private val vaultKeyFile: File,
     credentialChecker: CredentialChecker = CredentialChecker(ServiceCheck(defaultCheckHttp())::check),
     /** Outside services of the web client (Lot 7): TMDB, the sites, the hosts, ffmpeg. Tests pass fakes. */
     upstreamHttp: OkHttpClient = defaultUpstreamHttp(),
@@ -116,6 +115,15 @@ class Services(
     val limiter = FailureLimiter(nowMillis)
     val passphraseChanges = ConcurrencyLimiter(1)
     val sync = SyncStore(db, nowMillis, syncLimits)
+    /** Tests only: replaces the database check of [health]. */
+    internal var databaseProbe: (() -> Boolean)? = null
+    val adminLog = AdminLog(db, nowMillis)
+    val emergency by lazy { Emergency(db) }
+    val admin by lazy { Admin(db, accounts, limiter, adminLog, emergency, nowMillis) }
+    val health by lazy {
+        databaseProbe?.let { Health(db, vaultKeyFile, { playback.openCircuits() }, nowMillis, probe = it) }
+            ?: Health(db, vaultKeyFile, { playback.openCircuits() }, nowMillis)
+    }
     val vault: Vault by lazy { Vault.open(db, vaultKeyFile, credentialChecker, nowMillis) }
     /** Copies this PC's Sokoul app keys into an account (only reachable from this PC itself). */
     val pcKeyImport: PcKeyImport by lazy { PcKeyImport(vault) }
@@ -209,6 +217,11 @@ fun Application.module(
         status(HttpStatusCode.MethodNotAllowed) { call, status -> call.respond(status, ErrorBody("method_not_allowed")) }
     }
 
+    // Every answer says which API it speaks (openspec resilience); the version check itself runs after the lock.
+    intercept(ApplicationCallPipeline.Plugins) {
+        call.response.header(API_HEADER, API_VERSION.toString())
+    }
+
     // The network lock runs before routing for every path (unknown ones included) and ends the call when it refuses.
     intercept(ApplicationCallPipeline.Plugins) {
         val decision = access.check(call.request.path(), call.request.local.remoteAddress) { name ->
@@ -220,6 +233,24 @@ fun Application.module(
             finish()
         } else if (decision is AccessGate.Decision.Allow) {
             decision.email?.let { call.attributes.put(AccessEmail, it) }
+        }
+    }
+
+    // Emergency cut (control centre): through Cloudflare nothing answers but 503, and the switch cannot be lifted
+    // from there; at home and on the PC everything works.
+    intercept(ApplicationCallPipeline.Plugins) {
+        if (services.emergency.remoteOff && AccessGate.fromCloudflare { call.request.headers[it] }) {
+            call.respond(HttpStatusCode.ServiceUnavailable, ErrorBody("remote_off"))
+            finish()
+        }
+    }
+
+    // A client older than the minimum API is told so, once the lock has let it in (refusals stay logged above).
+    intercept(ApplicationCallPipeline.Plugins) {
+        val asked = call.request.headers[API_HEADER]
+        if (asked != null && (asked.trim().toIntOrNull() ?: 0) < MIN_CLIENT_API) {
+            call.respond(HttpStatusCode.UpgradeRequired, ErrorBody("client_too_old"))
+            finish()
         }
     }
 
@@ -248,7 +279,8 @@ fun Application.module(
 
     routing {
         get(AccessGate.HEALTH_PATH) {
-            call.respond(HealthBody(status = "ok", version = SERVER_VERSION))
+            val (ok, body) = services.health.summary()
+            call.respond(if (ok) HttpStatusCode.OK else HttpStatusCode.ServiceUnavailable, body)
         }
         get(LinkPage.PATH) { LinkPage.respond(call) }
         route("/api") {
@@ -603,6 +635,38 @@ private fun Route.sessionRoutes(services: Services) {
         call.respond(MeBody(id = s.userId, name = s.name, role = s.role.wire))
     }
 
+    get("/health") {
+        call.requireOwner()
+        call.respond(services.health.detail())
+    }
+
+    // The owner's control centre (openspec/changes/control-centre).
+    get("/admin/overview") {
+        call.requireOwner()
+        val health = services.health.detail()
+        val viaTunnel = AccessGate.fromCloudflare { call.request.headers[it] }
+        call.respond(io { services.admin.overview(health, viaTunnel) })
+    }
+    put("/admin/domain") {
+        val owner = call.requireOwner()
+        val body = call.receive<DomainRequest>()
+        io { services.admin.setDomainRenewBy(owner.userId, body.renewBy) }
+        call.respond(HttpStatusCode.NoContent)
+    }
+    put("/admin/remote") {
+        val owner = call.requireOwner()
+        // Through Cloudflare the emergency intercept already refused this while the cut is on.
+        val off = call.receive<RemoteRequest>().off
+        io { services.admin.setRemoteOff(owner.userId, off) }
+        call.respond(HttpStatusCode.NoContent)
+    }
+    post("/admin/revoke-all") {
+        val owner = call.requireOwner()
+        val ids = io { services.admin.revokeAll(owner.userId, owner.sessionId) }
+        services.relay.stopSessions(ids)
+        call.respond(RevokeAllBody(ids.size))
+    }
+
     get("/sessions") {
         val s = call.session
         val list = io { services.sessions.list(s.userId) }
@@ -650,6 +714,7 @@ private fun Route.sessionRoutes(services: Services) {
         val owner = call.requireOwner()
         val body = call.receive<InviteRequest>()
         val invite = io { services.accounts.createInvite(owner.userId, body.email) }
+        io { services.adminLog.record(owner.userId, "invite_created", invite.id) }
         call.respond(HttpStatusCode.Created, InviteBody(invite.id, invite.code, invite.expiresAt))
     }
 
@@ -663,6 +728,7 @@ private fun Route.sessionRoutes(services: Services) {
         if (!io { services.accounts.revokeInvite(owner.userId, call.parameters["id"].orEmpty()) }) {
             throw ApiError(404, "not_found")
         }
+        io { services.adminLog.record(owner.userId, "invite_revoked", call.parameters["id"]) }
         call.respond(HttpStatusCode.NoContent)
     }
 
@@ -677,9 +743,12 @@ private fun Route.sessionRoutes(services: Services) {
     }
 
     put("/providers/{id}") {
-        call.requireOwner()
-        val access = ProviderAccess.of(call.receive<ProviderAccessRequest>().access) ?: throw ApiError(400, "invalid_access")
-        io { services.providers.set(call.parameters["id"].orEmpty(), access) }
+        val owner = call.requireOwner()
+        val asked = call.receive<ProviderAccessRequest>().access
+        val access = ProviderAccess.of(asked) ?: throw ApiError(400, "invalid_access")
+        val id = call.parameters["id"].orEmpty()
+        io { services.providers.set(id, access) }
+        io { services.adminLog.record(owner.userId, "site_access", "$id=$asked".take(80)) }
         call.respond(HttpStatusCode.NoContent)
     }
 
@@ -693,6 +762,7 @@ private fun Route.sessionRoutes(services: Services) {
         val id = call.parameters["id"].orEmpty()
         if (id == owner.userId) throw ApiError(403, "owner_cannot_be_removed")
         io { services.relay.stopSessions(services.accounts.removeMember(id)) }
+        io { services.adminLog.record(owner.userId, "member_removed", id) }
         call.respond(HttpStatusCode.NoContent)
     }
 
@@ -773,9 +843,10 @@ private fun Route.sessionRoutes(services: Services) {
     }
 
     put("/settings/lending") {
-        call.requireOwner()
+        val owner = call.requireOwner()
         val body = call.receive<LendingSetting>()
         io { services.loans.setMembersMayLend(body.enabled) }
+        io { services.adminLog.record(owner.userId, "lending", if (body.enabled) "on" else "off") }
         call.respond(HttpStatusCode.NoContent)
     }
 

@@ -28,7 +28,7 @@ export async function render({ root, params, signal, go }) {
           h('div.art.art-poster', img(item.poster, '')),
           h('div', h('h1.page-title', item.title), h('p.lead', [item.year, work.format, ...(work.genres || [])].filter(Boolean).join(' · ')),
             work.overview ? h('p.synopsis', work.overview) : null, actions)),
-        item.kind === 'manga' ? h('section.rail', h('h2.section-title', t('chapters')), chapters) : null,
+        item.kind === 'manga' ? h('section.rail', h('h2.section-title', t('chapters')), h('p.list-detail', t('mangaSourceCredit')), chapters) : null,
         work.related?.length ? rail(t('relatedWorks'), work.related.map((item) => posterCard(item, true))) : null,
         work.links?.length ? h('section', h('h2.section-title', t('officialLinks')),
           h('ul.list', work.links.map((link) => h('li', h('a.list-row.list-link', {
@@ -55,9 +55,14 @@ async function loadChapters(id, actions, list, signal, go) {
     const current = chapters.some((row) => row.id === saved?.chapter) ? saved.chapter : chapters[0].id;
     actions.append(primaryButton(t(saved ? 'resumeReading' : 'open'), () => go(readerHref(id, current)), null));
     list.replaceChildren(h('ul.list.chapter-list', chapters.map((chapter) => h('li',
-      h('a.list-row.list-link', { href: readerHref(id, chapter.id) },
-        h('div.list-main', h('div.list-label', chapterLabel(chapter)), chapter.title ? h('div.list-detail', chapter.title) : null),
-        h('span.list-detail', chapter.language.toUpperCase()), icon('chevron'))))));
+      h('div.list-row',
+        h('a.list-main.list-link.chapter-row-link', { href: readerHref(id, chapter.id) },
+          h('div.list-label', chapterLabel(chapter)), chapter.title ? h('div.list-detail', chapter.title) : null),
+        h('span.list-detail', chapter.language.toUpperCase()),
+        ...(chapter.groups || (chapter.group ? [{ name: chapter.group, id: chapter.groupId }] : [])).map((group) => group.name
+          ? (group.id
+            ? h('a.list-detail', { href: `https://mangadex.org/group/${encodeURIComponent(group.id)}`, target: '_blank', rel: 'noopener noreferrer' }, t('mangaGroupCredit', { name: group.name }))
+            : h('span.list-detail', t('mangaGroupCredit', { name: group.name }))) : null), icon('chevron'))))));
   } catch (error) {
     if (!signal.aborted) list.replaceChildren(problem(error, () => loadChapters(id, actions, list, signal, go)));
   }
@@ -92,7 +97,13 @@ export async function read({ root, params, signal, go }) {
     const count = h('span.reader-count', { 'aria-live': 'polite' });
     const backward = roundButton('prev', t('previous'), () => move(-1));
     const forward = roundButton('next', t('next'), () => move(1));
-    toolbar.append(h('div.reader-pickers', picker, modes), h('div.reader-navigation', backward, count, forward),
+    const selected = list[ci];
+    const mangaCredit = selected.mangaId ? h('a.list-detail', { href: `https://mangadex.org/title/${encodeURIComponent(selected.mangaId)}`, target: '_blank', rel: 'noopener noreferrer' }, t('mangaSourceCredit')) : null;
+    const groupCredits = (selected.groups || (selected.group ? [{ name: selected.group, id: selected.groupId }] : [])).map((group) => group.name
+      ? (group.id
+        ? h('a.list-detail', { href: `https://mangadex.org/group/${encodeURIComponent(group.id)}`, target: '_blank', rel: 'noopener noreferrer' }, t('mangaGroupCredit', { name: group.name }))
+        : h('span.list-detail', t('mangaGroupCredit', { name: group.name }))) : null);
+    toolbar.append(h('div.reader-pickers', picker, modes), h('div.reader-navigation', backward, count, forward), mangaCredit, ...groupCredits,
       h('div.reader-chapters', ci > 0 ? secondaryButton(t('prevChapter'), () => go(readerHref(id, list[ci - 1].id), true)) : null,
         ci + 1 < list.length ? secondaryButton(t('nextChapter'), () => go(readerHref(id, list[ci + 1].id), true)) : null));
     function remember() {

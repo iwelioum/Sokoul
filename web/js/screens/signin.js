@@ -6,8 +6,9 @@ import * as store from '../store.js';
 import { h, setTitle } from '../ui.js';
 // The owner account can only be created from the PC that runs the server (the server refuses it otherwise).
 import { onServerPc } from './sources.js';
+import { isCloud, signInWithAccess } from '../cloud.js';
 
-function deviceName() {
+export function deviceName() {
   const ua = navigator.userAgent;
   const what = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Macintosh/.test(ua) ? 'Mac' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : '';
   const browser = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : t('deviceName');
@@ -19,6 +20,15 @@ function deviceName() {
 export function render(ctx) {
   const { root, query, path, signal } = ctx;
   root.classList.add('screen-center', 'screen-signin');
+  if (isCloud()) {
+    if (path === 'link') {
+      const code = query.get('code');
+      location.replace(code ? '/web/link?code=' + encodeURIComponent(code) : '/web/link');
+      return;
+    }
+    accessSignIn(ctx);
+    return;
+  }
   if (path === 'link' && query.get('code')) {
     renderForm(ctx, 'signin');
     return;
@@ -35,6 +45,25 @@ export function render(ctx) {
   }).catch(() => {
     if (!signal.aborted) renderForm(ctx, path === 'join' ? 'join' : 'signin');
   });
+}
+
+/** On the account cloud, Cloudflare Access already knows the e-mail: no form, a session straight away. */
+async function accessSignIn({ root, query, signal, go }) {
+  const heading = t('cloudSigningIn');
+  setTitle(heading);
+  const card = h('div.form-card', h('img.signin-logo', { src: 'icons/icon-192.png', alt: '', width: 72, height: 72 }), h('h1.page-title', heading));
+  root.replaceChildren(card);
+  try {
+    await signInWithAccess(deviceName(), signal);
+    if (signal.aborted) return;
+    const next = query.get('next');
+    go(next && next.startsWith('#/') && !next.startsWith('#/signin') ? next : '#/home', true);
+  } catch (e) {
+    if (signal.aborted) return;
+    const retry = h('button.btn.btn-primary.btn-block', { type: 'button' }, h('span', t('retry')));
+    retry.addEventListener('click', () => accessSignIn({ root, query, signal, go }));
+    card.append(h('p.lead', { role: 'status' }, t(e.code === 'not_invited' ? 'cloudNotInvited' : 'loadFailed')), e.code === 'not_invited' ? null : retry);
+  }
 }
 
 function renderNotReady({ root, signal, go }) {

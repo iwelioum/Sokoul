@@ -83,7 +83,9 @@ class CatalogTest {
         assertEquals("Top10", shelves[0].str("style"))
         assertEquals("because", shelves[1].str("id"))
         assertEquals("platforms", shelves.first { it.str("id") == "platforms" }.str("id"))
-        assertTrue(seen.isEmpty())
+        // The plan loads no row: only the saga tiles' backdrops (TMDB collections) are asked for it.
+        assertTrue(seen.map { it.requestUrl!!.encodedPath }.toString(), seen.all { it.requestUrl!!.encodedPath.startsWith("/3/collection/") })
+        seen.clear()
         val row = client.getWith("/api/catalog/sections/home/rows/top-movie", token).json()
         assertEquals("Matrix", row.getValue("items").jsonArray.single().jsonObject.str("title"))
         assertEquals("/3/trending/movie/week", seen.single().requestUrl!!.encodedPath)

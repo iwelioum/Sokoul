@@ -2,7 +2,8 @@
 // server's /link page, so signing in on one signs in on the other). A 401 on any call but sign-in clears it and
 // sends the person back to the sign-in screen.
 
-const TOKEN_KEY = 'sokoul.session';
+let tokenKey = 'sokoul.session';
+export const CLOUD_TOKEN_KEY = 'sokoul.cloud.session';
 
 /** An error answer: [status] is the HTTP status (0 when the server did not answer), [code] the server's stable code. */
 export class ApiError extends Error {
@@ -18,13 +19,13 @@ export class ApiError extends Error {
 }
 
 function readToken() {
-  try { return localStorage.getItem(TOKEN_KEY); } catch { return null; }
+  try { return localStorage.getItem(tokenKey); } catch { return null; }
 }
 
 function writeToken(value) {
   try {
-    if (value) localStorage.setItem(TOKEN_KEY, value);
-    else localStorage.removeItem(TOKEN_KEY);
+    if (value) localStorage.setItem(tokenKey, value);
+    else localStorage.removeItem(tokenKey);
   } catch { /* private mode: the session lasts as long as the page */ }
 }
 
@@ -33,14 +34,22 @@ let onUnauthorized = () => {};
 
 export const session = {
   get signedIn() { return Boolean(token); },
+  forCloud() {
+    tokenKey = CLOUD_TOKEN_KEY;
+    token = readToken();
+  },
   set(value) { token = value || null; writeToken(token); },
-  clear() { token = null; writeToken(null); },
+  clear({ persist = true } = {}) {
+    token = null;
+    if (persist) writeToken(null);
+  },
   /** Called once with the handler for a 401 (the app routes to sign-in). */
   onUnauthorized(fn) { onUnauthorized = fn; },
 };
 
-async function request(method, path, body, { auth = true, signal, keepalive = false } = {}) {
-  const headers = { Accept: 'application/json', 'Accept-Language': document.documentElement.lang || 'fr' };
+async function request(method, path, body, { auth = true, signal, keepalive = false, resetOnUnauthorized = auth } = {}) {
+  // Sokoul-Api: the API this page speaks (openspec resilience); an older page is told to reload.
+  const headers = { Accept: 'application/json', 'Accept-Language': document.documentElement.lang || 'fr', 'Sokoul-Api': '1' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (auth && token) headers.Authorization = `Bearer ${token}`;
   let res;
@@ -70,7 +79,7 @@ async function request(method, path, body, { auth = true, signal, keepalive = fa
   }
   if (!res.ok) {
     const code = (data && data.error) || `http_${res.status}`;
-    if (res.status === 401 && auth) {
+    if (res.status === 401 && resetOnUnauthorized) {
       session.clear();
       onUnauthorized();
     }
@@ -89,6 +98,7 @@ const q = (params) => {
 const enc = encodeURIComponent;
 
 export const api = {
+  accessSession: (deviceName, signal) => request('POST', '/web/session', { deviceName }, { signal, resetOnUnauthorized: false }),
   login: (name, passphrase, deviceName) => request('POST', '/api/auth/login', { name, passphrase, deviceName }, { auth: false }),
   setupStatus: (opts) => request('GET', '/api/setup', undefined, { ...opts, auth: false }),
   setupOwner: (name, passphrase, deviceName) => request('POST', '/api/setup', { name, passphrase, deviceName }, { auth: false }),
@@ -144,6 +154,10 @@ export const api = {
   revokeInvite: (id) => request('DELETE', `/api/invites/${enc(id)}`),
   members: (opts) => request('GET', '/api/members', undefined, opts),
   removeMember: (id) => request('DELETE', `/api/members/${enc(id)}`),
+  adminOverview: (opts) => request('GET', '/api/admin/overview', undefined, opts),
+  adminDomain: (renewBy) => request('PUT', '/api/admin/domain', { renewBy }),
+  adminRemote: (off) => request('PUT', '/api/admin/remote', { off }),
+  adminRevokeAll: () => request('POST', '/api/admin/revoke-all'),
   loans: (opts) => request('GET', '/api/loans', undefined, opts),
   lend: (borrowerId, service) => request('POST', '/api/loans', { borrowerId, service }),
   takeBack: (borrowerId, service) => request('DELETE', `/api/loans/${enc(borrowerId)}/${enc(service)}`),

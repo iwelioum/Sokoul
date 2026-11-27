@@ -1,6 +1,6 @@
 // Entry point: the hash router, the navigation bar and the guards (session, then profile).
 
-import { session, api } from './api.js';
+import { session, api, CLOUD_TOKEN_KEY } from './api.js';
 import { lang, t } from './i18n.js';
 import * as store from './store.js';
 import { h, icon, avatar } from './ui.js';
@@ -13,6 +13,7 @@ import * as search from './screens/search.js';
 import * as player from './screens/player.js';
 import * as sources from './screens/sources.js';
 import * as account from './screens/account.js';
+import * as admin from './screens/admin.js';
 import * as library from './screens/library.js';
 import * as live from './screens/live.js';
 import * as discover from './screens/discover.js';
@@ -21,6 +22,7 @@ import * as settings from './screens/settings.js';
 import * as credits from './screens/credits.js';
 import * as welcome from './screens/welcome.js';
 import { preferences } from './preferences.js';
+import { ACCESS_LOGOUT, detect, homeOnly, isCloud, renderHomeOnly, signInWithAccess, HOME_ONLY_SECTIONS } from './cloud.js';
 
 document.documentElement.lang = lang;
 
@@ -51,6 +53,7 @@ const ROUTES = [
   [/^sources(?:\/([a-z]+))?$/, sources, { nav: 'settings', back: true, keys: ['service'] }],
   [/^settings(?:\/(home|playback|language|menu))?$/, settings, { nav: 'settings', keys: ['pane'] }],
   [/^account$/, account, { nav: 'settings', back: true }],
+  [/^admin$/, admin, { nav: 'settings', back: true }],
   [/^credits$/, credits, { nav: 'settings', back: true }],
   [/^welcome$/, welcome, { nav: 'settings', back: true }],
 ];
@@ -66,6 +69,8 @@ const nav = document.getElementById('nav');
 const scrollMemory = new Map();
 let current = null; // { hash, cleanup, controller }
 let generation = 0;
+let ready = false;
+const bootstrap = new AbortController();
 
 function parseHash() {
   const raw = location.hash.replace(/^#\/?/, '');
@@ -113,7 +118,7 @@ function renderNav(active, withBack, page = 'browse') {
   const ordered = new Set(['home', ...(menuPrefs?.order || []), ...SECTIONS.map(([id]) => id)]);
   const glyphs = new Map(SECTIONS);
   const visible = [...ordered].filter((id) => glyphs.has(id) &&
-    !menuPrefs?.hidden?.includes(id) && (!profile?.kids || id !== 'sports'));
+    !menuPrefs?.hidden?.includes(id) && (!profile?.kids || id !== 'sports') && !(isCloud() && HOME_ONLY_SECTIONS.has(id)));
   const entry = (id, glyph) => h('a.nav-entry', { href: `#/${id}`, 'aria-current': active === id ? 'page' : null },
     h('span.nav-entry-icon', icon(glyph)), h('span.nav-entry-label', t(id === 'series' ? 'seriesNav' : id)),
     active === id ? icon('check', 'nav-current') : null);
@@ -160,10 +165,13 @@ window.addEventListener('scroll', () => {
 }, { passive: true });
 
 async function route() {
+  if (!ready) return;
   const { path, query, hash } = parseHash();
   const match = ROUTES.map(([re, mod, opts]) => ({ m: path.match(re), mod, opts })).find((r) => r.m);
   if (!match) return go('#/home', true);
-  const { m, mod, opts } = match;
+  const { m, opts } = match;
+  // On the account cloud, a page that needs the home PC says where to find it (cloud.js).
+  const mod = homeOnly(path) ? { render: renderHomeOnly } : match.mod;
 
   if (!opts.open && !session.signedIn) {
     return go(`#/signin?next=${encodeURIComponent(hash)}`, true);
@@ -185,7 +193,7 @@ async function route() {
       if (e && e.status === 401) return; // onUnauthorized already routed to sign-in
       renderNav(null);
       app.replaceChildren(h('div.screen.screen-center', h('div.message',
-        h('p.message-text', e && e.offline ? t('noAnswer') : t('loadFailed')),
+        h('p.message-text', e && e.offline ? t('noAnswer') : t(e?.code === 'remote_off' ? 'remoteOff' : 'loadFailed')),
         h('button.btn.btn-secondary', { type: 'button', onClick: () => route() }, h('span', t('retry'))))));
       return;
     }
@@ -193,7 +201,7 @@ async function route() {
     if (!opts.noProfile && !store.currentProfile()) {
       return go(`#/profiles?next=${encodeURIComponent(hash)}`, true);
     }
-    if (store.currentProfile()?.kids && ['sports', 'sources', 'account'].includes(path.split('/')[0])) {
+    if (store.currentProfile()?.kids && ['sports', 'sources', 'account', 'admin'].includes(path.split('/')[0])) {
       return go('#/home', true);
     }
   }
@@ -232,26 +240,57 @@ window.addEventListener('hashchange', () => {
   route();
 });
 
+window.addEventListener('storage', (event) => {
+  if (!isCloud() || event.key !== CLOUD_TOKEN_KEY || event.newValue === event.oldValue) return;
+  if (event.newValue) {
+    location.reload();
+    return;
+  }
+  ++generation;
+  ready = false;
+  bootstrap.abort();
+  current?.controller.abort();
+  current?.cleanup?.();
+  current = null;
+  store.reset();
+  session.clear({ persist: false });
+  renderNav(null);
+  app.replaceChildren(h('div.screen.screen-center', h('div.message',
+    h('p.message-text', t('cloudSessionEnded')),
+    h('button.btn.btn-secondary', { type: 'button', onClick: () => location.reload() }, t('signinButton')))));
+});
+
 history.replaceState({ sokoulDepth: 0 }, '');
 window.__sokoulDepth = 0;
 
-// The server's /link page confirms a TV's code; a QR that opened the web client instead is sent there.
-const linkCode = new URLSearchParams(location.search).get('code');
-if (location.pathname.replace(/\/$/, '').endsWith('/link') && linkCode) {
-  location.replace(`/link?code=${encodeURIComponent(linkCode)}`);
-} else {
+detect().then(async (online) => {
+  // The account cloud's device-link page is under /web; a legacy link may still use /link.
+  if (online && /^\/link\/?$/.test(location.pathname)) {
+    location.replace('/web/link' + location.search);
+    return;
+  }
   const path = location.pathname.replace(/^\/|\/$/g, '');
   if (path) {
     const hash = location.hash || (ROUTES.some(([pattern]) => pattern.test(path)) ? `#/${path}${location.search}` : '#/home');
     history.replaceState(history.state, '', `/${hash}`);
   }
+  if (online && session.signedIn) {
+    try { await signInWithAccess(signin.deviceName(), bootstrap.signal); }
+    catch { if (!bootstrap.signal.aborted) session.clear(); }
+  }
+  if (bootstrap.signal.aborted) return;
+  ready = true;
   route();
-}
+});
 
 // Expose for screens that need to sign out cleanly.
 export async function signOut() {
   try { await api.logout(); } catch { /* the token is dropped either way */ }
   session.clear();
   store.reset();
+  if (isCloud()) {
+    location.assign(ACCESS_LOGOUT);
+    return;
+  }
   go('#/signin', true);
 }

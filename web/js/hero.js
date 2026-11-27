@@ -76,7 +76,7 @@ function stars(rating) {
   }));
 }
 
-function facts(kind, data, remainingMin) {
+function facts(kind, data, remainingMin, showEndTime) {
   const minutes = remainingMin ?? (data.runtime > 0 ? data.runtime : null);
   const seasons = kind === 'tv' && !data.runtime && data.seasonCount > 0
     ? (data.seasonCount === 1 ? t('oneSeason') : t('seasonsCount', { n: data.seasonCount })) : null;
@@ -85,7 +85,7 @@ function facts(kind, data, remainingMin) {
   const items = [
     data.rating > 0 ? stars(data.rating) : null,
     parts.length ? h('span.facts-main', parts.flatMap((p, i) => (i ? [h('span.facts-dot', '·'), String(p)] : [String(p)]))) : null,
-    minutes && kind === 'movie' ? h('span.facts-soft', t('endsAt', { time: clock(Date.now() + minutes * 60_000) })) : null,
+    showEndTime && minutes && kind === 'movie' ? h('span.facts-soft', t('endsAt', { time: clock(Date.now() + minutes * 60_000) })) : null,
     langs ? h('span.facts-soft.facts-lang', icon('language'), langs) : null,
   ].filter(Boolean);
   return items.length ? h('div.facts', items) : null;
@@ -135,11 +135,11 @@ function summary(text) {
 }
 
 /** HeroInfo: every piece arrives a moment after the one before it (Reveal, 70 ms apart). */
-export function heroInfo(kind, data, { remainingMin = null, title = data.title } = {}) {
+export function heroInfo(kind, data, { remainingMin = null, title = data.title, showEndTime = true } = {}) {
   const tagline = data.tagline ? h('p.tagline', h('span.tagline-dash', { 'aria-hidden': 'true' }), h('span.tagline-text', data.tagline)) : null;
   const signature = data.director ? h('p.signature', h('span', t(kind === 'tv' ? 'createdBy' : 'directedBy')), h('strong', data.director)) : null;
   const pieces = [
-    presentedBy(data.brands), titleLogo(data.logo, title), tagline, facts(kind, data, remainingMin), signature,
+    presentedBy(data.brands), titleLogo(data.logo, title), tagline, facts(kind, data, remainingMin, showEndTime), signature,
     alsoOn((data.watch || []).filter((w) => w.type === 'flatrate' || w.type === 'free' || w.type === 'ads')),
     genrePills(kind, data), summary(data.overview),
   ];

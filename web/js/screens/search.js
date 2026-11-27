@@ -2,6 +2,7 @@
 import { t } from '../i18n.js';
 import { h, icon, img, personCard, problem, empty, setTitle, skeletonLines, secondaryButton, titleHref } from '../ui.js';
 import { kindLabel } from '../cards.js';
+import { isCloud } from '../cloud.js';
 
 const DEBOUNCE_MS = 300;
 const TABS = [['all', 'allResults'], ['movie', 'movies'], ['tv', 'seriesNav'], ['person', 'people'],
@@ -17,14 +18,15 @@ function resultCard(item) {
 
 export function render({ root, query, signal }) {
   setTitle(t('search'));
-  let tab = TABS.some(([key]) => key === query.get('tab')) ? query.get('tab') : 'all';
+  const tabs = isCloud() ? TABS.slice(0, 4) : TABS;
+  let tab = tabs.some(([key]) => key === query.get('tab')) ? query.get('tab') : 'all';
   const input = h('input.search-field', {
     type: 'search', inputmode: 'search', enterkeyhint: 'search', autocomplete: 'off', autocorrect: 'off',
     autocapitalize: 'none', spellcheck: 'false', placeholder: t(matchMedia('(max-width: 600px)').matches ? 'searchPlaceholderShort' : 'searchPlaceholder'), 'aria-label': t('search'), maxlength: 100,
   });
   const results = h('div.search-results', { 'aria-live': 'polite' });
   const filters = h('div.search-tabs', { 'aria-label': t('search') });
-  for (const [id, label] of TABS) {
+  for (const [id, label] of tabs) {
     filters.append(h('button.search-tab', { type: 'button', 'data-search-tab': id,
       onClick: () => { clearTimeout(timer); tab = id; run(true); } }, t(label)));
   }

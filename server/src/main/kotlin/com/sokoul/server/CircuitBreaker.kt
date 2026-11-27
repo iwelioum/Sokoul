@@ -34,6 +34,11 @@ class CircuitBreaker(
         if (s.failures >= threshold) s.openUntil = nowMillis() + openMillis
     }
 
+    /** The names paused now (for the owner's health page). */
+    fun pausedNames(): List<String> = synchronized(states) {
+        states.filter { (_, s) -> s.failures >= threshold && nowMillis() < s.openUntil }.keys.toList()
+    }
+
     /** True while [name] is paused (for a status line). */
     fun paused(name: String): Boolean = synchronized(states) {
         val s = states[name] ?: return false

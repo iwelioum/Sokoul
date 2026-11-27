@@ -81,7 +81,9 @@ Start the Sokoul server at log-on (Windows). Nothing below has been run.
 2. Copy that folder somewhere stable outside OneDrive, for example:
      robocopy "$(Split-Path -Parent (Split-Path -Parent $bat))" "$env:LOCALAPPDATA\SokoulServer\app" /MIR
 
-3. Register a task that starts it when you log on (no admin rights needed):
+3. Recommended: start it at boot, before anyone logs on, restarted after a crash (administrator PowerShell):
+     .\tools\autostart.ps1
+   Or, without admin rights, a task that starts it when you log on:
      schtasks /Create /TN "Sokoul server" /SC ONLOGON /RL LIMITED /TR "\"$env:LOCALAPPDATA\SokoulServer\app\bin\server.bat\""
 
 4. Start it now and check it answers:

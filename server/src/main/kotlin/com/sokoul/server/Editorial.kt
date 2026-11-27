@@ -54,7 +54,7 @@ class Editorial(
                 is PageRow.Titles -> ShelfPlan(row.id, row.title.local(language), style = row.style.name)
                 is PageRow.Because -> ShelfPlan(row.id, L("Because You Watched", "Parce que vous avez regardé").local(language), style = RowStyle.Landscape.name)
                 is PageRow.Moods -> links(L("Moods", "Ambiances"), Mood.entries.map { ShelfLink(it.title.local(language), "shelf/mood/${row.kind}-${it.name.lowercase()}") })
-                is PageRow.Categories -> links(L("Genres", "Genres"), genres(row.kind, language))
+                is PageRow.Categories -> links(L("Genres", "Genres"), genreLinks(row.kind, language))
                 is PageRow.Platforms -> links(L("Platforms", "Plateformes"), Platform.entries.map { ShelfLink(it.label, "shelf/platform/${row.kind ?: "movie"}-${it.name.lowercase()}") })
                 PageRow.Studios -> links(L("Studios", "Studios"), Studio.entries.map { ShelfLink(it.label, "shelf/studio/${it.name.lowercase()}") })
                 PageRow.Sagas -> {
@@ -155,7 +155,7 @@ class Editorial(
         val slug = id.substringAfter('-', "")
         return when (family) {
             "genre" -> {
-                val expected = genres(kind, lang).find { it.route.endsWith("/$id") } ?: throw ApiError(404, "not_found")
+                val expected = genreLinks(kind, lang).find { it.route.endsWith("/$id") } ?: throw ApiError(404, "not_found")
                 discover(userId, lang, kind, mapOf("with_genres" to expected.route.substringAfterLast('-')), page)
             }
             "mood" -> {
@@ -209,18 +209,21 @@ class Editorial(
         return ShelfPage(Catalog.items(data, kind), page < minOf(500, data.jInt("total_pages") ?: page))
     }
 
-    private fun genres(kind: String, lang: String): List<ShelfLink> {
-        if (kind !in Catalog.KINDS) return emptyList()
-        val entries = listOf(
-            Triple(if (kind == "tv") G.TV_ACTION else G.ACTION, "Action", "Action"),
-            Triple(G.ANIMATION, "Animation", "Animation"), Triple(G.COMEDY, "Comedy", "Comédie"),
-            Triple(G.CRIME, "Crime", "Policier"), Triple(G.DOCUMENTARY, "Documentary", "Documentaire"), Triple(G.DRAMA, "Drama", "Drame"),
-            Triple(G.FAMILY, "Family", "Famille"),
-            Triple(if (kind == "tv") G.TV_SCIFI else G.SCIFI, "Science fiction", "Science-fiction"),
-        ) + if (kind == "movie") listOf(Triple(G.HORROR, "Horror", "Horreur"), Triple(G.THRILLER, "Thriller", "Thriller"))
-        else listOf(Triple(G.MYSTERY, "Mystery", "Mystère"), Triple(G.TV_KIDS, "Kids", "Enfants"))
-        return entries.map { (id, en, fr) -> ShelfLink(L(en, fr).local(lang), "shelf/genre/$kind-$id") }
-    }
+}
+
+
+/** The genre tiles of a page (also exported to the account cloud by PlanExport). */
+internal fun genreLinks(kind: String, lang: String): List<ShelfLink> {
+    if (kind !in Catalog.KINDS) return emptyList()
+    val entries = listOf(
+        Triple(if (kind == "tv") G.TV_ACTION else G.ACTION, "Action", "Action"),
+        Triple(G.ANIMATION, "Animation", "Animation"), Triple(G.COMEDY, "Comedy", "Comédie"),
+        Triple(G.CRIME, "Crime", "Policier"), Triple(G.DOCUMENTARY, "Documentary", "Documentaire"), Triple(G.DRAMA, "Drama", "Drame"),
+        Triple(G.FAMILY, "Family", "Famille"),
+        Triple(if (kind == "tv") G.TV_SCIFI else G.SCIFI, "Science fiction", "Science-fiction"),
+    ) + if (kind == "movie") listOf(Triple(G.HORROR, "Horror", "Horreur"), Triple(G.THRILLER, "Thriller", "Thriller"))
+    else listOf(Triple(G.MYSTERY, "Mystery", "Mystère"), Triple(G.TV_KIDS, "Kids", "Enfants"))
+    return entries.map { (id, en, fr) -> ShelfLink(L(en, fr).local(lang), "shelf/genre/$kind-$id") }
 }
 
 internal fun L.local(lang: String) = if (lang.startsWith("fr")) fr else en

@@ -216,7 +216,9 @@ export function problem(error, retry) {
     sports_access_required: 'sportsAccessRequired', channel_not_found: 'channelUnavailable',
     anime_unavailable: 'animeUnavailable', manga_unavailable: 'mangaUnavailable',
     iptv_vod_unavailable: 'vodUnavailable', replay_unavailable: 'replayUnavailable',
-    remote_video_off: 'remoteVideoOff', source_disabled: 'sourceDisabled' }[error?.code];
+    catalog_unavailable: 'cloudCatalogueUnavailable', tmdb_unavailable: 'cloudCatalogueUnavailable',
+    remote_video_off: 'remoteVideoOff', source_disabled: 'sourceDisabled', client_too_old: 'clientTooOld',
+    remote_off: 'remoteOff' }[error?.code];
   const text = t(message || (error?.offline ? 'noAnswer' : 'loadFailed'));
   // Refused through the tunnel: say where it plays at home when the server listens on the home network.
   const home = error?.code === 'remote_video_off' && typeof error.body?.homeUrl === 'string' && /^http:\/\/[\d.]+:\d+$/.test(error.body.homeUrl)

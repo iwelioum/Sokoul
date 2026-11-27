@@ -21,8 +21,10 @@ class ServerTest {
         config: ServerConfig = local,
         access: AccessGate = AccessGate(config),
         sessions: SessionAuthenticator? = null,
+        databaseAnswers: Boolean = true,
     ) {
         val services = Services(Database.open(tmp.newFolder()), hasher = PassphraseHasher(1_000), vaultKeyFile = java.io.File(tmp.newFolder(), "vault.key"))
+        if (!databaseAnswers) services.databaseProbe = { error("database gone") }
         application { module(config, services, access, sessions ?: services.sessions) }
     }
 
@@ -30,7 +32,41 @@ class ServerTest {
         app()
         val r = client.get("/health")
         assertEquals(HttpStatusCode.OK, r.status)
-        assertEquals("""{"status":"ok","version":"$SERVER_VERSION"}""", r.bodyAsText())
+        assertEquals("""{"status":"ok","version":"$SERVER_VERSION","api":$API_VERSION}""", r.bodyAsText())
+        assertEquals(API_VERSION.toString(), r.headers[API_HEADER])
+    }
+
+    @Test fun `health says degraded with 503 when the database does not answer`() = testApplication {
+        app(databaseAnswers = false)
+        val r = client.get("/health")
+        assertEquals(HttpStatusCode.ServiceUnavailable, r.status)
+        assertEquals("""{"status":"degraded","version":"$SERVER_VERSION","api":$API_VERSION}""", r.bodyAsText())
+    }
+
+    @Test fun `a client older than the minimum api is told so, one without the header is served`() = testApplication {
+        app()
+        val old = client.get("/health") { header(API_HEADER, (MIN_CLIENT_API - 1).toString()) }
+        assertEquals(HttpStatusCode.UpgradeRequired, old.status)
+        assertEquals("""{"error":"client_too_old"}""", old.bodyAsText())
+        // An unreadable version counts as too old; no header at all is a client from before the handshake.
+        assertEquals(HttpStatusCode.UpgradeRequired, client.get("/api/me") { header(API_HEADER, "nonsense") }.status)
+        assertEquals(HttpStatusCode.Unauthorized, client.get("/api/me").status)
+        assertEquals(HttpStatusCode.OK, client.get("/health") { header(API_HEADER, API_VERSION.toString()) }.status)
+    }
+
+    @Test fun `the detailed health is the owner's only and names no path or key`() = testApplication {
+        var role = Role.MEMBER
+        app(sessions = { SessionPrincipal("u1", "s1", "Ana", role) })
+        assertEquals(HttpStatusCode.Forbidden, client.get("/api/health").status)
+        role = Role.OWNER
+        val r = client.get("/api/health")
+        assertEquals(HttpStatusCode.OK, r.status)
+        val body = r.bodyAsText()
+        assertTrue(body, body.contains(""""name":"database","ok":true"""))
+        // No key file yet in this test: the vault part says so, and health never creates one.
+        assertTrue(body, body.contains(""""name":"vault","ok":false,"detail":"key_missing""""))
+        assertTrue(body, body.contains(""""status":"degraded""""))
+        assertTrue(body, !body.contains(tmp.root.absolutePath.replace("\\", "\\\\")) && !body.contains("vault.key"))
     }
 
     @Test fun `api me is refused without a session`() = testApplication {

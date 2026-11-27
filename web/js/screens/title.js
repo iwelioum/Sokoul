@@ -8,6 +8,7 @@ import { h, img, problem, roundButton, icon, setTitle } from '../ui.js';
 import { cardRow, skeletonRow, posterTile } from '../cards.js';
 import { heroInfo, playCard, labeledRound, cinemaLabels, formatDate } from '../hero.js';
 import { playHref } from './home.js';
+import { isCloud } from '../cloud.js';
 
 const RESUME_FROM_MS = 30_000;
 
@@ -94,11 +95,15 @@ function trailerTile(root, video, original) {
 function episodeTile(id, number, ep) {
   const seen = store.resumeOf(store.resumeKey('tv', id, number, ep.number));
   const part = seen ? (seen.finished ? 1 : seen.durationMs > 0 ? seen.positionMs / seen.durationMs : 0) : 0;
-  return h('a.tile.tile-episode', { href: playHref('tv', id, number, ep.number), 'aria-label': t('episodeTitle', { n: ep.number, name: ep.name || '' }) },
+  const online = isCloud();
+  return h(online ? 'article.tile.tile-episode' : 'a.tile.tile-episode', {
+    href: online ? null : playHref('tv', id, number, ep.number),
+    'aria-label': t('episodeTitle', { n: ep.number, name: ep.name || '' }),
+  },
     h('div.card-art.art-episode', img(ep.still, ''), h('span.episode-fade'),
       seen?.finished ? icon('check', 'episode-seen') : null,
       part > 0 ? h('span.episode-bar', h('span.episode-fill', { vars: { '--p': String(Math.min(1, part)) } })) : null,
-      h('span.episode-play', icon('play'), ep.runtime ? h('span', runtime(ep.runtime)) : null)),
+      h('span.episode-play', online ? null : icon('play'), ep.runtime ? h('span', runtime(ep.runtime)) : null)),
     h('div.episode-text',
       h('span.episode-number', t('episodeUpper', { n: ep.number })),
       h('span.episode-name', ep.name || ''),
@@ -146,7 +151,7 @@ export async function render({ root, params, signal, go }) {
   const status = h('p.form-error.title-status', { role: 'status' });
   const actions = h('div.hero-actions');
   const cinema = !resumable ? cinemaLabels(kind, data) : null;
-  if (target && canPlay) {
+  if (target && canPlay && !isCloud()) {
     const href = playHref(kind, id, target.season, target.episode);
     const left = resumable ? Math.max(1, Math.round((latest.durationMs - latest.positionMs) / 60000)) : null;
     let label = t(resumable ? 'resume' : 'play');
@@ -189,8 +194,10 @@ export async function render({ root, params, signal, go }) {
     h('div.hero-art', img(data.backdrop || data.poster, '', 'hero-img', true)),
     h('div.hero-scrim'),
     h('div.hero-body',
-      heroInfo(kind, data, { remainingMin: resumable ? Math.max(1, Math.round((latest.durationMs - latest.positionMs) / 60000)) : null }),
+      heroInfo(kind, data, { showEndTime: !isCloud(),
+        remainingMin: !isCloud() && resumable ? Math.max(1, Math.round((latest.durationMs - latest.positionMs) / 60000)) : null }),
       actions,
+      isCloud() && canPlay ? h('p.title-note', t('cloudWatchNote')) : null,
       !canPlay ? h('p.title-note', t('kidsPlaybackBlocked')) : null,
       status,
       data.collection ? h('a.pill-button', { href: `#/collections/${data.collection.id}` }, t('collectionOf', { name: data.collection.title })) : null));

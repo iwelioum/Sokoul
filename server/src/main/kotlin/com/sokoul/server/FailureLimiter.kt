@@ -31,6 +31,13 @@ class FailureLimiter(
         keys.forEach { failures.getOrPut(it) { ArrayDeque() }.addLast(now) }
     }
 
+    /** How many keys starting with [prefix] are locked out now (the owner's control centre shows the count only). */
+    @Synchronized
+    fun blockedCount(prefix: String = ""): Int {
+        val now = nowMillis()
+        return failures.keys.filter { it.startsWith(prefix) }.count { key -> (prune(key, now)?.size ?: 0) >= maxFailures }
+    }
+
     @Synchronized
     fun reset(vararg keys: String) {
         keys.forEach { failures.remove(it) }

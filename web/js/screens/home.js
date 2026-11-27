@@ -5,12 +5,13 @@ import { api } from '../api.js';
 import { t, runtime } from '../i18n.js';
 import * as store from '../store.js';
 import { orderRows } from '../preferences.js';
-import { h, img, problem, empty, titleHref, setTitle, icon } from '../ui.js';
+import { h, img, problem, empty, titleHref, setTitle, icon, primaryButton } from '../ui.js';
 import {
   cardRow, skeletonRow, posterTile, landscapeTile, seeAllTile, continueTile, leftLabel,
 } from '../cards.js';
 import { heroInfo, playCard, labeledRound, dots, cinemaLabels } from '../hero.js';
 import { keySetup, pcImportPanel, canImportPcKeys } from './sources.js';
+import { isCloud } from '../cloud.js';
 
 const carouselPositions = new Map();
 /** Titles a row shows before "See All" (HomeScreen.ROW_CAP), and a Top 10's ten. */
@@ -27,7 +28,7 @@ const tmdbImage = (path, size) => (path?.startsWith('/') ? `https://image.tmdb.o
 /** A "Continue watching" card (LandscapeCard 320 × 230). */
 export function continueCard(point) {
   return continueTile({
-    href: playHref(point.kind, point.tmdbId, point.season, point.episode),
+    href: isCloud() ? titleHref({ kind: point.kind, id: point.tmdbId }) : playHref(point.kind, point.tmdbId, point.season, point.episode),
     image: tmdbImage(point.image, 'w780'),
     title: point.title || '',
     meta: leftLabel(point),
@@ -65,7 +66,7 @@ function hero(items, key, go, signal) {
     const cinema = !resumable ? cinemaLabels(item.kind, data) : null;
     const left = resumable ? Math.max(1, Math.round((latest.durationMs - latest.positionMs) / 60000)) : null;
     const standard = item.kind === 'movie' || item.kind === 'tv';
-    const play = playCard({
+    const play = isCloud() ? primaryButton(t('about'), () => go(titleHref(item)), 'info') : playCard({
       label: cinema?.[0] || t(resumable ? 'resume' : 'play'),
       sub: cinema?.[1] || (left ? t('left', { time: runtime(left) }) : null),
       progress: resumable ? latest.positionMs / latest.durationMs : null,
@@ -83,15 +84,16 @@ function hero(items, key, go, signal) {
       }
     });
     return h('div.hero-actions', play, standard ? list : null,
-      labeledRound('info', t('about'), () => go(titleHref(item))),
+      isCloud() ? null : labeledRound('info', t('about'), () => go(titleHref(item))),
       items.length > 1 ? labeledRound('next', t('next'), () => change(active + 1, true)) : null);
   };
 
   const draw = (item, data, current) => {
     if (current !== generation) return;
+    const options = { showEndTime: !isCloud() };
     const info = data
-      ? heroInfo(item.kind, { ...data, overview: data.overview || item.overview })
-      : heroInfo(item.kind, { title: item.title, year: item.year, overview: item.overview });
+      ? heroInfo(item.kind, { ...data, overview: data.overview || item.overview }, options)
+      : heroInfo(item.kind, { title: item.title, year: item.year, overview: item.overview }, options);
     body.replaceChildren(info, buttons(item, data));
   };
 
@@ -279,15 +281,37 @@ export async function render({ root, signal, go, params }) {
     return resolved.get(row.id);
   }
 
+  // Rows answered and rows failed on this load: an optional row that fails goes away (openspec resilience), and
+  // only when no titles row of the page could load does one message with Retry say so.
+  let titleRows = 0;
+  let answered = 0;
+  let failed = 0;
+
   async function loadRow(row, slot) {
     try {
       const result = await rowData(row);
       if (signal.aborted) return;
+      answered++;
+      body.querySelector('.rows-failed')?.remove();
       // A row with too few titles never shows (PageRow.MIN_ITEMS).
       if (result.items.length >= 3) slot.replaceChildren(titleRow(row, result, section));
-      else slot.remove();
+      else {
+        slot.remove();
+        if (!body.childElementCount) body.append(h('div.rows-message', empty(t('homeEmpty'))));
+      }
     } catch (error) {
-      if (!signal.aborted) slot.replaceChildren(h('section.card-row', h('h2.row-heading', row.title), h('div.row-message', problem(error, () => loadRow(row, slot)))));
+      if (signal.aborted) return;
+      // A missing key is a step the person can take: say it where the row was.
+      if (error?.needsKey) {
+        slot.replaceChildren(h('section.card-row', h('h2.row-heading', row.title), h('div.row-message', problem(error, () => loadRow(row, slot)))));
+        return;
+      }
+      slot.remove();
+      failed++;
+      // Every titles row failed, or nothing is left on the page: one message with Retry, never a blank page.
+      if (((!answered && failed >= titleRows) || !body.childElementCount) && !body.querySelector('.rows-failed')) {
+        body.prepend(h('div.rows-message.rows-failed', problem(error, () => load())));
+      }
     }
   }
 
@@ -320,6 +344,9 @@ export async function render({ root, signal, go, params }) {
         ? api.brandTiles(section === 'series' ? 'tv' : 'movie', { signal }).catch(() => null) : Promise.resolve(null);
 
       body.replaceChildren();
+      titleRows = rows.filter((row) => !row.links?.length).length;
+      answered = 0;
+      failed = 0;
       if (section === 'home') {
         const resume = store.continueWatching();
         if (resume.length) body.append(cardRow(t('continueWatching'), resume.map(continueCard), { kind: 'continue', id: 'continue' }));

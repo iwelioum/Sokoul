@@ -259,6 +259,20 @@ object Migrations {
                 "CREATE TABLE instance_settings (name TEXT PRIMARY KEY, value TEXT NOT NULL)",
             ),
         ),
+        Migration(
+            8, "owner's action log (control centre)",
+            listOf(
+                """
+                CREATE TABLE admin_log (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    at INTEGER NOT NULL,
+                    actor TEXT NOT NULL,
+                    action TEXT NOT NULL,
+                    target TEXT
+                )
+                """,
+            ),
+        ),
     )
 
     fun currentVersion(c: Connection): Int {

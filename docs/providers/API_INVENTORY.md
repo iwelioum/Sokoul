@@ -26,7 +26,7 @@ No circuit breaker and no per-service kill switch exist yet.
 
 | Service | Host | Purpose | Auth | Called by |
 | --- | --- | --- | --- | --- |
-| TMDB API | api.themoviedb.org | Catalogue, details, search, videos, providers | Per-user key | Apps, Server, Legacy |
+| TMDB API | api.themoviedb.org | Catalogue, details, search, trailer metadata, providers | Per-user key; account Worker uses a shared API Read Access Token in Authorization | Apps, Server, Legacy, account Worker |
 | TMDB images | image.tmdb.org | Posters, backdrops, logos | None | Apps, Web (direct) |
 | Real-Debrid REST | api.real-debrid.com/rest/1.0 | Torrents, unrestrict, account | Per-user token | Apps, Server, Legacy |
 | Real-Debrid OAuth | api.real-debrid.com/oauth/v2 | Device sign-in | Device flow | Apps |
@@ -47,8 +47,8 @@ No circuit breaker and no per-service kill switch exist yet.
 | SubDL | api.subdl.com, dl.subdl.com | Subtitles fallback | Per-user key | Apps, Server |
 | Google Translate (unofficial) | translate.googleapis.com | Subtitle translation | None | Apps |
 | Wikipedia | {fr,en}.wikipedia.org | Saga summaries | None | Apps |
-| AniList | graphql.anilist.co | Anime/manga lists, schedule | None | Apps, Server |
-| MangaDex | api.mangadex.org | Manga chapters | None | Apps, Server |
+| AniList | graphql.anilist.co | Anime/manga lists, schedule | None | Apps, Server, account Worker |
+| MangaDex | api.mangadex.org | Manga catalogue, chapters, page URL manifests (images load directly from MangaDex) | None | Apps, Server, account Worker |
 | AnimeThemes | api.animethemes.moe | Openings/endings | None | Apps |
 | Fandom | {wiki}.fandom.com | Wiki facts | None | Apps |
 | AnimeFillerList | www.animefillerlist.com | Filler episodes | None | Apps |
@@ -83,6 +83,7 @@ Used by the server (`DefaultSources`, `Playback.kt:61`) and by the apps. Rights 
 
 | Client | Path |
 | --- | --- |
-| Web | Always through the server's `StreamRelay` (`/api/stream/<id>/…`), remuxed with ffmpeg for Safari when needed |
+| Web at home | Through the PC server's `StreamRelay` (`/api/stream/<id>/…`), remuxed with ffmpeg for Safari when needed |
+| Account cloud | Catalogue, history and My List. Movie and episode playback is available on the devices or home PC. |
 | PC (libVLC) | Direct URL; `LocalMediaRelay` on 127.0.0.1 when headers are needed; Legacy relays for legacy sources |
 | Android (Media3) | Direct URL with headers; curl-impersonate for Fsvid/Vidzy; Legacy relays |
