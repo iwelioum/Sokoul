@@ -1,0 +1,127 @@
+package com.sokoul.server
+
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.time.ZoneOffset
+
+/** openspec/changes/updates-and-recovery D1–D2: sealed daily backups and the restore. */
+class BackupTest {
+    @get:Rule val tmp = TemporaryFolder()
+    private val checker = CredentialChecker { _, _ -> com.sokoul.credentials.CheckResult(com.sokoul.credentials.Verdict.Accepted, 200) }
+
+    private class Home(val dataDir: File, val keyDir: File) {
+        val vaultKey = File(keyDir, "vault.key")
+        val backupKey = File(keyDir, "backup.key")
+    }
+
+    private fun home(): Home = Home(tmp.newFolder(), tmp.newFolder())
+
+    private fun services(h: Home, db: Database) =
+        Services(db, { 1_800_000_000_000L }, PassphraseHasher(1_000), vaultKeyFile = h.vaultKey, credentialChecker = checker)
+
+    @Test fun `a backup restores the accounts and the stored keys on a new PC`() {
+        val old = home()
+        val db = Database.open(old.dataDir)
+        val s = services(old, db)
+        val owner = s.accounts.createOwner("Ana", "correct horse battery")
+        runBlocking { s.vault.put(owner.id, "tmdb", "fixture-tmdb-key-0001") }
+        val backup = Backups(db, old.vaultKey, old.backupKey, File(old.dataDir, "backups"), zone = ZoneOffset.UTC).make()
+        assertTrue(backup.name.matches(Regex("sokoul-server-\\d{8}-\\d{6}\\.sokbak")))
+        // Sealed: neither the name nor the key reads in the file.
+        val raw = String(backup.readBytes(), Charsets.ISO_8859_1)
+        assertFalse(raw.contains("fixture-tmdb-key-0001"))
+        assertFalse(raw.contains("Ana"))
+
+        // A new PC: an empty data folder, no vault key, only the backup and the backup key.
+        val fresh = home()
+        val done = Backups.restore(backup, old.backupKey.readBytes(), fresh.dataDir, fresh.vaultKey, withKey = false)
+        assertNull(done.keptDatabase)
+        assertTrue(done.vaultKeyWritten)
+        val restored = services(fresh, Database.open(fresh.dataDir))
+        assertTrue(restored.accounts.hasUsers())
+        assertEquals("fixture-tmdb-key-0001", restored.vault.reveal(owner.id, "tmdb"))
+    }
+
+    @Test fun `a changed byte or a wrong key is refused and nothing is touched`() {
+        val h = home()
+        val db = Database.open(h.dataDir)
+        services(h, db).accounts.createOwner("Ana", "correct horse battery")
+        val backup = Backups(db, h.vaultKey, h.backupKey, File(h.dataDir, "backups")).make()
+        val target = home()
+        File(target.dataDir, Database.FILE_NAME).writeText("current")
+
+        val bytes = backup.readBytes()
+        bytes[bytes.size / 2] = (bytes[bytes.size / 2].toInt() xor 1).toByte()
+        val changed = File(tmp.newFolder(), backup.name).apply { writeBytes(bytes) }
+        for ((file, key) in listOf(changed to h.backupKey.readBytes(), backup to ByteArray(32))) {
+            try {
+                Backups.restore(file, key, target.dataDir, target.vaultKey, withKey = true)
+                fail("must refuse")
+            } catch (e: BackupException) {
+                assertEquals("wrong_key_or_changed", e.code)
+            }
+        }
+        assertEquals("current", File(target.dataDir, Database.FILE_NAME).readText())
+        assertFalse(target.vaultKey.exists())
+        try {
+            Backups.restore(File(tmp.newFolder(), "x.sokbak").apply { writeText("hello") }, h.backupKey.readBytes(), target.dataDir, target.vaultKey, false)
+            fail("must refuse")
+        } catch (e: BackupException) {
+            assertEquals("not_a_backup", e.code)
+        }
+    }
+
+    @Test fun `restore keeps the replaced database and key aside, and the key only when asked`() {
+        val h = home()
+        val db = Database.open(h.dataDir)
+        services(h, db).also { it.accounts.createOwner("Ana", "correct horse battery"); it.vault }
+        val backup = Backups(db, h.vaultKey, h.backupKey, File(h.dataDir, "backups")).make()
+        val target = home()
+        File(target.dataDir, Database.FILE_NAME).writeText("old")
+        target.vaultKey.writeBytes(ByteArray(32) { 7 })
+
+        val kept = Backups.restore(backup, h.backupKey.readBytes(), target.dataDir, target.vaultKey, withKey = false)
+        assertNotNull(kept.keptDatabase)
+        assertTrue(kept.keptDatabase!!.name.startsWith("sokoul-server.db.before-restore-"))
+        assertFalse(kept.vaultKeyWritten)
+        assertTrue(target.vaultKey.readBytes().all { it == 7.toByte() })
+
+        val withKey = Backups.restore(backup, h.backupKey.readBytes(), target.dataDir, target.vaultKey, withKey = true, nowMillis = 1_900_000_000_000L)
+        assertTrue(withKey.vaultKeyWritten)
+        assertTrue(withKey.keptVaultKey!!.readBytes().all { it == 7.toByte() })
+        assertTrue(h.vaultKey.readBytes().contentEquals(target.vaultKey.readBytes()))
+    }
+
+    @Test fun `one backup a day, the fourteen newest kept, a copy in the second folder`() {
+        val h = home()
+        val db = Database.open(h.dataDir)
+        services(h, db).accounts.createOwner("Ana", "correct horse battery")
+        var now = 1_800_000_000_000L
+        val second = tmp.newFolder()
+        val dir = File(h.dataDir, "backups")
+        val handMade = File(dir.apply { mkdirs() }, "sokoul-server-20200101-000000.db").apply { writeText("by hand") }
+        val backups = Backups(db, h.vaultKey, h.backupKey, dir, second, { now }, zone = ZoneOffset.UTC)
+
+        assertNotNull(backups.makeIfDue())
+        now += 23 * 3_600_000L
+        assertNull(backups.makeIfDue())
+        now += 2 * 3_600_000L
+        assertNotNull(backups.makeIfDue())
+        repeat(20) { now += Backups.DAY; backups.makeIfDue() }
+
+        val sealed = dir.listFiles { f -> f.name.endsWith(Backups.EXTENSION) }!!
+        assertEquals(14, sealed.size)
+        assertEquals(14, second.listFiles { f -> f.name.endsWith(Backups.EXTENSION) }!!.size)
+        assertTrue("a hand-made copy is never pruned", handMade.exists())
+        assertEquals(now - now % 1000, backups.newestAt())
+    }
+}

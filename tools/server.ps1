@@ -3,7 +3,13 @@ Sokoul server helper (Windows). See docs/server.md.
 
   .\tools\server.ps1 run                      Start the server in this window (gradlew :server:run).
   .\tools\server.ps1 install-service          Print the steps to start it at log-on (installs nothing).
-  .\tools\server.ps1 backup [-To <folder>]    Copy sokoul-server.db with a timestamp.
+  .\tools\server.ps1 backup [-To <folder>]    A sealed backup now (database + vault key, AES-256-GCM), as the server
+                                              makes once a day; without the installed server, a plain copy of the database.
+  .\tools\server.ps1 restore -From <file.sokbak> [-Key <backup.key>] [-WithKey]
+                                              Put a sealed backup in place. Stops and restarts the "Sokoul server" task
+                                              (administrator PowerShell). -WithKey also replaces the vault key.
+  .\tools\server.ps1 export-backup-key -To <folder>
+                                              Copy the backup key to a removable drive: without it no backup opens.
   .\tools\server.ps1 move-key [-To <folder>]  Move the vault key out of the data folder (default %APPDATA%\SokoulServerKey)
                                               and point vault.keyFile at it. The old file stays until you delete it.
   .\tools\server.ps1 export-key -To <folder>  Copy the vault key to a removable drive: the only way to recover the
@@ -14,8 +20,11 @@ Sokoul server helper (Windows). See docs/server.md.
 Nothing here prints a key. The config file is $env:SOKOUL_SERVER_CONFIG, or %LOCALAPPDATA%\SokoulServer\server.properties.
 #>
 param(
-    [Parameter(Position = 0)][ValidateSet('run', 'install-service', 'backup', 'move-key', 'export-key', 'tunnel')][string]$Command = 'run',
+    [Parameter(Position = 0)][ValidateSet('run', 'install-service', 'backup', 'restore', 'move-key', 'export-key', 'export-backup-key', 'tunnel')][string]$Command = 'run',
     [string]$To,
+    [string]$From,
+    [string]$Key,
+    [switch]$WithKey,
     [string]$Hostname = 'sokoul.example.com',
     [string]$Email = 'you@example.com'
 )
@@ -43,6 +52,16 @@ function Get-Setting([string]$Key, [string]$EnvName, [string]$Default) {
 function Get-DataDir { Get-Setting 'dataDir' 'SOKOUL_SERVER_DATA_DIR' (Split-Path -Parent (Get-ConfigFile)) }
 function Get-Port { Get-Setting 'port' 'SOKOUL_SERVER_PORT' '25570' }
 function Get-KeyFile { Get-Setting 'vault.keyFile' 'SOKOUL_SERVER_VAULT_KEY_FILE' (Join-Path (Split-Path -Parent (Get-ConfigFile)) 'vault.key') }
+
+# The installed server's launcher (tools/install-server.ps1), or the build's when not installed yet.
+function Get-ServerBat {
+    $installed = Join-Path $env:LOCALAPPDATA 'SokoulServer\app\bin\server.bat'
+    if (Test-Path $installed) { return $installed }
+    $buildRoot = if ($env:SOKOUL_BUILD_ROOT) { $env:SOKOUL_BUILD_ROOT } else { Join-Path $repo 'build-output' }
+    $built = Join-Path $buildRoot 'server\install\server\bin\server.bat'
+    if (Test-Path $built) { return $built }
+    return $null
+}
 
 # Copies the 32-byte vault key to $Target with owner-only access and checks the copy byte for byte. Prints no key.
 function Copy-VaultKey([string]$Target) {
@@ -96,6 +115,12 @@ cloudflared runs as its own service: see '.\tools\server.ps1 tunnel'.
     }
 
     'backup' {
+        $bat = Get-ServerBat
+        if ($bat -and -not $To) {
+            & $bat backup
+            if ($LASTEXITCODE -ne 0) { throw "The sealed backup failed ($LASTEXITCODE)" }
+            return
+        }
         $db = Join-Path (Get-DataDir) 'sokoul-server.db'
         if (-not (Test-Path $db)) { throw "No database at $db" }
         $dest = if ($To) { $To } else { Join-Path (Get-DataDir) 'backups' }
@@ -134,6 +159,47 @@ Vault key copied to $target and vault.keyFile set in $config.
 Restart the server: it must start and show your keys as before.
 Then delete the old copy yourself:  Remove-Item "$old"
 "@ | Write-Output
+    }
+
+    'restore' {
+        if (-not $From) { throw "Give the backup file, for example: -From E:\SokoulBackups\sokoul-server-20261127-030000.sokbak" }
+        $bat = Get-ServerBat
+        if (-not $bat) { throw "No server build: run .\tools\install-server.ps1 first" }
+        $taskName = 'Sokoul server'
+        $task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
+        $wasRunning = $task -and $task.State -eq 'Running'
+        if ($wasRunning) {
+            $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+            if (-not $admin) { throw "The '$taskName' task is running: run this in an administrator PowerShell." }
+            Stop-ScheduledTask -TaskName $taskName
+            # The keep-alive loop's java may outlive the task.
+            $listener = Get-NetTCPConnection -State Listen -LocalPort ([int](Get-Port)) -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($listener) { Stop-Process -Id $listener.OwningProcess -Force; Start-Sleep -Seconds 2 }
+        }
+        $arguments = @('restore', $From)
+        if ($Key) { $arguments += @('--key', $Key) }
+        if ($WithKey) { $arguments += '--with-key' }
+        try {
+            & $bat @arguments
+            if ($LASTEXITCODE -ne 0) { throw "Restore refused ($LASTEXITCODE): the current database is untouched" }
+        } finally {
+            if ($wasRunning) { Start-ScheduledTask -TaskName $taskName; Write-Output "Task '$taskName' started again." }
+        }
+    }
+
+    'export-backup-key' {
+        if (-not $To) { throw "Give the removable drive's folder, for example: -To E:\SokoulKey" }
+        $source = Get-Setting 'backup.keyFile' 'SOKOUL_SERVER_BACKUP_KEY_FILE' (Join-Path (Split-Path -Parent (Get-KeyFile)) 'backup.key')
+        if (-not (Test-Path $source)) { throw "No backup key yet at ${source}: it is created with the first backup (.\tools\server.ps1 backup)" }
+        $target = Join-Path $To 'backup.key'
+        if (Test-Path $target) { throw "$target already exists: nothing was overwritten" }
+        New-Item -ItemType Directory -Force $To | Out-Null
+        Copy-Item $source $target
+        if (-not [Linq.Enumerable]::SequenceEqual([IO.File]::ReadAllBytes($source), [IO.File]::ReadAllBytes($target))) {
+            Remove-Item $target -Force
+            throw "The copy does not match the key: nothing was kept"
+        }
+        Write-Output "Backup key copied to $target. Keep that drive away from this PC: with it, a backup opens."
     }
 
     'export-key' {

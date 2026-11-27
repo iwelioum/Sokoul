@@ -12,6 +12,8 @@ import java.time.temporal.ChronoUnit
 /** openspec/changes/control-centre: what the owner's page shows and the switches it turns. */
 @Serializable data class AdminAlert(val id: String, val level: String, val days: Long? = null, val count: Int? = null)
 @Serializable data class AdminMembers(val total: Int, val devices: Int, val invites: Int)
+/** One app version in use and how many signed-in devices last used it. */
+@Serializable data class AdminClient(val client: String, val devices: Int)
 @Serializable data class AdminBackups(val count: Int, val newestAt: Long? = null)
 @Serializable data class AdminDomain(val renewBy: String? = null, val daysLeft: Long? = null)
 @Serializable data class AdminLogEntry(val at: Long, val action: String, val target: String? = null)
@@ -32,6 +34,7 @@ import java.time.temporal.ChronoUnit
     val remoteOff: Boolean,
     val log: List<AdminLogEntry>,
     val providers: List<AdminProvider> = emptyList(),
+    val clients: List<AdminClient> = emptyList(),
 )
 @Serializable data class DomainRequest(val renewBy: String? = null)
 @Serializable data class RemoteRequest(val off: Boolean)
@@ -131,7 +134,7 @@ class Admin(
     /** When a backup was made: from its name (`sokoul-server-yyyyMMdd-HHmmss.db`, as tools/server.ps1 writes it),
      *  since a plain copy keeps the database's own write time; otherwise the file's time. */
     private fun backupTime(file: File): Long =
-        Regex("(\\d{8}-\\d{6})\\.db$").find(file.name)?.groupValues?.get(1)
+        Regex("(\\d{8}-\\d{6})\\.(db|sokbak)$").find(file.name)?.groupValues?.get(1)
             ?.let { runCatching { LocalDateTime.parse(it, BACKUP_NAME).atZone(zone).toInstant().toEpochMilli() }.getOrNull() }
             ?: file.lastModified()
 
@@ -139,7 +142,8 @@ class Admin(
         val today = Instant.ofEpochMilli(nowMillis()).atZone(zone).toLocalDate()
         val members = accounts.members()
         val invites = db.query("SELECT COUNT(*) FROM invites WHERE used_at IS NULL AND expires_at > ?", nowMillis()) { it.getInt(1) }.single()
-        val files = backupsDir.listFiles { f -> f.isFile && f.name.endsWith(".db") }.orEmpty()
+        // Hand-made copies (`server.ps1 backup`) and the server's own sealed ones (updates-and-recovery).
+        val files = backupsDir.listFiles { f -> f.isFile && (f.name.endsWith(".db") || f.name.endsWith(Backups.EXTENSION)) }.orEmpty()
         val newest = files.maxOfOrNull { backupTime(it) }
         val renewBy = domainRenewBy()
         val daysLeft = renewBy?.let { ChronoUnit.DAYS.between(today, it) }
@@ -166,6 +170,11 @@ class Admin(
             remoteOff = emergency.remoteOff,
             log = log.newest(),
             providers = providerList,
+            clients = db.query(
+                "SELECT COALESCE(client, ''), COUNT(*) FROM sessions WHERE revoked_at IS NULL AND expires_at > ? " +
+                    "GROUP BY COALESCE(client, '') ORDER BY COUNT(*) DESC, 1",
+                nowMillis(),
+            ) { AdminClient(it.getString(1), it.getInt(2)) },
         )
     }
 

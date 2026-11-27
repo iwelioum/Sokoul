@@ -273,6 +273,10 @@ object Migrations {
                 """,
             ),
         ),
+        Migration(
+            9, "the app version each session last used (updates-and-recovery)",
+            listOf("ALTER TABLE sessions ADD COLUMN client TEXT"),
+        ),
     )
 
     fun currentVersion(c: Connection): Int {

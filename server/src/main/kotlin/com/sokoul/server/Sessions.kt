@@ -46,21 +46,28 @@ class SessionStore(
 
     override suspend fun authenticate(call: ApplicationCall): SessionPrincipal? {
         val token = bearerToken(call.request.headers["Authorization"]) ?: return null
-        return withContext(Dispatchers.IO) { lookup(token) }
+        val client = clientOf(call.request.headers[CLIENT_HEADER])
+        return withContext(Dispatchers.IO) { lookup(token, client) }
     }
 
-    /** The live session for a clear [token], sliding its expiry when it was last recorded over an hour ago. */
-    fun lookup(token: String): SessionPrincipal? {
+    /**
+     * The live session for a clear [token], sliding its expiry when it was last recorded over an hour ago. [client]
+     * (the `Sokoul-Client` header, already checked) is stored when it differs from the session's last one.
+     */
+    fun lookup(token: String, client: String? = null): SessionPrincipal? {
         val raw = Secrets.fromB64url(token)?.takeIf { it.size == TOKEN_BYTES } ?: return null
         val now = nowMillis()
         val found = db.query(
-            "SELECT s.id, s.user_id, u.name, u.role, s.last_used_at FROM sessions s JOIN users u ON u.id = s.user_id " +
+            "SELECT s.id, s.user_id, u.name, u.role, s.last_used_at, s.client FROM sessions s JOIN users u ON u.id = s.user_id " +
                 "WHERE s.token_hash = ? AND s.revoked_at IS NULL AND s.expires_at > ?",
             Secrets.sha256(raw), now,
         ) { rs ->
-            SessionPrincipal(rs.getString(2), rs.getString(1), rs.getString(3), Role.of(rs.getString(4))) to rs.getLong(5)
+            Triple(SessionPrincipal(rs.getString(2), rs.getString(1), rs.getString(3), Role.of(rs.getString(4))), rs.getLong(5), rs.getString(6))
         }.singleOrNull() ?: return null
-        val (principal, lastUsed) = found
+        val (principal, lastUsed, storedClient) = found
+        if (client != null && client != storedClient) {
+            db.update("UPDATE sessions SET client = ? WHERE id = ?", client, principal.sessionId)
+        }
         if (now - lastUsed >= TOUCH_INTERVAL_MILLIS) {
             db.update(
                 "UPDATE sessions SET last_used_at = ?, expires_at = ? WHERE id = ?",
@@ -117,3 +124,10 @@ class SessionStore(
                 ?: DEFAULT_DEVICE_NAME
     }
 }
+
+/** The app and version a device announces (updates-and-recovery D3): `tv/1.1.0 (10100)`. */
+const val CLIENT_HEADER = "Sokoul-Client"
+private val CLIENT_VALUE = Regex("^[A-Za-z0-9 ./()_-]{1,64}$")
+
+/** The header's value when it is short and plain; null otherwise, so nothing odd reaches the database. */
+fun clientOf(value: String?): String? = value?.trim()?.takeIf { CLIENT_VALUE.matches(it) }

@@ -50,6 +50,10 @@ class ServerConfig(
     val lanSubnets: List<Cidr> = emptyList(),
     /** The address phones at home open for video (shown when remote video is refused); null when `lan` is off. */
     val lanUrl: String? = null,
+    /** The key that seals the daily backups (`backup.keyFile`); by default `backup.key` beside the vault key. */
+    val backupKeyFile: File = File(vaultKeyFile.absoluteFile.parentFile, "backup.key"),
+    /** A second folder that receives a copy of each backup (`backup.copyTo`), for example on an external disk. */
+    val backupCopyTo: File? = null,
 ) {
     /** Cloudflare Access settings; present only when both the team domain and the audience are set. */
     class AccessConfig(val teamDomain: String, val audience: String) {
@@ -82,6 +86,8 @@ class ServerConfig(
             "remote.video" to "SOKOUL_SERVER_REMOTE_VIDEO",
             "lan.subnets" to "SOKOUL_SERVER_LAN_SUBNETS",
             "lan.url" to "SOKOUL_SERVER_LAN_URL",
+            "backup.keyFile" to "SOKOUL_SERVER_BACKUP_KEY_FILE",
+            "backup.copyTo" to "SOKOUL_SERVER_BACKUP_COPY_TO",
         )
 
         private val HOST = Regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$")
@@ -156,6 +162,9 @@ class ServerConfig(
                 lanSubnets = subnets,
                 lanUrl = if (!lan) null else value("lan.url")?.trimEnd('/')
                     ?: Cidr.homeAddress(subnets)?.let { "http://$it:$port" },
+                backupKeyFile = value("backup.keyFile")?.let { File(it).absoluteFile }
+                    ?: File(vaultKeyFile.absoluteFile.parentFile, "backup.key"),
+                backupCopyTo = value("backup.copyTo")?.let { File(it).absoluteFile },
             )
         }
     }

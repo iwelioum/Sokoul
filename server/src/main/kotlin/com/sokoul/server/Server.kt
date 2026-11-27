@@ -5,7 +5,9 @@ import com.sokoul.iptv.data.net.SportsClient
 import com.sokoul.iptv.data.net.SportScores
 import com.sokoul.iptv.data.net.SportsFailure
 import com.sokoul.iptv.data.net.SportsResult
+import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
+import io.ktor.server.http.content.LocalFileContent
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
@@ -118,6 +120,8 @@ class Services(
     /** Tests only: replaces the database check of [health]. */
     internal var databaseProbe: (() -> Boolean)? = null
     val adminLog = AdminLog(db, nowMillis)
+    /** Published app versions (updates-and-recovery): `<dataDir>/updates/<app>`. */
+    val updates = Updates(java.io.File(db.file.absoluteFile.parentFile, "updates"))
     val emergency by lazy { Emergency(db) }
     val admin by lazy { Admin(db, accounts, limiter, adminLog, emergency, nowMillis, providers = providers, usage = providerUsage) }
     val health by lazy {
@@ -674,6 +678,17 @@ private fun Route.sessionRoutes(services: Services) {
         val ids = io { services.admin.revokeAll(owner.userId, owner.sessionId) }
         services.relay.stopSessions(ids)
         call.respond(RevokeAllBody(ids.size))
+    }
+
+    // Signed updates for the devices (updates-and-recovery D4): any signed-in device may read them.
+    get("/updates/{app}") {
+        val signed = services.updates.current(call.parameters["app"].orEmpty()) ?: throw ApiError(404, "no_update")
+        call.respond(signed)
+    }
+    get("/updates/{app}/file") {
+        val file = services.updates.file(call.parameters["app"].orEmpty()) ?: throw ApiError(404, "no_update")
+        call.response.header(HttpHeaders.ContentDisposition, "attachment; filename=\"${file.name}\"")
+        call.respond(LocalFileContent(file, ContentType.parse("application/vnd.android.package-archive")))
     }
 
     get("/sessions") {

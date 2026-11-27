@@ -7,7 +7,9 @@ import kotlin.system.exitProcess
 
 private val log = LoggerFactory.getLogger("com.sokoul.server.Main")
 
-fun main() {
+fun main(args: Array<String>) {
+    // Owner commands (updates-and-recovery): backup, restore, update-key, sign-update. They exit when done.
+    if (args.isNotEmpty()) exitProcess(Commands.run(args))
     val config = try {
         ServerConfig.load()
     } catch (e: IllegalArgumentException) {
@@ -55,5 +57,13 @@ fun main() {
 
     server.start(wait = false)
     log.info("Sokoul server on http://{}:{}", config.bind, config.port)
+
+    // The daily sealed backup (updates-and-recovery D1): checked 2 minutes after start, then every hour.
+    val backups = Backups(db, config.vaultKeyFile, config.backupKeyFile, java.io.File(config.dataDir, "backups"), config.backupCopyTo)
+    java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "sokoul-backups").apply { isDaemon = true } }
+        .scheduleWithFixedDelay({
+            runCatching { backups.makeIfDue()?.let { log.info("Backup written: {}", it.name) } }
+                .onFailure { log.warn("Daily backup failed: {}", it.javaClass.simpleName) }
+        }, 2, 60, java.util.concurrent.TimeUnit.MINUTES)
     Thread.currentThread().join()
 }
