@@ -1156,3 +1156,5 @@ Record on time	Tam zamanında kaydet
 Sokoul installs its new versions itself: they are required.	Sokoul yeni sürümlerini kendisi yükler: bunlar zorunludur.
 Sokoul needs these permissions from Android. Each button opens the right page; come back here after.	Sokoul'un Android'den bu izinlere ihtiyacı var. Her düğme doğru sayfayı açar; sonra buraya dönün.
 Updates are required: allow installing them to go on.	Güncellemeler zorunludur: devam etmek için yüklenmelerine izin verin.
+Open again after an update	Güncellemeden sonra yeniden aç
+Without it, Android closes Sokoul to update it and leaves you on the home screen. On the page, turn on the Sokoul line.	Bu izin olmadan Android, Sokoul'u güncellemek için kapatır ve sizi ana ekranda bırakır. Sayfada Sokoul satırını açın.

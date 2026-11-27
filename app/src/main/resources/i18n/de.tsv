@@ -1156,3 +1156,5 @@ Record on time	Pünktlich aufnehmen
 Sokoul installs its new versions itself: they are required.	Sokoul installiert seine neuen Versionen selbst: Sie sind verpflichtend.
 Sokoul needs these permissions from Android. Each button opens the right page; come back here after.	Sokoul braucht diese Berechtigungen von Android. Jede Schaltfläche öffnet die richtige Seite; komm danach hierher zurück.
 Updates are required: allow installing them to go on.	Updates sind verpflichtend: Erlaube ihre Installation, um fortzufahren.
+Open again after an update	Nach einem Update wieder öffnen
+Without it, Android closes Sokoul to update it and leaves you on the home screen. On the page, turn on the Sokoul line.	Ohne sie schließt Android Sokoul für das Update und lässt dich auf dem Startbildschirm. Schalte auf der Seite die Zeile Sokoul ein.

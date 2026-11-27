@@ -415,7 +415,7 @@ fun SokoulPcApp(deps: AppDeps, skipSplash: Boolean = false) {
     val permissionsToAsk = remember {
         com.sokoul.pc.startup.StartupPermissions.toAsk(
             com.sokoul.pc.Platform.permissionNeeds(), com.sokoul.pc.Platform::permissionGranted,
-            askedBefore = deps.db.setting(com.sokoul.pc.startup.StartupPermissions.ASKED_SETTING) != null,
+            asked = com.sokoul.pc.startup.StartupPermissions.askedOf(deps.db.setting(com.sokoul.pc.startup.StartupPermissions.ASKED_SETTING)),
         )
     }
     var route by remember {
@@ -443,7 +443,8 @@ fun SokoulPcApp(deps: AppDeps, skipSplash: Boolean = false) {
         Route.Permissions -> com.sokoul.pc.startup.PermissionsScreen(
             permissionsToAsk, com.sokoul.pc.Platform::permissionGranted, com.sokoul.pc.Platform::requestPermission,
             onDone = {
-                deps.db.putSetting(com.sokoul.pc.startup.StartupPermissions.ASKED_SETTING, "1")
+                val before = com.sokoul.pc.startup.StartupPermissions.askedOf(deps.db.setting(com.sokoul.pc.startup.StartupPermissions.ASKED_SETTING))
+                deps.db.putSetting(com.sokoul.pc.startup.StartupPermissions.ASKED_SETTING, (before + permissionsToAsk.map { it.id }).sorted().joinToString(","))
                 route = if (skipSplash) afterSplash() else Route.Splash
             },
         )

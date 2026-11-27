@@ -15,14 +15,24 @@ class StartupPermissionsTest {
     private val needs = listOf(install, alarms)
 
     @Test fun `the first launch lists every missing permission`() {
-        assertEquals(needs, StartupPermissions.toAsk(needs, { false }, askedBefore = false))
-        assertEquals(listOf(alarms), StartupPermissions.toAsk(needs, { it == "install" }, askedBefore = false))
-        assertEquals(emptyList<PermissionNeed>(), StartupPermissions.toAsk(needs, { true }, askedBefore = false))
+        assertEquals(needs, StartupPermissions.toAsk(needs, { false }, asked = emptySet()))
+        assertEquals(listOf(alarms), StartupPermissions.toAsk(needs, { it == "install" }, asked = emptySet()))
+        assertEquals(emptyList<PermissionNeed>(), StartupPermissions.toAsk(needs, { true }, asked = emptySet()))
     }
 
     @Test fun `later, only a withdrawn required permission brings the screen back`() {
-        assertEquals(emptyList<PermissionNeed>(), StartupPermissions.toAsk(needs, { it == "install" }, askedBefore = true))
-        assertEquals(needs, StartupPermissions.toAsk(needs, { false }, askedBefore = true))
+        assertEquals(emptyList<PermissionNeed>(), StartupPermissions.toAsk(needs, { it == "install" }, asked = setOf("install", "alarms")))
+        assertEquals(needs, StartupPermissions.toAsk(needs, { false }, asked = setOf("install", "alarms")))
+    }
+
+    @Test fun `a permission added by an update is offered once`() {
+        val reopen = PermissionNeed("reopen", L("Open again after an update", "Se rouvrir après une mise à jour"), L("", ""), required = false)
+        val withNew = needs + reopen
+        assertEquals(listOf(alarms, reopen), StartupPermissions.toAsk(withNew, { it == "install" }, asked = setOf("install", "alarms")))
+        assertEquals(emptyList<PermissionNeed>(), StartupPermissions.toAsk(withNew, { it == "install" }, asked = setOf("install", "alarms", "reopen")))
+        // The first version stored "1": nothing counted as asked.
+        assertEquals(emptySet<String>(), StartupPermissions.askedOf("1"))
+        assertEquals(setOf("alarms", "install"), StartupPermissions.askedOf("alarms,install"))
     }
 
     @Test fun `continuing needs the required ones, unless the device has no page for them`() {

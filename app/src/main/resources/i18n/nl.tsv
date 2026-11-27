@@ -1156,3 +1156,5 @@ Record on time	Op tijd opnemen
 Sokoul installs its new versions itself: they are required.	Sokoul installeert zijn nieuwe versies zelf: ze zijn verplicht.
 Sokoul needs these permissions from Android. Each button opens the right page; come back here after.	Sokoul heeft deze toestemmingen van Android nodig. Elke knop opent de juiste pagina; kom daarna hier terug.
 Updates are required: allow installing them to go on.	Updates zijn verplicht: sta de installatie toe om verder te gaan.
+Open again after an update	Opnieuw openen na een update
+Without it, Android closes Sokoul to update it and leaves you on the home screen. On the page, turn on the Sokoul line.	Zonder dit sluit Android Sokoul om het bij te werken en blijf je op het startscherm. Zet op de pagina de regel Sokoul aan.

@@ -93,6 +93,17 @@ object Platform {
                 required = true,
             ),
         )
+        add(
+            com.sokoul.pc.startup.PermissionNeed(
+                "reopen",
+                com.sokoul.pc.data.L("Open again after an update", "Se rouvrir après une mise à jour"),
+                com.sokoul.pc.data.L(
+                    "Without it, Android closes Sokoul to update it and leaves you on the home screen. On the page, turn on the Sokoul line.",
+                    "Sans elle, Android ferme Sokoul pour le mettre à jour et vous laisse sur l'accueil. Sur la page, activez la ligne Sokoul.",
+                ),
+                required = false,
+            ),
+        )
         if (android.os.Build.VERSION.SDK_INT >= 31) add(
             com.sokoul.pc.startup.PermissionNeed(
                 "alarms",
@@ -109,6 +120,7 @@ object Platform {
     fun permissionGranted(id: String): Boolean = when (id) {
         "install" -> TvApp.context.packageManager.canRequestPackageInstalls()
         "alarms" -> recordingSchedulingExact()
+        "reopen" -> android.provider.Settings.canDrawOverlays(TvApp.context)
         else -> true
     }
 
@@ -116,6 +128,7 @@ object Platform {
     fun requestPermission(id: String): Boolean {
         val action = when (id) {
             "install" -> android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES
+            "reopen" -> android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION
             "alarms" -> if (android.os.Build.VERSION.SDK_INT >= 31) android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM else return false
             else -> return false
         }

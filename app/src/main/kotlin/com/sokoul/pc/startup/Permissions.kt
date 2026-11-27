@@ -39,17 +39,23 @@ object StartupPermissions {
     const val ASKED_SETTING = "startup.permissions_asked"
 
     /**
-     * The needs the startup screen lists, or empty to go straight to the intro: every missing one the first time,
-     * afterwards only when a required one is missing (it was withdrawn in Android's settings).
+     * The needs the startup screen lists, or empty to go straight to the intro: every missing one the person was
+     * never asked about (a permission added by an update is offered once), and all missing ones when a required one
+     * is missing (it was withdrawn in Android's settings). [asked]: the ids already shown.
      */
-    fun toAsk(needs: List<PermissionNeed>, granted: (String) -> Boolean, askedBefore: Boolean): List<PermissionNeed> {
+    fun toAsk(needs: List<PermissionNeed>, granted: (String) -> Boolean, asked: Set<String>): List<PermissionNeed> {
         val missing = needs.filterNot { granted(it.id) }
         return when {
             missing.any { it.required } -> missing
-            askedBefore -> emptyList()
-            else -> missing
+            missing.any { it.id !in asked } -> missing
+            else -> emptyList()
         }
     }
+
+    /** The stored list of ids already shown (setting [ASKED_SETTING]); the first version stored "1". */
+    fun askedOf(stored: String?): Set<String> =
+        stored?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() && it != "1" }?.toSet()
+            ?: emptySet()
 
     /** Continuer is offered once every required need is granted, or cannot be asked on this device. */
     fun canContinue(needs: List<PermissionNeed>, granted: (String) -> Boolean, unavailable: Set<String>): Boolean =

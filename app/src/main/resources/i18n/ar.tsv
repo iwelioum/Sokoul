@@ -1156,3 +1156,5 @@ Record on time	التسجيل في الوقت المحدد
 Sokoul installs its new versions itself: they are required.	يثبّت Sokoul إصداراته الجديدة بنفسه: إنها إلزامية.
 Sokoul needs these permissions from Android. Each button opens the right page; come back here after.	يحتاج Sokoul إلى هذه الأذونات من Android. يفتح كل زر الصفحة المناسبة؛ ثم عُد إلى هنا.
 Updates are required: allow installing them to go on.	التحديثات إلزامية: اسمح بتثبيتها للمتابعة.
+Open again after an update	إعادة الفتح بعد التحديث
+Without it, Android closes Sokoul to update it and leaves you on the home screen. On the page, turn on the Sokoul line.	بدونه، يغلق Android تطبيق Sokoul لتحديثه ويتركك على الشاشة الرئيسية. في الصفحة، فعّل سطر Sokoul.
