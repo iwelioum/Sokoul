@@ -15,6 +15,14 @@ param(
     [switch]$NoDeploy
 )
 $ErrorActionPreference = 'Stop'
+
+# Windows PowerShell turns a native tool's stderr lines into errors: run them with 'Continue' and judge the exit code.
+function Invoke-Tool([string]$Exe, [string[]]$Arguments) {
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { & $Exe @Arguments 2>&1 | ForEach-Object { "$_" } } finally { $ErrorActionPreference = $previous }
+    return $LASTEXITCODE
+}
 $root = Split-Path -Parent $PSScriptRoot
 $private = Join-Path $HOME '.sokoul-private'
 $keysFile = Join-Path $private 'tv-keys.properties'
@@ -40,16 +48,17 @@ if (Test-Path $published) {
 Write-Output "Building Sokoul $version ($code)..."
 if (-not $env:ANDROID_HOME) { $env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA 'Android\Sdk' }
 $env:SOKOUL_KEYS_FILE = $keysFile
-& (Join-Path $root 'gradlew.bat') -p $root ':tv:assembleRelease' ':server:installDist' --console=plain -q
-if ($LASTEXITCODE -ne 0) { throw "The build failed: nothing was published" }
+$built = Invoke-Tool (Join-Path $root 'gradlew.bat') @('-p', $root, ':tv:assembleRelease', ':server:installDist', '--console=plain', '-q')
+if ($built[-1] -ne 0) { $built | Select-Object -SkipLast 1 | Select-Object -Last 20; throw "The build failed: nothing was published" }
 $apk = Join-Path $root 'build-output\tv\outputs\apk\release\tv-release.apk'
 
 $server = Join-Path $root 'build-output\server\install\server\bin\server.bat'
 $arguments = @('sign-update', '--app', 'tv', '--apk', $apk, '--version', $version, '--key', $updateKey)
 if ($Notes) { $arguments += @('--notes', $Notes) }
 if ($Optional) { $arguments += '--optional' }
-& $server @arguments
-if ($LASTEXITCODE -ne 0) { throw "Signing failed ($LASTEXITCODE): nothing was published" }
+$signed = Invoke-Tool $server $arguments
+$signed | Select-Object -SkipLast 1 | Where-Object { $_ -notmatch 'SLF4J' }
+if ($signed[-1] -ne 0) { throw "Signing failed ($($signed[-1])): nothing was published" }
 
 # The same signed files go to the account cloud, where the devices are linked.
 $serverFolder = Join-Path $env:LOCALAPPDATA 'SokoulServer\updates\tv'
@@ -65,8 +74,9 @@ if ($NoDeploy) {
 }
 Push-Location (Join-Path $root 'cloud')
 try {
-    npm run deploy
-    if ($LASTEXITCODE -ne 0) { throw "The account cloud deploy failed: the devices do not see $version yet" }
+    $deployed = Invoke-Tool 'npm.cmd' @('run', 'deploy')
+    $deployed | Select-Object -SkipLast 1 | Select-Object -Last 5
+    if ($deployed[-1] -ne 0) { throw "The account cloud deploy failed: the devices do not see $version yet" }
 } finally {
     Pop-Location
 }
