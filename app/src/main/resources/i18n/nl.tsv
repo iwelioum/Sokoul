@@ -1125,7 +1125,6 @@ Up and down to move · Right to remove · OK to put down	Omhoog en omlaag om te 
 Your online account: the address its owner gave you (account.… ). The home PC: 127.0.0.1:25570 on that PC, or its Wi-Fi address shown in the server's window.	Je online account: het adres dat de eigenaar je gaf (account.…). De pc thuis: 127.0.0.1:25570 op die pc, of het wifi-adres in het servervenster.
 Zapping	Zappen
 Allow Sokoul to install apps, then press again	Sta Sokoul toe apps te installeren en druk opnieuw
-Confirm on the screen Android shows	Bevestig op het scherm van Android
 Downloading {1}…	{1} downloaden…
 Not offered on this build	Niet aangeboden in deze build
 Refused: not signed like this app	Geweigerd: niet ondertekend zoals deze app
@@ -1133,7 +1132,6 @@ Sign in to your Sokoul server	Log in op je Sokoul-server
 Subtitle accounts	Ondertitelaccounts
 The download stopped.	De download is gestopt.
 The file does not match the signed version: it was deleted.	Het bestand komt niet overeen met de ondertekende versie: het is verwijderd.
-The home server did not answer.	De server thuis antwoordde niet.
 The installation did not start	De installatie is niet gestart
 The published version is not signed by you: it is ignored.	De gepubliceerde versie is niet door jou ondertekend: ze wordt genegeerd.
 Up to date	Bijgewerkt
@@ -1147,3 +1145,14 @@ Sokoul {1} replaces this version. It installs now, then Sokoul opens again.	Soko
 The server did not answer.	De server antwoordde niet.
 This server does not offer updates yet.	Deze server biedt nog geen updates aan.
 Update required	Update verplicht
+Allow	Toestaan
+Allowed	Toegestaan
+Before you start	Voor je begint
+Install updates	Updates installeren
+Live TV recordings start to the minute, even when the TV sleeps.	Live-tv-opnames starten op de minuut, ook als de tv slaapt.
+Not on this device	Niet op dit apparaat
+recommended	aanbevolen
+Record on time	Op tijd opnemen
+Sokoul installs its new versions itself: they are required.	Sokoul installeert zijn nieuwe versies zelf: ze zijn verplicht.
+Sokoul needs these permissions from Android. Each button opens the right page; come back here after.	Sokoul heeft deze toestemmingen van Android nodig. Elke knop opent de juiste pagina; kom daarna hier terug.
+Updates are required: allow installing them to go on.	Updates zijn verplicht: sta de installatie toe om verder te gaan.

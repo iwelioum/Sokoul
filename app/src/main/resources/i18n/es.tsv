@@ -1125,7 +1125,6 @@ Up and down to move · Right to remove · OK to put down	Arriba y abajo para mov
 Your online account: the address its owner gave you (account.… ). The home PC: 127.0.0.1:25570 on that PC, or its Wi-Fi address shown in the server's window.	Tu cuenta en línea: la dirección que te dio su propietario (account.…). El PC de casa: 127.0.0.1:25570 en ese PC, o su dirección Wi-Fi que se muestra en la ventana del servidor.
 Zapping	Zapping
 Allow Sokoul to install apps, then press again	Permite que Sokoul instale apps y vuelve a pulsar
-Confirm on the screen Android shows	Confirma en la pantalla que muestra Android
 Downloading {1}…	Descargando {1}…
 Not offered on this build	No disponible en esta versión
 Refused: not signed like this app	Rechazada: no está firmada como esta app
@@ -1133,7 +1132,6 @@ Sign in to your Sokoul server	Inicia sesión en tu servidor Sokoul
 Subtitle accounts	Cuentas de subtítulos
 The download stopped.	La descarga se detuvo.
 The file does not match the signed version: it was deleted.	El archivo no coincide con la versión firmada: se ha borrado.
-The home server did not answer.	El servidor de casa no respondió.
 The installation did not start	La instalación no empezó
 The published version is not signed by you: it is ignored.	La versión publicada no está firmada por ti: se ignora.
 Up to date	Actualizada
@@ -1147,3 +1145,14 @@ Sokoul {1} replaces this version. It installs now, then Sokoul opens again.	Soko
 The server did not answer.	El servidor no respondió.
 This server does not offer updates yet.	Este servidor aún no ofrece actualizaciones.
 Update required	Actualización obligatoria
+Allow	Permitir
+Allowed	Permitido
+Before you start	Antes de empezar
+Install updates	Instalar actualizaciones
+Live TV recordings start to the minute, even when the TV sleeps.	Las grabaciones de TV en directo empiezan al minuto, aunque la TV esté en reposo.
+Not on this device	No disponible en este aparato
+recommended	recomendado
+Record on time	Grabar a la hora exacta
+Sokoul installs its new versions itself: they are required.	Sokoul instala sus nuevas versiones él mismo: son obligatorias.
+Sokoul needs these permissions from Android. Each button opens the right page; come back here after.	Sokoul necesita estos permisos de Android. Cada botón abre la página correcta; vuelve aquí después.
+Updates are required: allow installing them to go on.	Las actualizaciones son obligatorias: permite instalarlas para continuar.

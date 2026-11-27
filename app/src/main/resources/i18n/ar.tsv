@@ -1125,7 +1125,6 @@ Up and down to move · Right to remove · OK to put down	أعلى وأسفل ل�
 Your online account: the address its owner gave you (account.… ). The home PC: 127.0.0.1:25570 on that PC, or its Wi-Fi address shown in the server's window.	حسابك على الإنترنت: العنوان الذي أعطاك إياه مالكه (account.…). حاسوب المنزل: ‎127.0.0.1:25570 على ذلك الحاسوب، أو عنوان Wi-Fi الظاهر في نافذة الخادم.
 Zapping	التنقل بين القنوات
 Allow Sokoul to install apps, then press again	اسمح لـ Sokoul بتثبيت التطبيقات، ثم اضغط مرة أخرى
-Confirm on the screen Android shows	أكّد على الشاشة التي يعرضها Android
 Downloading {1}…	جارٍ تنزيل {1}…
 Not offered on this build	غير متاح في هذا الإصدار
 Refused: not signed like this app	مرفوض: غير موقّع مثل هذا التطبيق
@@ -1133,7 +1132,6 @@ Sign in to your Sokoul server	سجّل الدخول إلى خادم Sokoul ال�
 Subtitle accounts	حسابات الترجمة
 The download stopped.	توقف التنزيل.
 The file does not match the signed version: it was deleted.	الملف لا يطابق الإصدار الموقّع: تم حذفه.
-The home server did not answer.	لم يستجب خادم المنزل.
 The installation did not start	لم يبدأ التثبيت
 The published version is not signed by you: it is ignored.	الإصدار المنشور غير موقّع منك: تم تجاهله.
 Up to date	محدّث
@@ -1147,3 +1145,14 @@ Sokoul {1} replaces this version. It installs now, then Sokoul opens again.	يح
 The server did not answer.	لم يستجب الخادم.
 This server does not offer updates yet.	لا يقدّم هذا الخادم تحديثات بعد.
 Update required	التحديث إلزامي
+Allow	سماح
+Allowed	مسموح
+Before you start	قبل البدء
+Install updates	تثبيت التحديثات
+Live TV recordings start to the minute, even when the TV sleeps.	تبدأ تسجيلات التلفاز المباشر في الدقيقة المحددة، حتى أثناء سكون التلفاز.
+Not on this device	غير متوفر على هذا الجهاز
+recommended	موصى به
+Record on time	التسجيل في الوقت المحدد
+Sokoul installs its new versions itself: they are required.	يثبّت Sokoul إصداراته الجديدة بنفسه: إنها إلزامية.
+Sokoul needs these permissions from Android. Each button opens the right page; come back here after.	يحتاج Sokoul إلى هذه الأذونات من Android. يفتح كل زر الصفحة المناسبة؛ ثم عُد إلى هنا.
+Updates are required: allow installing them to go on.	التحديثات إلزامية: اسمح بتثبيتها للمتابعة.

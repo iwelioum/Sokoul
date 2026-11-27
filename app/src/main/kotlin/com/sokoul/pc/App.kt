@@ -376,7 +376,7 @@ private fun openInBrowser(key: String) {
     Platform.openUrl(url)
 }
 
-private enum class Route { Splash, Setup, Profiles, Main }
+private enum class Route { Permissions, Splash, Setup, Profiles, Main }
 
 @Composable
 fun SokoulPcApp(deps: AppDeps, skipSplash: Boolean = false) {
@@ -411,19 +411,42 @@ fun SokoulPcApp(deps: AppDeps, skipSplash: Boolean = false) {
         deps.profiles.asksAtStart && deps.prefs.profilePrompt -> Route.Profiles
         else -> Route.Main
     }
-    var route by remember { mutableStateOf(if (skipSplash) afterSplash() else Route.Splash) }
+    // Android permissions first, then the intro, then the setup (startup-permissions).
+    val permissionsToAsk = remember {
+        com.sokoul.pc.startup.StartupPermissions.toAsk(
+            com.sokoul.pc.Platform.permissionNeeds(), com.sokoul.pc.Platform::permissionGranted,
+            askedBefore = deps.db.setting(com.sokoul.pc.startup.StartupPermissions.ASKED_SETTING) != null,
+        )
+    }
+    var route by remember {
+        mutableStateOf(
+            when {
+                permissionsToAsk.isNotEmpty() -> Route.Permissions
+                skipSplash -> afterSplash()
+                else -> Route.Splash
+            },
+        )
+    }
     // The signed version on the server, at launch and every few hours (updates-and-recovery, forced-updates).
     LaunchedEffect(Unit) {
         deps.updates.check()
         deps.updates.startPeriodicChecks()
     }
     // A required version takes the whole screen until it is installed: no choice to stay on this one.
-    if (deps.updates.blocking) {
+    // (After the permissions screen: it is what lets the update install.)
+    if (deps.updates.blocking && route != Route.Permissions) {
         com.sokoul.pc.update.UpdateRequiredScreen(deps.updates)
         return
     }
 
     when (route) {
+        Route.Permissions -> com.sokoul.pc.startup.PermissionsScreen(
+            permissionsToAsk, com.sokoul.pc.Platform::permissionGranted, com.sokoul.pc.Platform::requestPermission,
+            onDone = {
+                deps.db.putSetting(com.sokoul.pc.startup.StartupPermissions.ASKED_SETTING, "1")
+                route = if (skipSplash) afterSplash() else Route.Splash
+            },
+        )
         Route.Splash -> SplashScreen(onFinished = { route = afterSplash() })
         Route.Setup -> if (com.sokoul.pc.ui.Form.tablet) {
             // A touch tablet gets the guided first launch; the TV and the PC keep the remote-driven form for now.

@@ -64,6 +64,11 @@ object Platform {
     @Suppress("UNUSED_PARAMETER") fun recordingKeepAlive(needed: Boolean) = Unit
     @Suppress("UNUSED_PARAMETER") fun recordingScheduleWake(atMillis: Long?) = Unit
     fun recordingSchedulingExact() = false
+
+    /** Android permissions granted on a system page (startup-permissions): none on the PC. */
+    fun permissionNeeds(): List<com.sokoul.pc.startup.PermissionNeed> = emptyList()
+    @Suppress("UNUSED_PARAMETER") fun permissionGranted(id: String): Boolean = true
+    @Suppress("UNUSED_PARAMETER") fun requestPermission(id: String): Boolean = false
     fun requestRecordingExactAlarms() = Unit
 
     /** One step of a playback start, with its time since the press (StartClock). */

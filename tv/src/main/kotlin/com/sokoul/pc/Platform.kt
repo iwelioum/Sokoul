@@ -83,6 +83,44 @@ object Platform {
         if (android.os.Build.VERSION.SDK_INT >= 31) TvApp.context.startActivity(Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${TvApp.context.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
+    /** The permissions the person grants on Android's own pages, asked before the intro (startup-permissions). */
+    fun permissionNeeds(): List<com.sokoul.pc.startup.PermissionNeed> = buildList {
+        add(
+            com.sokoul.pc.startup.PermissionNeed(
+                "install",
+                com.sokoul.pc.data.L("Install updates", "Installer les mises à jour"),
+                com.sokoul.pc.data.L("Sokoul installs its new versions itself: they are required.", "Sokoul installe lui-même ses nouvelles versions : elles sont obligatoires."),
+                required = true,
+            ),
+        )
+        if (android.os.Build.VERSION.SDK_INT >= 31) add(
+            com.sokoul.pc.startup.PermissionNeed(
+                "alarms",
+                com.sokoul.pc.data.L("Record on time", "Enregistrer à l'heure exacte"),
+                com.sokoul.pc.data.L("Live TV recordings start to the minute, even when the TV sleeps.", "Les enregistrements de la TV en direct démarrent à la minute près, même TV en veille."),
+                required = false,
+            ),
+        )
+    }
+
+    fun permissionGranted(id: String): Boolean = when (id) {
+        "install" -> TvApp.context.packageManager.canRequestPackageInstalls()
+        "alarms" -> recordingSchedulingExact()
+        else -> true
+    }
+
+    /** Opens Android's page for [id]; false when this device has none (the screen then lets the person go on). */
+    fun requestPermission(id: String): Boolean {
+        val action = when (id) {
+            "install" -> android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES
+            "alarms" -> if (android.os.Build.VERSION.SDK_INT >= 31) android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM else return false
+            else -> return false
+        }
+        return runCatching {
+            TvApp.context.startActivity(Intent(action, Uri.parse("package:${TvApp.context.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.isSuccess
+    }
+
     /** One step of a playback start, with its time since the press (StartClock): `adb logcat -s SokoulStart`. */
     fun startDiagnostic(message: String) {
         android.util.Log.i("SokoulStart", message)

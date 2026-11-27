@@ -1125,7 +1125,6 @@ Up and down to move · Right to remove · OK to put down	Taşımak için yukarı
 Your online account: the address its owner gave you (account.… ). The home PC: 127.0.0.1:25570 on that PC, or its Wi-Fi address shown in the server's window.	Çevrimiçi hesabınız: sahibinin size verdiği adres (account.…). Evdeki PC: o PC’de 127.0.0.1:25570 ya da sunucu penceresinde gösterilen Wi-Fi adresi.
 Zapping	Zapping
 Allow Sokoul to install apps, then press again	Sokoul'un uygulama yüklemesine izin verin, sonra yeniden basın
-Confirm on the screen Android shows	Android'in gösterdiği ekranda onaylayın
 Downloading {1}…	{1} indiriliyor…
 Not offered on this build	Bu sürümde sunulmuyor
 Refused: not signed like this app	Reddedildi: bu uygulama gibi imzalanmamış
@@ -1133,7 +1132,6 @@ Sign in to your Sokoul server	Sokoul sunucunuzda oturum açın
 Subtitle accounts	Altyazı hesapları
 The download stopped.	İndirme durdu.
 The file does not match the signed version: it was deleted.	Dosya imzalı sürümle eşleşmiyor: silindi.
-The home server did not answer.	Evdeki sunucu yanıt vermedi.
 The installation did not start	Kurulum başlamadı
 The published version is not signed by you: it is ignored.	Yayımlanan sürüm sizin tarafınızdan imzalanmamış: yok sayıldı.
 Up to date	Güncel
@@ -1147,3 +1145,14 @@ Sokoul {1} replaces this version. It installs now, then Sokoul opens again.	Soko
 The server did not answer.	Sunucu yanıt vermedi.
 This server does not offer updates yet.	Bu sunucu henüz güncelleme sunmuyor.
 Update required	Güncelleme zorunlu
+Allow	İzin ver
+Allowed	İzin verildi
+Before you start	Başlamadan önce
+Install updates	Güncellemeleri yükle
+Live TV recordings start to the minute, even when the TV sleeps.	Canlı TV kayıtları, TV uyku modundayken bile dakikası dakikasına başlar.
+Not on this device	Bu cihazda yok
+recommended	önerilir
+Record on time	Tam zamanında kaydet
+Sokoul installs its new versions itself: they are required.	Sokoul yeni sürümlerini kendisi yükler: bunlar zorunludur.
+Sokoul needs these permissions from Android. Each button opens the right page; come back here after.	Sokoul'un Android'den bu izinlere ihtiyacı var. Her düğme doğru sayfayı açar; sonra buraya dönün.
+Updates are required: allow installing them to go on.	Güncellemeler zorunludur: devam etmek için yüklenmelerine izin verin.

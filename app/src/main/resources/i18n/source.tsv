@@ -81,7 +81,9 @@ All sports	Tous les sports
 All the Feels	À fleur de peau
 All titles	Tous les titres
 All Versions	Toutes les versions
+Allow	Autoriser
 Allow Sokoul to install apps, then press again	Autorisez Sokoul à installer des applis, puis appuyez à nouveau
+Allowed	Autorisé
 Already in your favourites.	Déjà dans vos favoris.
 Already seen	Déjà vu
 Also by {1}	Aussi de {1}
@@ -154,6 +156,7 @@ Basketball	Basket
 Because you watched	Parce que vous avez regardé
 Because You Watched %1$s	Parce que vous avez regardé %1$s
 Before 2000, the most seen first.	Avant 2000, les plus vus d'abord.
+Before you start	Avant de commencer
 Behaviour	Comportement
 Behind the scenes	Coulisses
 Behind the Scenes	Les coulisses
@@ -467,6 +470,7 @@ In your account · {1}	Dans votre compte · {1}
 Inactive	Inactif
 Information	Informations
 Install	Installer
+Install updates	Installer les mises à jour
 Installing… Sokoul restarts by itself, or confirm on the screen Android shows	Installation… Sokoul redémarre, ou confirmez sur l'écran d'Android
 Interface language	Langue de l'interface
 Internal storage	Stockage interne
@@ -523,6 +527,7 @@ Live channels, guide and your provider's films (IPTV)	Les chaînes en direct, le
 Live preview	Aperçu en direct
 Live stream format	Format du direct
 Live TV	TV en direct
+Live TV recordings start to the minute, even when the TV sleeps.	Les enregistrements de la TV en direct démarrent à la minute près, même TV en veille.
 loading %d %%	chargement %d %%
 Loading channels…	Chargement des chaînes…
 Loading groups…	Chargement des groupes…
@@ -661,6 +666,7 @@ Not available to read here	Pas disponible à la lecture ici
 Not connected	Non connecté
 Not Now	Plus tard
 Not offered on this build	Non proposée sur cette version
+Not on this device	Absent de cet appareil
 Not set	Non renseigné
 Not synced yet	Pas encore synchronisé
 Not synced: {1}	Pas synchronisé : {1}
@@ -838,6 +844,8 @@ Recent channels	Chaînes récentes
 Recent searches	Recherches récentes
 Recommendations from what you like	Recommandations selon vos goûts
 RECOMMENDED	RECOMMANDÉE
+recommended	recommandé
+Record on time	Enregistrer à l'heure exacte
 Record once	Enregistrer une fois
 Record programme	Enregistrer l’émission
 Record this programme	Enregistrer l’émission
@@ -993,7 +1001,9 @@ Society and more	Société et autres
 Soft and soothing	Doux et apaisant
 Sokoul account	Compte Sokoul
 Sokoul already works without these. Each key adds something precise.	Sokoul fonctionne déjà sans elles. Chaque clé ajoute quelque chose de précis.
+Sokoul installs its new versions itself: they are required.	Sokoul installe lui-même ses nouvelles versions : elles sont obligatoires.
 Sokoul is loading your content. It appears as it arrives.	Sokoul charge votre contenu. Il apparaît au fur et à mesure.
+Sokoul needs these permissions from Android. Each button opens the right page; come back here after.	Sokoul a besoin de ces autorisations d'Android. Chaque bouton ouvre la bonne page ; revenez ici ensuite.
 Sokoul picks the right version for you. You can change it at any time.	Sokoul choisit la bonne version pour vous. Vous pourrez changer à tout moment.
 Sokoul server	Serveur Sokoul
 SOKOUL SERVERS	SERVEURS SOKOUL
@@ -1248,6 +1258,7 @@ Update	Mise à jour
 Update required	Mise à jour obligatoire
 Update with .\tools\install-desktop.ps1	Mettez à jour avec .\tools\install-desktop.ps1
 Updated at 	Mis à jour à 
+Updates are required: allow installing them to go on.	Les mises à jour sont obligatoires : autorisez leur installation pour continuer.
 Updating…	Mise à jour…
 USB storage	Stockage USB
 Use 4–8 digits and unlock before changing an existing PIN.	Utilisez 4 à 8 chiffres et déverrouillez avant de changer le code.
