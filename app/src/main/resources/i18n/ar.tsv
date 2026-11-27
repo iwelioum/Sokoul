@@ -1141,3 +1141,9 @@ Update	تحديث
 Update with .\tools\install-desktop.ps1	حدّث باستخدام .\tools\install-desktop.ps1
 Version {1} available	الإصدار {1} متاح
 Version {1}: update with .\tools\install-desktop.ps1	الإصدار {1}: حدّث باستخدام .\tools\install-desktop.ps1
+Install	تثبيت
+Installing… Sokoul restarts by itself, or confirm on the screen Android shows	جارٍ التثبيت… يُعاد تشغيل Sokoul تلقائيًا، أو أكّد على شاشة Android
+Sokoul {1} replaces this version. It installs now, then Sokoul opens again.	يحلّ Sokoul {1} محل هذا الإصدار. سيُثبَّت الآن، ثم يُفتح Sokoul من جديد.
+The server did not answer.	لم يستجب الخادم.
+This server does not offer updates yet.	لا يقدّم هذا الخادم تحديثات بعد.
+Update required	التحديث إلزامي

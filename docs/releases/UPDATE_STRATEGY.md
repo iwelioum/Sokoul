@@ -24,20 +24,37 @@ A build without the private keys file (`tools/build-friend.ps1`) carries no upda
 
 ## Publishing a version (owner, on the PC)
 
-1. Raise `sokoul.version`.
-2. Build: `$env:SOKOUL_KEYS_FILE="$HOME\.sokoul-private\tv-keys.properties"; .\gradlew.bat :tv:assembleRelease`
-3. Publish it on the home server:
-   ```
-   & "$env:LOCALAPPDATA\SokoulServer\app\bin\server.bat" sign-update --app tv `
-       --apk build-output\tv\outputs\apk\release\tv-release.apk --version 1.1.1 `
-       --key "$HOME\.sokoul-private\update-signing.p8" --notes "What changed"
-   ```
-   The file and its signed manifest go to `<data folder>\updates\tv\`. The previous file is removed.
+1. Raise `sokoul.version` in `gradle.properties`.
+2. `.\tools\release.ps1 -Notes "What changed"` (add `-Optional` to only offer it). The script:
+   - builds the APK with the private keys;
+   - signs it (`server.bat sign-update`) into `%LOCALAPPDATA%\SokoulServer\updates\tv\` (the home server);
+   - copies it to `cloud\updates\tv\` (not in git);
+   - deploys the account cloud.
+
+## Where devices look
+
+Each device asks the server it is linked to: the account cloud (`account.sokoul.example`) for the TV and the tablet
+today, or the home server. Both serve `GET /api/updates/tv` and `/file`, behind the session. On the cloud, the files
+are static assets under `/_updates/`, which the Worker never serves directly (openspec/changes/forced-updates).
+
+## Required versions
+
+Every release is required unless `-Optional`. The signed manifest carries `minVersionCode`, and a device below it:
+- shows only "Mise à jour obligatoire". Back does not leave it;
+- downloads the version at once, checks it, and hands it to Android;
+- never interrupts a video: the screen waits for the player to close;
+- checks at launch and every 6 hours while it stays open.
+
+Android allows no fully silent install for an app outside the Play Store the first time:
+- Once per device: allow Sokoul to install apps. The update screen's button opens that setting.
+- First update after an install by adb or by a file: Android asks for one confirmation.
+- After that, Sokoul is its own installer of record. Android 12+ then updates it without asking
+  (`USER_ACTION_NOT_REQUIRED`), and it opens again by itself.
 
 ## What the devices do
 
 - **TV and tablet (one APK).**
-  - At each launch, the app asks the home server (`GET /api/updates/tv`) with its session.
+  - At each launch and every 6 hours, the app asks its server (`GET /api/updates/tv`) with its session.
   - It checks the manifest's signature against its built-in key and offers only a higher version code.
   - Réglages › Outils › Mise à jour shows the state. Pressing it downloads the file and checks its size and SHA-256.
     Android then gets it only if it is this app, newer, and signed by the same certificate.

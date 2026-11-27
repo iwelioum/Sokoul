@@ -1141,3 +1141,9 @@ Update	Güncelleme
 Update with .\tools\install-desktop.ps1	.\tools\install-desktop.ps1 ile güncelleyin
 Version {1} available	{1} sürümü mevcut
 Version {1}: update with .\tools\install-desktop.ps1	Sürüm {1}: .\tools\install-desktop.ps1 ile güncelleyin
+Install	Yükle
+Installing… Sokoul restarts by itself, or confirm on the screen Android shows	Yükleniyor… Sokoul kendiliğinden yeniden başlar ya da Android'in ekranında onaylayın
+Sokoul {1} replaces this version. It installs now, then Sokoul opens again.	Sokoul {1} bu sürümün yerini alıyor. Şimdi yüklenecek, ardından Sokoul yeniden açılacak.
+The server did not answer.	Sunucu yanıt vermedi.
+This server does not offer updates yet.	Bu sunucu henüz güncelleme sunmuyor.
+Update required	Güncelleme zorunlu

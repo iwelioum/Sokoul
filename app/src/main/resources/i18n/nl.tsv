@@ -1141,3 +1141,9 @@ Update	Update
 Update with .\tools\install-desktop.ps1	Bijwerken met .\tools\install-desktop.ps1
 Version {1} available	Versie {1} beschikbaar
 Version {1}: update with .\tools\install-desktop.ps1	Versie {1}: bijwerken met .\tools\install-desktop.ps1
+Install	Installeren
+Installing… Sokoul restarts by itself, or confirm on the screen Android shows	Installeren… Sokoul start vanzelf opnieuw, of bevestig op het scherm van Android
+Sokoul {1} replaces this version. It installs now, then Sokoul opens again.	Sokoul {1} vervangt deze versie. Ze wordt nu geïnstalleerd, daarna opent Sokoul opnieuw.
+The server did not answer.	De server antwoordde niet.
+This server does not offer updates yet.	Deze server biedt nog geen updates aan.
+Update required	Update verplicht

@@ -54,4 +54,21 @@ writeFileSync(join(site, '_headers'), `/*
   ! Content-Security-Policy
   Content-Security-Policy: ${consolePolicy}
 `);
-console.log('site/ ready');
+// Signed updates (openspec/changes/forced-updates): tools/release.ps1 puts them in cloud/updates/<app>/ (not in git).
+// Served only through /api/updates after the session door; the Worker refuses /_updates/* itself.
+const updatesSource = join(cloud, 'updates');
+let updateApps = 0;
+try {
+  for (const app of ['tv']) {
+    const from = join(updatesSource, app);
+    if (!lstatSync(from).isDirectory()) continue;
+    cpSync(from, join(site, '_updates', app), {
+      recursive: true,
+      filter: (source) => !basename(source).startsWith('.') && (lstatSync(source).isDirectory() || /^(manifest\.signed|sokoul-[a-z]+-[0-9.]+\.apk)$/.test(basename(source))),
+    });
+    updateApps++;
+  }
+} catch (e) {
+  if (e.code !== 'ENOENT') throw e;
+}
+console.log(`site/ ready (${updateApps} app update folder${updateApps === 1 ? '' : 's'})`);

@@ -8,6 +8,7 @@ import com.sokoul.pc.update.UpdateSource
 import com.sokoul.pc.update.UpdateState
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -23,8 +24,8 @@ class UpdaterTest {
     private val public = UpdateSigning.publicKeyText(pair.public)
     private val apk = ByteArray(5000) { (it % 251).toByte() }
 
-    private fun manifest(code: Int, bytes: ByteArray = apk) =
-        UpdateManifest("tv", "1.${code % 100}.0", code, "sokoul-tv.apk", bytes.size.toLong(), UpdateSigning.sha256Hex(bytes))
+    private fun manifest(code: Int, bytes: ByteArray = apk, min: Int = 0) =
+        UpdateManifest("tv", "1.${code % 100}.0", code, "sokoul-tv.apk", bytes.size.toLong(), UpdateSigning.sha256Hex(bytes), minVersionCode = min)
 
     private inner class Fake(var signed: SignedManifest?, var file: ByteArray = apk, var signedIn: Boolean = true, var fails: Boolean = false) : UpdateSource {
         override fun signedIn() = signedIn
@@ -64,5 +65,48 @@ class UpdaterTest {
         val bad = updater(Fake(null, file = changed)).fetch(m) { reason = it }
         assertNull(bad)
         assertNotNull(reason)
+    }
+
+    @Test fun `a version is required only when the signed minimum is above this one`() = runBlocking {
+        val required = updater(Fake(UpdateSigning.sign(manifest(10200, min = 10200), pair.private))).check()
+        assertTrue((required as UpdateState.Available).required)
+        val optional = updater(Fake(UpdateSigning.sign(manifest(10200, min = 0), pair.private))).check()
+        assertFalse((optional as UpdateState.Available).required)
+        // Raising the minimum in the text breaks the signature: nobody but the owner can force a version.
+        val signed = UpdateSigning.sign(manifest(10200, min = 0), pair.private)
+        val forged = SignedManifest(signed.manifest.trimEnd().removeSuffix("}") + ",\"minVersionCode\":10200}", signed.signature)
+        assertTrue(updater(Fake(forged)).check() !is UpdateState.Available)
+    }
+
+    @Test fun `a server without updates is told apart from one that does not answer`() = runBlocking {
+        val none = object : UpdateSource {
+            override fun signedIn() = true
+            override suspend fun manifest(app: String): SignedManifest? = throw com.sokoul.pc.update.NoUpdatesHere()
+            override suspend fun download(app: String, target: File) = Unit
+        }
+        val state = updater(none).check() as UpdateState.Failed
+        assertTrue(state.message.text().contains("updates", ignoreCase = true) || state.message.text().contains("mises à jour"))
+    }
+
+    @Test fun `a required version downloads and installs at once, but waits for the end of a video`() = runBlocking {
+        var watching = true
+        val installed = mutableListOf<File>()
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default)
+        val controller = com.sokoul.pc.update.UpdateController(
+            updater(Fake(UpdateSigning.sign(manifest(10200, min = 10200), pair.private))), scope,
+            install = { installed += it; com.sokoul.pc.update.InstallOutcome.Started }, busy = { watching }, busyPollMs = 50,
+        )
+        controller.check()
+        kotlinx.coroutines.withTimeout(5_000) { while (controller.state !is UpdateState.Downloading && installed.isEmpty() && controller.required == null) kotlinx.coroutines.delay(20) }
+        kotlinx.coroutines.delay(300)
+        assertNotNull(controller.required)
+        assertFalse(controller.blocking) // not over the video
+        assertTrue(installed.isEmpty())
+        watching = false
+        assertTrue(controller.blocking)
+        kotlinx.coroutines.withTimeout(20_000) { while (installed.isEmpty()) kotlinx.coroutines.delay(50) }
+        assertEquals(1, installed.size)
+        scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+        Unit
     }
 }

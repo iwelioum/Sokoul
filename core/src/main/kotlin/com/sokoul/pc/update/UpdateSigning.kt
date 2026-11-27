@@ -28,6 +28,11 @@ data class UpdateManifest(
     val sha256: String,
     val notes: String? = null,
     val publishedAt: Long = 0,
+    /**
+     * Devices below this code must update before anything else (openspec/changes/forced-updates D3); 0 = optional.
+     * Inside the signature, so only the owner's key can require or waive a version.
+     */
+    val minVersionCode: Int = 0,
 )
 
 /** What `GET /api/updates/<app>` returns: the manifest as text and its signature. */

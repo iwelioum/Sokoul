@@ -13,7 +13,8 @@ sealed interface UpdateState {
     data object NotSignedIn : UpdateState
     data object Checking : UpdateState
     data object UpToDate : UpdateState
-    data class Available(val manifest: UpdateManifest) : UpdateState
+    /** [required]: the signed manifest says this device must install it before anything else (forced-updates). */
+    data class Available(val manifest: UpdateManifest, val required: Boolean = false) : UpdateState
     data class Downloading(val manifest: UpdateManifest) : UpdateState
     data class Installing(val manifest: UpdateManifest, val outcome: InstallOutcome) : UpdateState
     data class Failed(val message: L) : UpdateState
@@ -27,6 +28,9 @@ interface UpdateSource {
     /** Writes the published file to [target]; throws on failure. */
     suspend fun download(app: String, target: File)
 }
+
+/** The server answered that it serves no updates at all (an older home server): not a network failure. */
+class NoUpdatesHere : Exception("not_found")
 
 /**
  * The device side of signed updates (openspec/changes/updates-and-recovery D4). An update is offered only when the
@@ -46,13 +50,19 @@ class AppUpdater(
         if (!source.signedIn()) return UpdateState.NotSignedIn
         val signed = try {
             source.manifest(app)
+        } catch (_: NoUpdatesHere) {
+            return UpdateState.Failed(L("This server does not offer updates yet.", "Ce serveur ne propose pas encore de mises à jour."))
         } catch (_: Exception) {
-            return UpdateState.Failed(L("The home server did not answer.", "Le serveur de la maison n'a pas répondu."))
+            return UpdateState.Failed(L("The server did not answer.", "Le serveur n'a pas répondu."))
         } ?: return UpdateState.UpToDate
         val manifest = UpdateSigning.verify(signed, publicKey)
             ?: return UpdateState.Failed(L("The published version is not signed by you: it is ignored.", "La version publiée n'est pas signée par vous : elle est ignorée."))
         if (manifest.app != app) return UpdateState.UpToDate
-        return if (manifest.versionCode > installedCode) UpdateState.Available(manifest) else UpdateState.UpToDate
+        return if (manifest.versionCode > installedCode) {
+            UpdateState.Available(manifest, required = installedCode < manifest.minVersionCode)
+        } else {
+            UpdateState.UpToDate
+        }
     }
 
     /** Downloads and checks the file; null with [onFailed] told why when it does not match the manifest. */

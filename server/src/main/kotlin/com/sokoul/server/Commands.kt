@@ -16,8 +16,8 @@ object Commands {
                                                   Put a backup in place (the server must be stopped). --with-key
                                                   replaces the vault key already here by the backup's (a new PC).
   server update-key --out <folder>                Create the update signing key; prints the public key.
-  server sign-update --app <tv> --apk <file> --version <1.2.3> --key <update-signing.p8> [--code <n>] [--notes <text>]
-                                                  Publish an update for the devices."""
+  server sign-update --app <tv> --apk <file> --version <1.2.3> --key <update-signing.p8> [--code <n>] [--notes <text>] [--optional]
+                                                  Publish an update for the devices: required unless --optional."""
 
     fun run(args: Array<String>): Int = try {
         when (args[0]) {
@@ -49,7 +49,7 @@ object Commands {
         while (i < args.size) {
             val name = args[i]
             require(name.startsWith("--")) { "Unexpected argument: $name" }
-            if (name == "--with-key") { out["with-key"] = "true"; i++; continue }
+            if (name == "--with-key" || name == "--optional") { out[name.removePrefix("--")] = "true"; i++; continue }
             require(i + 1 < args.size) { "Missing value for $name" }
             out[name.removePrefix("--")] = args[i + 1]
             i += 2
@@ -117,8 +117,11 @@ object Commands {
         opts["code"]?.let { require(it.toIntOrNull() == code) { "--code $it does not match version $version ($code)" } }
         val key = File(opts["key"] ?: throw IllegalArgumentException("sign-update needs --key"))
         val config = ServerConfig.load()
-        val published = Updates(File(config.dataDir, "updates")).publish(app, apk, version, code, opts["notes"], UpdateSigning.loadPrivateKey(key.readBytes()))
-        println("Published ${published.file} ($version, code $code) for $app")
+        val required = opts["optional"] != "true"
+        val published = Updates(File(config.dataDir, "updates"))
+            .publish(app, apk, version, code, opts["notes"], UpdateSigning.loadPrivateKey(key.readBytes()), required = required)
+        println("Published ${published.file} ($version, code $code) for $app, ${if (required) "required" else "optional"}")
+        println("Folder: ${File(File(config.dataDir, "updates"), app).absolutePath}")
         return 0
     }
 }

@@ -14,6 +14,10 @@ export interface Env {
   TMDB_KEY?: string;
   /** MangaDex scanlation group UUIDs excluded after removal requests; comma-separated public IDs. */
   MANGADEX_BLOCKED_GROUPS?: string;
+  /** The deployed static files (site/), where the signed updates are (openspec/changes/forced-updates). */
+  ASSETS?: Fetcher;
+  /** Tests only: a stand-in for the update files. */
+  UPDATES?: import('./updates').UpdateStore;
 }
 
 /** An answer with a stable error code, as the PC server gives (`{"error": "..."}`). */

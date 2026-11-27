@@ -36,6 +36,9 @@ class UpdatesTest {
         val apk = tmp.newFile("app.apk").apply { writeBytes(ByteArray(4096) { it.toByte() }) }
         val updates = Updates(tmp.newFolder())
         val published = updates.publish("tv", apk, "1.2.0", 10200, "Notes", UpdateSigning.loadPrivateKey(pair.private.encoded))
+        // Required by default: devices below 1.2.0 must install it; --optional leaves it a choice.
+        assertEquals(10200, published.manifest.minVersionCode)
+        assertEquals(0, updates.publish("tv", apk, "1.2.0", 10200, null, UpdateSigning.loadPrivateKey(pair.private.encoded), required = false).manifest.minVersionCode)
         val signed = updates.current("tv")!!
 
         val manifest = UpdateSigning.verify(signed, public)!!

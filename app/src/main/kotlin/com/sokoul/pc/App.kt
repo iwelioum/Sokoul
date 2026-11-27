@@ -132,13 +132,17 @@ class AppDeps(
     /** This device's Sokoul account on the private server; `account.session()` is what sync will call with. */
     val account by lazy { com.sokoul.pc.account.SokoulAccount(com.sokoul.pc.account.DbAccountStore(db), smallHttp) }
     /** Signed updates from the home server (updates-and-recovery D4); off when this build carries no update key. */
+    /** True while the player is open (MainInterface sets it): a required update waits for the end of the video. */
+    var watching by androidx.compose.runtime.mutableStateOf(false)
     val updates: com.sokoul.pc.update.UpdateController by lazy {
         val source = object : com.sokoul.pc.update.UpdateSource {
             override fun signedIn(): Boolean = account.session() != null
             override suspend fun manifest(app: String): com.sokoul.pc.update.SignedManifest? =
                 when (val r = account.updateManifest(app)) {
                     is com.sokoul.pc.account.AccountResult.Ok -> r.value
-                    is com.sokoul.pc.account.AccountResult.Failed -> throw java.io.IOException(r.problem.code)
+                    is com.sokoul.pc.account.AccountResult.Failed ->
+                        // A server without the route (404, with or without a body) serves no updates; anything else is a failure.
+                        throw if (r.problem.code == "not_found" || r.problem.code == "unexpected") com.sokoul.pc.update.NoUpdatesHere() else java.io.IOException(r.problem.code)
                 }
             override suspend fun download(app: String, target: java.io.File) {
                 if (!account.downloadUpdate(app, target)) throw java.io.IOException("download")
@@ -147,7 +151,9 @@ class AppDeps(
         val updater = com.sokoul.pc.update.AppUpdater(
             source, com.sokoul.desktop.data.DesktopKeys.all["update_public"], com.sokoul.pc.BuildInfo.VERSION_CODE, com.sokoul.pc.Platform.updateCacheDir(),
         )
-        com.sokoul.pc.update.UpdateController(updater, scope, com.sokoul.pc.Platform::installUpdate, com.sokoul.pc.Platform.CAN_INSTALL_UPDATES)
+        com.sokoul.pc.update.UpdateController(
+            updater, scope, com.sokoul.pc.Platform::installUpdate, com.sokoul.pc.Platform.CAN_INSTALL_UPDATES, busy = { watching },
+        )
     }
     /**
      * Profiles, resume points, My List and alerts across the account's devices (Lot 6). Does nothing signed out; only
@@ -406,6 +412,16 @@ fun SokoulPcApp(deps: AppDeps, skipSplash: Boolean = false) {
         else -> Route.Main
     }
     var route by remember { mutableStateOf(if (skipSplash) afterSplash() else Route.Splash) }
+    // The signed version on the server, at launch and every few hours (updates-and-recovery, forced-updates).
+    LaunchedEffect(Unit) {
+        deps.updates.check()
+        deps.updates.startPeriodicChecks()
+    }
+    // A required version takes the whole screen until it is installed: no choice to stay on this one.
+    if (deps.updates.blocking) {
+        com.sokoul.pc.update.UpdateRequiredScreen(deps.updates)
+        return
+    }
 
     when (route) {
         Route.Splash -> SplashScreen(onFinished = { route = afterSplash() })
@@ -487,10 +503,10 @@ private fun MainInterface(deps: AppDeps, onProfiles: () -> Unit = {}, onSourcesS
     var tvPanel by remember { mutableStateOf<String?>(null) }
     var settingsPane by remember { mutableStateOf(if (deps.languageReturn) "language" else "accounts") }
     LaunchedEffect(Unit) { deps.languageReturn = false }
-    // One look at the home server for a newer signed version, at launch (updates-and-recovery).
-    LaunchedEffect(Unit) { deps.updates.check() }
     var catalogRevision by remember { mutableStateOf(0) }
     val overlays = remember { mutableStateListOf<Overlay>() }
+    // A required update waits while a video plays (forced-updates).
+    androidx.compose.runtime.SideEffect { deps.watching = overlays.any { it is Overlay.Player } }
     // Pages that fill the screen: nothing below them is drawn (it stays composed, with its state and focus). The TV drew
     // Home under an open title page at every frame, and the GPU could not keep up (17 to 24 ms per frame, 2026-11-08).
     val covering = remember { androidx.compose.runtime.mutableStateMapOf<Overlay, Boolean>() }

@@ -14,6 +14,7 @@ import * as keys from './keys';
 import * as sync from './sync';
 import { linkPage } from './page';
 import { catalogRoute } from './catalog';
+import * as updates from './updates';
 import { ApiError, Env, errorResponse, json, noContent, readJson } from './util';
 
 export default {
@@ -55,6 +56,9 @@ async function handle(request: Request, env: Env, now: number): Promise<Response
   const url = new URL(request.url);
   const path = url.pathname;
   const method = request.method;
+
+  // The update files are read by the routes below, after the session door; never served as they are.
+  if (path.startsWith('/_updates/')) throw new ApiError(404, 'not_found');
 
   if (path === '/health' && method === 'GET') {
     // D1 answers, or the account cloud says it is degraded (503) so a monitor can see it.
@@ -164,6 +168,11 @@ async function handle(request: Request, env: Env, now: number): Promise<Response
       await providers.set(env, me, b, (await readJson<{ access?: string }>(request, 1024)).access, now);
       return noContent();
     }
+  }
+  if (a === 'updates' && method === 'GET' && (parts.length === 2 || (parts.length === 3 && parts[2] === 'file'))) {
+    const store = env.UPDATES ?? (env.ASSETS ? updates.assetsStore(env.ASSETS, url.origin) : null);
+    if (!store) throw new ApiError(404, 'no_update');
+    return parts.length === 2 ? updates.manifest(store, b) : updates.file(store, b);
   }
   if (a === 'catalog') return json(await catalogRoute(request, env, me.userId, parts.slice(1).map(decodeURIComponent)));
   if (a === 'members') {

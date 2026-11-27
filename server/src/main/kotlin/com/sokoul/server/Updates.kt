@@ -17,7 +17,11 @@ import java.security.PrivateKey
 class Updates(private val root: File) {
     data class Published(val file: String, val manifest: UpdateManifest)
 
-    fun publish(app: String, apk: File, version: String, code: Int, notes: String?, key: PrivateKey, nowMillis: Long = System.currentTimeMillis()): Published {
+    /** [required]: every device below [code] must install it before going on (forced-updates); false = offered only. */
+    fun publish(
+        app: String, apk: File, version: String, code: Int, notes: String?, key: PrivateKey,
+        nowMillis: Long = System.currentTimeMillis(), required: Boolean = true,
+    ): Published {
         require(app in APPS) { "Unknown app: $app" }
         val folder = File(root, app).apply { mkdirs() }
         val name = "sokoul-$app-$version.apk"
@@ -25,7 +29,7 @@ class Updates(private val root: File) {
         require(NAME.matches(name) && code == UpdateSigning.versionCode(version)) { "Version must be like 1.2.3 and match its code: $version, $code" }
         val tmp = File(folder, ".$name.tmp")
         apk.copyTo(tmp, overwrite = true)
-        val manifest = UpdateManifest(app, version, code, name, tmp.length(), UpdateSigning.sha256Hex(tmp), notes?.take(500), nowMillis)
+        val manifest = UpdateManifest(app, version, code, name, tmp.length(), UpdateSigning.sha256Hex(tmp), notes?.take(500), nowMillis, if (required) code else 0)
         val signed = UpdateSigning.sign(manifest, key)
         Files.move(tmp.toPath(), File(folder, name).toPath(), StandardCopyOption.REPLACE_EXISTING)
         // The signed manifest last, in one file (signature line, then the manifest's exact text) swapped in one move:

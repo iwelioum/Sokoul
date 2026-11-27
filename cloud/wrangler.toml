@@ -11,8 +11,9 @@ routes = [{ pattern = "account.sokoul.example", custom_domain = true }]
 # and the Access door run in the Worker first.
 [assets]
 directory = "./site"
+binding = "ASSETS"
 not_found_handling = "single-page-application"
-run_worker_first = ["/api", "/api/*", "/web", "/web/*", "/health"]
+run_worker_first = ["/api", "/api/*", "/web", "/web/*", "/health", "/_updates", "/_updates/*"]
 
 [vars]
 # The owner's Cloudflare Access team and application audience (public values, not secrets).

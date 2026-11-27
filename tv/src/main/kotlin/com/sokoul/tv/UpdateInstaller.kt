@@ -16,7 +16,8 @@ import java.security.MessageDigest
 /**
  * Hands a verified update to Android (openspec/changes/updates-and-recovery D4). The manifest's signature and the
  * file's SHA-256 are checked before this; here the APK must be this app, newer, and signed by the same certificate as
- * the installed one, or nothing is installed. Android then shows its own confirmation.
+ * the installed one, or nothing is installed. Android then installs it, asking first unless Sokoul is already its own
+ * installer (forced-updates D5).
  */
 object UpdateInstaller {
     enum class Outcome { Started, NeedsPermission, WrongSigner, NotNewer, Failed }
@@ -48,6 +49,11 @@ object UpdateInstaller {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(context.packageName)
+            // forced-updates D5: once Sokoul installed itself (installer of record), Android 12+ updates it without a
+            // dialog; the first update, after an install by adb or a file, still asks once.
+            if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+            // Android 14+: other installers then need the person's consent to replace it.
+            if (Build.VERSION.SDK_INT >= 34) setRequestUpdateOwnership(true)
         }
         val id = installer.createSession(params)
         installer.openSession(id).use { session ->
@@ -94,5 +100,17 @@ class UpdateReceiver : BroadcastReceiver() {
             PackageInstaller.STATUS_SUCCESS -> Log.i("SokoulUpdate", "installed")
             else -> Log.w("SokoulUpdate", "install refused: ${intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -1)}")
         }
+    }
+}
+
+/** Sokoul was just replaced by its new version: open it again, as the update screen promised. */
+class UpdatedReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        val launch = context.packageManager.getLeanbackLaunchIntentForPackage(context.packageName)
+            ?: context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
+        // Android may refuse a start from the background; the person then opens Sokoul from the home screen.
+        runCatching { context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            .onFailure { Log.i("SokoulUpdate", "reopen refused: ${it.javaClass.simpleName}") }
     }
 }

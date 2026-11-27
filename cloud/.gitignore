@@ -2,3 +2,6 @@ node_modules/
 .wrangler/
 .dev.vars
 .d1-local/
+# Signed releases copied by tools/release.ps1 (the APK is large and rebuilt from source).
+updates/
+site/

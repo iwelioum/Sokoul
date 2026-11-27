@@ -1141,3 +1141,9 @@ Update	Actualización
 Update with .\tools\install-desktop.ps1	Actualiza con .\tools\install-desktop.ps1
 Version {1} available	Versión {1} disponible
 Version {1}: update with .\tools\install-desktop.ps1	Versión {1}: actualiza con .\tools\install-desktop.ps1
+Install	Instalar
+Installing… Sokoul restarts by itself, or confirm on the screen Android shows	Instalando… Sokoul se reinicia solo, o confirma en la pantalla de Android
+Sokoul {1} replaces this version. It installs now, then Sokoul opens again.	Sokoul {1} sustituye a esta versión. Se instala ahora y Sokoul se vuelve a abrir.
+The server did not answer.	El servidor no respondió.
+This server does not offer updates yet.	Este servidor aún no ofrece actualizaciones.
+Update required	Actualización obligatoria

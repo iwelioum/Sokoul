@@ -245,7 +245,6 @@ Competitions	Compétitions
 Configure later	Configurer plus tard
 Configure your Sokoul server and access key in Credentials.	Configurez le serveur Sokoul et sa clé dans les Identifiants.
 Confirm delete	Confirmer la suppression
-Confirm on the screen Android shows	Confirmez sur l'écran d'Android
 Connect the Sokoul server	Connecter le serveur Sokoul
 Connected as {1}	Connecté en tant que {1}
 Connected to 	Connecté à 
@@ -467,6 +466,8 @@ In this order	Dans cet ordre
 In your account · {1}	Dans votre compte · {1}
 Inactive	Inactif
 Information	Informations
+Install	Installer
+Installing… Sokoul restarts by itself, or confirm on the screen Android shows	Installation… Sokoul redémarre, ou confirmez sur l'écran d'Android
 Interface language	Langue de l'interface
 Internal storage	Stockage interne
 IPTV	IPTV
@@ -997,6 +998,7 @@ Sokoul picks the right version for you. You can change it at any time.	Sokoul ch
 Sokoul server	Serveur Sokoul
 SOKOUL SERVERS	SERVEURS SOKOUL
 Sokoul was updated: install the new version of this app.	Sokoul a été mis à jour : installez la nouvelle version de cette app.
+Sokoul {1} replaces this version. It installs now, then Sokoul opens again.	Sokoul {1} remplace cette version. Elle s'installe maintenant, puis Sokoul se rouvre.
 Sort anime by category	Trier les animés par catégorie
 Sound	Son
 Sound off	Son coupé
@@ -1092,7 +1094,6 @@ The first account can only be created on the PC that runs the server.	Le premier
 The first account of the server. Choose a passphrase of at least 12 characters: a few words you will remember.	Le premier compte du serveur. Choisissez une phrase secrète d'au moins 12 caractères : quelques mots dont vous vous souviendrez.
 The first language a version offers is played. Original audio is the language the work was made in. Every version and track stays available in the player.	La première langue qu'une version propose est lue. L'audio original est la langue dans laquelle l'œuvre a été faite. Toutes les versions et pistes restent disponibles dans le lecteur.
 The format applies the next time a channel opens; local recording needs MPEG-TS. The offset shifts the stored guide at once.	Le format s'applique à la prochaine chaîne ouverte ; l'enregistrement local demande MPEG-TS. Le décalage déplace aussitôt le guide enregistré.
-The home server did not answer.	Le serveur de la maison n'a pas répondu.
 The Honors	Le palmarès
 The installation did not start	L'installation n'a pas démarré
 The IPTV provider just refused a connection. Try again in %d s.	Le fournisseur IPTV vient de refuser une connexion. Réessaie dans %d s.
@@ -1110,6 +1111,7 @@ The provider stream could not be opened. Try again.	Le flux du fournisseur n’a
 The published version is not signed by you: it is ignored.	La version publiée n'est pas signée par vous : elle est ignorée.
 The recording could not be started.	Impossible de démarrer l’enregistrement.
 The recording is still growing	L’enregistrement est toujours en cours
+The server did not answer.	Le serveur n'a pas répondu.
 The server doesn't answer. Check the address and the port, then try again.	Le serveur ne répond pas. Vérifiez l'adresse et le port, puis réessayez.
 The server is busy. Try again in a minute.	Le serveur est occupé. Réessayez dans une minute.
 The server refused this version (error %d).	Le serveur refuse cette version (erreur %d).
@@ -1164,6 +1166,7 @@ This recording is not ready to play yet.	Cet enregistrement n’est pas encore p
 This recording is restricted for this profile.	Cet enregistrement est restreint pour ce profil.
 This season	Cette saison
 This server already has its owner. Sign in instead.	Ce serveur a déjà son propriétaire. Connectez-vous plutôt.
+This server does not offer updates yet.	Ce serveur ne propose pas encore de mises à jour.
 This server requires a VIP account for native sports playback.	Ce serveur exige un compte VIP pour la lecture native du sport.
 This service could not unlock the link.	Ce service n'a pas pu débrider le lien.
 This service did not respond. Try again.	Ce service n'a pas répondu. Réessayez.
@@ -1242,6 +1245,7 @@ Up for playback controls	Vers le haut pour les commandes de lecture
 Up to date	À jour
 Upcoming	À venir
 Update	Mise à jour
+Update required	Mise à jour obligatoire
 Update with .\tools\install-desktop.ps1	Mettez à jour avec .\tools\install-desktop.ps1
 Updated at 	Mis à jour à 
 Updating…	Mise à jour…
