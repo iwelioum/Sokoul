@@ -128,6 +128,8 @@ class Playback(
     private val debrid: WebDebrid? = null,
     /** Who may use each site (Phase 3); null in tests that do not care. */
     private val policy: ProviderPolicy? = null,
+    /** Counts each site's answers for the control centre; Real-Debrid is counted on its own client. */
+    private val usage: ProviderUsage? = null,
 ) {
     private fun allowed(sourceName: String, role: Role): Boolean =
         sourceName == WebDebrid.NAME || policy?.allows(Providers.idOf(sourceName), role) ?: true
@@ -166,6 +168,7 @@ class Playback(
                         }
                         // A site that answers (even "not found") is alive; only failures count.
                         if (r is SourceResult.Unavailable) breaker.failure(source.name) else breaker.success(source.name)
+                        if (source.name != WebDebrid.NAME) usage?.record(Providers.idOf(source.name), r !is SourceResult.Unavailable)
                         source.name to r
                     }
                 }.awaitAll()

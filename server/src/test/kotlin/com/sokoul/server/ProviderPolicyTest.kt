@@ -107,7 +107,8 @@ class ProviderPolicyTest {
         val (owner, member) = client.ownerAndMember(s)
         assertEquals(HttpStatusCode.Forbidden, client.getWith("/api/providers", member).status)
         assertEquals(HttpStatusCode.Forbidden, client.setAccess(member, "coflix", "all").status)
-        assertEquals(HttpStatusCode.BadRequest, client.setAccess(owner, "tmdb", "off").status)
+        // A licensed service is on or off (the kill switch), never "owner only".
+        assertEquals(HttpStatusCode.BadRequest, client.setAccess(owner, "tmdb", "owner").status)
         assertEquals(HttpStatusCode.BadRequest, client.setAccess(owner, "coflix", "everyone").status)
         assertEquals(HttpStatusCode.NotFound, client.setAccess(owner, "nope", "off").status)
         val list = client.getWith("/api/providers", owner).bodyAsText()

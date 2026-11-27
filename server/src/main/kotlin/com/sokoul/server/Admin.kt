@@ -15,6 +15,12 @@ import java.time.temporal.ChronoUnit
 @Serializable data class AdminBackups(val count: Int, val newestAt: Long? = null)
 @Serializable data class AdminDomain(val renewBy: String? = null, val daysLeft: Long? = null)
 @Serializable data class AdminLogEntry(val at: Long, val action: String, val target: String? = null)
+/** One outside service: who may use it, whether it rests after failures, its calls and failures in the last 24 h
+ *  (null where the server cannot count them). */
+@Serializable data class AdminProvider(
+    val id: String, val name: String, val kind: String, val rights: String, val access: String, val resting: Boolean,
+    val calls: Int? = null, val failures: Int? = null,
+)
 @Serializable data class AdminOverview(
     val health: HealthDetail,
     /** True when the owner opened the page through Cloudflare: cutting remote access then cuts this page too. */
@@ -25,6 +31,7 @@ import java.time.temporal.ChronoUnit
     val domain: AdminDomain,
     val remoteOff: Boolean,
     val log: List<AdminLogEntry>,
+    val providers: List<AdminProvider> = emptyList(),
 )
 @Serializable data class DomainRequest(val renewBy: String? = null)
 @Serializable data class RemoteRequest(val off: Boolean)
@@ -73,7 +80,19 @@ class Admin(
     private val nowMillis: () -> Long,
     private val backupsDir: File = File(db.file.absoluteFile.parentFile, "backups"),
     private val zone: ZoneId = ZoneId.systemDefault(),
+    private val providers: ProviderPolicy? = null,
+    private val usage: ProviderUsage? = null,
 ) {
+    /** Every provider of the registry with its state; resting names come from the health check. */
+    fun providers(resting: List<String>): List<AdminProvider> {
+        val policy = providers ?: return emptyList()
+        val restingIds = resting.map(Providers::idOf).toSet()
+        return Providers.ALL.map { p ->
+            val counted = usage?.takeIf { p.id !in Providers.UNCOUNTED }?.lastDay(p.id)
+            AdminProvider(p.id, p.name, p.kind, p.rights.wire, policy.access(p.id).wire, p.id in restingIds, counted?.first, counted?.second)
+        }
+    }
+
     fun domainRenewBy(): LocalDate? =
         db.query("SELECT value FROM instance_settings WHERE name = 'domain_renew_by'") { it.getString(1) }.singleOrNull()
             ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
@@ -125,6 +144,9 @@ class Admin(
         val renewBy = domainRenewBy()
         val daysLeft = renewBy?.let { ChronoUnit.DAYS.between(today, it) }
         val locked = limiter.blockedCount("account:")
+        val providerList = providers(health.openCircuits)
+        // Failing: at least 5 failures in a day, and half the calls or more.
+        val failing = providerList.count { (it.failures ?: 0) >= 5 && (it.failures ?: 0) * 2 >= (it.calls ?: 0) }
         val alerts = buildList {
             if (daysLeft != null && daysLeft < 0) add(AdminAlert("domain_expired", "critical", -daysLeft))
             else if (daysLeft != null && daysLeft <= 30) add(AdminAlert("domain_soon", "warning", daysLeft))
@@ -132,6 +154,7 @@ class Admin(
             if (health.parts.any { it.name == "disk" && !it.ok }) add(AdminAlert("disk_low", "warning"))
             if (newest == null || nowMillis() - newest > 7 * 24 * 3600_000L) add(AdminAlert("no_recent_backup", "warning"))
             if (locked > 0) add(AdminAlert("logins_locked", "warning", count = locked))
+            if (failing > 0) add(AdminAlert("providers_failing", "warning", count = failing))
         }
         return AdminOverview(
             health = health,
@@ -142,6 +165,7 @@ class Admin(
             domain = AdminDomain(renewBy?.toString(), daysLeft),
             remoteOff = emergency.remoteOff,
             log = log.newest(),
+            providers = providerList,
         )
     }
 

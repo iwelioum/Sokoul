@@ -119,7 +119,7 @@ class Services(
     internal var databaseProbe: (() -> Boolean)? = null
     val adminLog = AdminLog(db, nowMillis)
     val emergency by lazy { Emergency(db) }
-    val admin by lazy { Admin(db, accounts, limiter, adminLog, emergency, nowMillis) }
+    val admin by lazy { Admin(db, accounts, limiter, adminLog, emergency, nowMillis, providers = providers, usage = providerUsage) }
     val health by lazy {
         databaseProbe?.let { Health(db, vaultKeyFile, { playback.openCircuits() }, nowMillis, probe = it) }
             ?: Health(db, vaultKeyFile, { playback.openCircuits() }, nowMillis)
@@ -138,13 +138,23 @@ class Services(
     /** Keys lent between accounts; [keyFor] is the only way server code reads a key. */
     val loans by lazy { KeyLoans(db, vault, nowMillis) }
 
-    /** The caller's own key, else one lent to them (openspec/changes/onboarding-and-key-loans). */
-    fun keyFor(userId: String, service: String): String? = loans.resolve(userId, service)
+    val providers = ProviderPolicy(db, nowMillis)
+    val providerUsage = ProviderUsage(nowMillis)
+    /** The licensed services' calls: counted, and refused while the owner has switched one off (control centre). */
+    private val serviceHttp: OkHttpClient = run {
+        val tmdbHost = runCatching { java.net.URI(tmdbBaseUrl).host }.getOrNull() ?: "api.themoviedb.org"
+        upstreamHttp.newBuilder().addInterceptor(ProviderGate({ Providers.idOfHost(it, tmdbHost) }, providers::isOn, providerUsage)).build()
+    }
 
-    val tmdb = TmdbGateway(upstreamHttp, tmdbBaseUrl, nowMillis)
+    /** The caller's own key, else one lent to them (openspec/changes/onboarding-and-key-loans); none while the owner has
+     *  switched that service off, so every page degrades as if no key were set. */
+    fun keyFor(userId: String, service: String): String? =
+        if (!providers.isOn(service)) null else loans.resolve(userId, service)
+
+    val tmdb = TmdbGateway(serviceHttp, tmdbBaseUrl, nowMillis)
     val catalog = Catalog(tmdb, { userId -> keyFor(userId, "tmdb") }, db)
     val sagas = WebSagas(catalog, tmdb)
-    val animation = WebAnimation(upstreamHttp, catalog, tmdb)
+    val animation = WebAnimation(serviceHttp, catalog, tmdb)
     val editorial = Editorial(catalog, tmdb, sagas, animation, db)
     val relay = StreamRelay(
         upstreamHttp, remuxer,
@@ -153,13 +163,12 @@ class Services(
         nowMillis = nowMillis,
         allowPrivate = relayAllowPrivate,
     )
-    private val debrid = WebDebrid(upstreamHttp, { userId -> keyFor(userId, "realdebrid") })
-    val providers = ProviderPolicy(db, nowMillis)
-    val playback = Playback(catalog, tmdb, sourceFactory, hostFor, relay, nowMillis, debrid = debrid, policy = providers)
-    val subtitles = WebSubtitles(upstreamHttp, { userId, service -> keyFor(userId, service) }, nowMillis)
+    private val debrid = WebDebrid(serviceHttp, { userId -> keyFor(userId, "realdebrid") })
+    val playback = Playback(catalog, tmdb, sourceFactory, hostFor, relay, nowMillis, debrid = debrid, policy = providers, usage = providerUsage)
+    val subtitles = WebSubtitles(serviceHttp, { userId, service -> keyFor(userId, service) }, nowMillis)
     val live = LiveTv(upstreamHttp, { userId -> keyFor(userId, "iptv") }, relay, nowMillis, relayAllowPrivate)
     val sports = SportsClient(upstreamHttp, { sportsBase }, { sportsKey })
-    val sportScores = SportScores(upstreamHttp.newBuilder().callTimeout(8, TimeUnit.SECONDS).build())
+    val sportScores = SportScores(serviceHttp.newBuilder().callTimeout(8, TimeUnit.SECONDS).build())
 }
 
 private val log = LoggerFactory.getLogger("com.sokoul.server.Server")
@@ -748,7 +757,8 @@ private fun Route.sessionRoutes(services: Services) {
         val access = ProviderAccess.of(asked) ?: throw ApiError(400, "invalid_access")
         val id = call.parameters["id"].orEmpty()
         io { services.providers.set(id, access) }
-        io { services.adminLog.record(owner.userId, "site_access", "$id=$asked".take(80)) }
+        val action = if (Providers.byId(id)?.gated == true) "site_access" else "provider_switch"
+        io { services.adminLog.record(owner.userId, action, "$id=$asked".take(80)) }
         call.respond(HttpStatusCode.NoContent)
     }
 

@@ -3,6 +3,14 @@
 One section per phase of the private-infrastructure plan, newest first. Each records what was run, on which commit,
 and the result. A failure that existed before a change is listed as "baseline", never hidden.
 
+## Phase 6, providers in the control centre — 2026-11-27
+
+- **Server:** `:server:test` ran 155 tests, 0 failures (150 at Phase 6). New: ProviderControlTest. `ProviderPolicyTest`
+  now expects a licensed service to accept `off` (the kill switch) and refuse `owner`.
+- **Web:** `#/admin` › Fournisseurs checked in Chrome on `web/dev/mock-server.mjs` at 1280 px: states, 24 h use,
+  "non compté" for IPTV, cutting TMDB then "Rétablir", the log line "Service · TMDB : coupé".
+- Not checked: the real server (installed at the end), 390 px.
+
 ## Phase 7, settings redesign — 2026-11-27
 
 Change: `openspec/changes/settings-redesign`.

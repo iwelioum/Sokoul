@@ -177,6 +177,15 @@ const hasMedia = (() => { try { return ensureMedia(); } catch { return false; } 
 
 // --------------------------------------------------------------------------------------------------------- routing
 
+const mockProviders = [
+  { id: 'tmdb', name: 'TMDB', kind: 'catalogue', rights: 'licensed_api', access: 'all', resting: false, calls: 1284, failures: 3 },
+  { id: 'realdebrid', name: 'Real-Debrid', kind: 'debrid', rights: 'own_subscription', access: 'all', resting: false, calls: 96, failures: 0 },
+  { id: 'iptv', name: 'IPTV', kind: 'live', rights: 'own_subscription', access: 'all', resting: false, calls: null, failures: null },
+  { id: 'opensubtitles', name: 'OpenSubtitles', kind: 'subtitles', rights: 'licensed_api', access: 'all', resting: false, calls: 41, failures: 22 },
+  { id: 'anilist', name: 'AniList', kind: 'anime', rights: 'licensed_api', access: 'all', resting: false, calls: 0, failures: 0 },
+  { id: 'coflix', name: 'Coflix', kind: 'streaming site', rights: 'unverified_site', access: 'owner', resting: true, calls: 18, failures: 9 },
+  { id: 'purstream', name: 'PurStream', kind: 'streaming site', rights: 'unverified_site', access: 'off', resting: false, calls: 0, failures: 0 },
+];
 const mockAdmin = { remoteOff: false, log: [
   { at: Date.now() - 3600000, action: 'site_access', target: 'coflix=owner' },
   { at: Date.now() - 86400000, action: 'invite_created', target: 'inv-1' },
@@ -244,7 +253,20 @@ async function api(req, res, url) {
     alerts: [{ id: 'domain_soon', level: 'warning', days: 20 }, { id: 'no_recent_backup', level: 'warning' }],
     members: { total: 3, devices: 5, invites: 1 }, backups: { count: 2, newestAt: Date.now() - 9 * 86400000 },
     domain: { renewBy: '2026-12-16', daysLeft: 20 }, remoteOff: mockAdmin.remoteOff, log: mockAdmin.log,
+    providers: mockProviders,
   });
+  // Phase 6 providers: the registry's shape, demo use; the switch kept in memory.
+  if (p === '/api/providers' && req.method === 'GET') return send(res, 200, mockProviders.map(({ calls, failures, resting, ...rest }) => ({ ...rest, sends: '', terms: null, access: rest.rights === 'unverified_site' ? rest.access : null })));
+  const prov = p.match(/^\/api\/providers\/([\w-]+)$/);
+  if (prov && req.method === 'PUT') {
+    const target = mockProviders.find((x) => x.id === prov[1]);
+    if (!target) return send(res, 404, { error: 'not_found' });
+    const { access } = await readJson(req);
+    if (target.rights !== 'unverified_site' && access === 'owner') return send(res, 400, { error: 'on_or_off' });
+    target.access = access;
+    mockAdmin.log.unshift({ at: Date.now(), action: target.rights === 'unverified_site' ? 'site_access' : 'provider_switch', target: `${target.id}=${access}` });
+    return send(res, 204);
+  }
   if (p === '/api/admin/remote' && req.method === 'PUT') {
     mockAdmin.remoteOff = Boolean((await readJson(req)).off);
     mockAdmin.log.unshift({ at: Date.now(), action: mockAdmin.remoteOff ? 'remote_off' : 'remote_on' });

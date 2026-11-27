@@ -22,18 +22,23 @@ function alertText(alert) {
   if (alert.id === 'domain_soon') return alert.days === 0 ? t('adminAlertDomainToday') : count('adminAlertDomainSoon', alert.days, 'days');
   if (alert.id === 'domain_expired') return count('adminAlertDomainExpired', alert.days, 'days');
   if (alert.id === 'logins_locked') return count('adminAlertLoginsLocked', alert.count);
+  if (alert.id === 'providers_failing') return count('adminAlertProvidersFailing', alert.count);
   const keys = { vault_missing: 'adminAlertVault', disk_low: 'adminAlertDisk', no_recent_backup: 'adminAlertBackup' };
   return t(keys[alert.id] || 'adminAlertOther');
 }
 
 // Readable targets only: a site and its access, a switch, a date, a count. Member and invite ids stay hidden.
-const SHOWN_TARGETS = new Set(['site_access', 'lending', 'domain_date', 'revoke_all']);
+const SHOWN_TARGETS = new Set(['site_access', 'provider_switch', 'lending', 'domain_date', 'revoke_all']);
 
 function logText(entry, siteName) {
   const key = `adminLog_${entry.action}`;
   const text = t(key);
   const label = text === key ? entry.action : text;
   if (!SHOWN_TARGETS.has(entry.action) || !entry.target) return label;
+  if (entry.action === 'provider_switch') {
+    const [id, access] = entry.target.split('=');
+    return `${label} · ${siteName(id)} : ${t(access === 'off' ? 'adminProviderOff' : 'adminProviderOn')}`;
+  }
   if (entry.action === 'site_access') {
     const [site, access] = entry.target.split('=');
     return `${label} · ${siteName(site)} : ${t(`access_${access}`)}`;
@@ -65,6 +70,22 @@ function switchButton(label, confirmation, operation, status, signal) {
   return button;
 }
 
+/** What a provider is doing now, in a few words. */
+function providerState(provider) {
+  if (provider.access === 'off') return t(provider.rights === 'unverified_site' ? 'access_off' : 'adminProviderOff');
+  if (provider.resting) return t('adminProviderResting');
+  if (provider.rights === 'unverified_site') return t(`access_${provider.access}`);
+  return t('adminProviderOn');
+}
+
+/** Calls and failures over the last day, or why there is no count. */
+function providerUse(provider) {
+  if (provider.calls == null) return t('adminProviderUncounted');
+  if (provider.calls === 0) return t('adminProviderNoCalls');
+  const calls = count('adminProviderCalls', provider.calls);
+  return provider.failures ? `${calls} · ${count('adminProviderFailures', provider.failures)}` : calls;
+}
+
 export async function render({ root, signal }) {
   setTitle(t('adminTitle'));
   const page = h('div.page.page-narrow.admin-page', h('h1.page-title', t('adminTitle')));
@@ -94,7 +115,8 @@ export async function render({ root, signal }) {
     }
     if (signal.aborted) return;
     const { health, alerts, members, backups, domain, remoteOff, log } = data;
-    const names = new Map(sites.map((site) => [site.id, site.name]));
+    const providers = data.providers || [];
+    const names = new Map([...sites, ...providers].map((site) => [site.id, site.name]));
     const siteName = (id) => names.get(id) || id;
     const date = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -154,11 +176,45 @@ export async function render({ root, signal }) {
         }, emergencyStatus, signal)),
       emergencyStatus);
 
+    // Each outside service: its state, its use over a day, and the switch. A licensed service is on or off for
+    // everyone; a site keeps its three choices (off, only me, all members), the same as in Sources.
+    const providerStatus = h('p.field-hint', { role: 'status' });
+    const providerRow = (provider) => {
+      let control;
+      if (provider.rights === 'unverified_site') {
+        control = h('select.setting-select', { 'aria-label': t('whoMayUse', { name: provider.name }) },
+          ['off', 'owner', 'all'].map((value) => h('option', { value, selected: value === provider.access }, t(`access_${value}`))));
+        control.addEventListener('change', async () => {
+          control.disabled = true;
+          providerStatus.textContent = '';
+          try {
+            await api.setProviderAccess(provider.id, control.value);
+            if (!signal.aborted) await load();
+          } catch (error) {
+            if (signal.aborted) return;
+            control.value = provider.access;
+            control.disabled = false;
+            providerStatus.textContent = t(error.offline ? 'noAnswer' : 'loadFailed');
+          }
+        });
+      } else {
+        const off = provider.access === 'off';
+        control = switchButton(t(off ? 'adminProviderRestore' : 'adminProviderCut'),
+          off ? null : t('adminConfirmProviderCut', { name: provider.name }),
+          async () => { await api.setProviderAccess(provider.id, off ? 'all' : 'off'); if (!signal.aborted) await load(); },
+          providerStatus, signal);
+      }
+      return row(provider.name, [providerState(provider), providerUse(provider)].join(' · '), control);
+    };
+    const providerSection = providers.length ? h('section', h('h2.section-title', t('adminProviders')),
+      h('p.lead', t('adminProvidersHint')),
+      h('ul.list', providers.map(providerRow)), providerStatus) : null;
+
     const journal = h('section', h('h2.section-title', t('adminLog')), h('p.lead', t('adminLogHint')), log.length
       ? h('ul.list', log.map((entry) => row(logText(entry, siteName), date.format(entry.at))))
       : empty(t('adminLogEmpty')));
 
-    body.replaceChildren(alertList, state, emergency, people, domainSection, backupSection, journal);
+    body.replaceChildren(...[alertList, state, emergency, providerSection, people, domainSection, backupSection, journal].filter(Boolean));
   }
   await load();
 }

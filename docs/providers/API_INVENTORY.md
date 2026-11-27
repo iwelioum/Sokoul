@@ -20,7 +20,7 @@ Not found in the code: Trakt, Prowlarr, Torznab, Jackett, Wastream, Qloo. Tailsc
 | `StreamRelay` | `server/.../StreamRelay.kt` | Socket-level private-address refusal, signed capabilities |
 | `FailureLimiter`, `RateLimiter`, `ConcurrencyLimiter` | `server/.../Limits.kt` | Server rate limits |
 
-No circuit breaker and no per-service kill switch exist yet.
+The server pauses a failing site (`CircuitBreaker`, Phase 3) and the owner can cut any provider for everyone from the control centre (`ProviderGate`, Phase 6); calls and failures over 24 h are counted for the licensed services and the sites.
 
 ## Keys, accounts and enrichment
 

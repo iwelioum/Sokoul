@@ -1,6 +1,9 @@
 package com.sokoul.server
 
 import kotlinx.serialization.Serializable
+import okhttp3.Interceptor
+import okhttp3.Response
+import java.io.IOException
 
 /** On what basis Sokoul may use a provider (docs/providers/PROVIDER_COMPLIANCE.md). */
 enum class Rights(val wire: String) {
@@ -62,6 +65,27 @@ object Providers {
 
     fun byId(id: String): Provider? = ALL.firstOrNull { it.id == id }
 
+    /**
+     * The licensed service an outgoing request goes to, by host; null for anything else (the sites, the hosts, IPTV
+     * providers, whose addresses vary). [tmdbHost] is the configured TMDB address (tests point it at a fake).
+     */
+    fun idOfHost(host: String, tmdbHost: String = "api.themoviedb.org"): String? {
+        fun under(domain: String) = host == domain || host.endsWith(".$domain")
+        return when {
+            host == tmdbHost || under("themoviedb.org") -> "tmdb"
+            under("real-debrid.com") -> "realdebrid"
+            under("opensubtitles.com") || under("opensubtitles.org") -> "opensubtitles"
+            under("subdl.com") -> "subdl"
+            under("anilist.co") -> "anilist"
+            under("mangadex.org") || under("mangadex.network") -> "mangadex"
+            under("espn.com") -> "espn"
+            else -> null
+        }
+    }
+
+    /** Providers whose calls the server cannot count: IPTV goes to each user's own provider, sports to the legacy backend. */
+    val UNCOUNTED = setOf("iptv", "streamed")
+
     /** The policy id of a web source, from its display name (`Coflix` → `coflix`). */
     fun idOf(sourceName: String): String = sourceName.lowercase().filter { it.isLetterOrDigit() }
 
@@ -83,23 +107,37 @@ object Providers {
  * unverified site, including one the registry does not know yet, so a new site never reaches members unnoticed.
  */
 class ProviderPolicy(private val db: Database, private val nowMillis: () -> Long) {
+    /** Read on every outgoing call to a licensed service: kept in memory, written through. */
+    private val stored = java.util.concurrent.ConcurrentHashMap<String, ProviderAccess>().apply {
+        db.query("SELECT provider, access FROM provider_policy") { it.getString(1) to ProviderAccess.of(it.getString(2)) }
+            .forEach { (id, access) -> if (access != null) put(id, access) }
+    }
+
+    /**
+     * A licensed service is on for everyone unless the owner switched it off (the kill switch, control centre);
+     * an unverified site follows the owner's choice, [ProviderAccess.OWNER] by default.
+     */
     fun access(id: String): ProviderAccess {
         val provider = Providers.byId(id)
-        if (provider != null && !provider.gated) return ProviderAccess.ALL
-        return db.query("SELECT access FROM provider_policy WHERE provider = ?", id) { ProviderAccess.of(it.getString(1)) }
-            .singleOrNull() ?: ProviderAccess.OWNER
+        if (provider != null && !provider.gated) return if (stored[id] == ProviderAccess.OFF) ProviderAccess.OFF else ProviderAccess.ALL
+        return stored[id] ?: ProviderAccess.OWNER
     }
 
     fun allows(id: String, role: Role): Boolean = access(id).allows(role)
 
+    /** False only for a licensed service the owner switched off. */
+    fun isOn(id: String): Boolean = stored[id] != ProviderAccess.OFF || Providers.byId(id)?.gated == true
+
     fun set(id: String, access: ProviderAccess) {
         val provider = Providers.byId(id) ?: throw ApiError(404, "not_found")
-        if (!provider.gated) throw ApiError(400, "not_gated")
+        // A licensed service is on or off: its own terms and each user's key already decide who uses it.
+        if (!provider.gated && access == ProviderAccess.OWNER) throw ApiError(400, "on_or_off")
         db.update(
             "INSERT INTO provider_policy (provider, access, updated_at) VALUES (?, ?, ?) " +
                 "ON CONFLICT(provider) DO UPDATE SET access = excluded.access, updated_at = excluded.updated_at",
             id, access.wire, nowMillis(),
         )
+        stored[id] = access
     }
 
     /** For the apps: they read some sites themselves and follow the owner's choice when signed in to an account. */
@@ -110,5 +148,56 @@ class ProviderPolicy(private val db: Database, private val nowMillis: () -> Long
 
     fun list(): List<ProviderBody> = Providers.ALL.map { p ->
         ProviderBody(p.id, p.name, p.kind, p.rights.wire, p.sends, p.terms, if (p.gated) access(p.id).wire else null)
+    }
+}
+
+/** Calls and failures per provider over the last 24 hours, by the hour, in memory (the control centre's "use"). */
+class ProviderUsage(private val nowMillis: () -> Long) {
+    private class Hour(val hour: Long) { var calls = 0; var failures = 0 }
+
+    private val hours = HashMap<String, ArrayDeque<Hour>>()
+
+    fun record(id: String, ok: Boolean): Unit = synchronized(hours) {
+        val now = nowMillis() / HOUR
+        val queue = hours.getOrPut(id) { ArrayDeque() }
+        val slot = queue.lastOrNull()?.takeIf { it.hour == now } ?: Hour(now).also { queue.addLast(it) }
+        slot.calls++
+        if (!ok) slot.failures++
+        while (queue.first().hour <= now - 24) queue.removeFirst()
+    }
+
+    /** (calls, failures) in the last 24 hours. */
+    fun lastDay(id: String): Pair<Int, Int> = synchronized(hours) {
+        val now = nowMillis() / HOUR
+        val recent = hours[id].orEmpty().filter { it.hour > now - 24 }
+        recent.sumOf { it.calls } to recent.sumOf { it.failures }
+    }
+
+    private companion object { const val HOUR = 3_600_000L }
+}
+
+/** Thrown before a call to a provider the owner switched off; callers treat it as that service being unreachable. */
+class ProviderOffException(val provider: String) : IOException("provider_off: $provider")
+
+/**
+ * On the server's outgoing client: refuses calls to a licensed service the owner switched off, and counts the
+ * others. A failure is a network error or a 5xx/429 answer; a refused key (401/403) is the user's, not the service's.
+ */
+class ProviderGate(
+    private val idOfHost: (String) -> String?,
+    private val isOn: (String) -> Boolean,
+    private val usage: ProviderUsage,
+) : Interceptor {
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val id = idOfHost(chain.request().url.host) ?: return chain.proceed(chain.request())
+        if (!isOn(id)) throw ProviderOffException(id)
+        val response = try {
+            chain.proceed(chain.request())
+        } catch (e: IOException) {
+            usage.record(id, false)
+            throw e
+        }
+        usage.record(id, response.code < 500 && response.code != 429)
+        return response
     }
 }
