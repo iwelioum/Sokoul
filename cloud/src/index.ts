@@ -13,6 +13,7 @@ import * as providers from './providers';
 import * as keys from './keys';
 import * as sync from './sync';
 import { linkPage } from './page';
+import { catalogRoute } from './catalog';
 import { ApiError, Env, errorResponse, json, noContent, readJson } from './util';
 
 export default {
@@ -23,17 +24,44 @@ export default {
       if (e instanceof ApiError) return errorResponse(e);
       // No detail leaves: it could hold a value from the request.
       console.error('sokoul-cloud: unexpected error', e instanceof Error ? e.name : 'unknown');
-      return json({ error: 'internal' }, 500);
+      return json({ error: 'internal' }, 500, { 'sokoul-api': String(API_VERSION) });
     }
   },
 };
 
+/** The API this Worker speaks, as the PC server (openspec/changes/resilience): sent on every answer. */
+export const API_VERSION = 1;
+const MIN_CLIENT_API = 1;
+
 export async function route(request: Request, env: Env, now: number): Promise<Response> {
+  let response: Response;
+  const asked = request.headers.get('sokoul-api');
+  if (asked !== null && (Number.parseInt(asked.trim(), 10) || 0) < MIN_CLIENT_API) {
+    response = json({ error: 'client_too_old' }, 426);
+  } else {
+    try {
+      response = await handle(request, env, now);
+    } catch (e) {
+      if (!(e instanceof ApiError)) throw e;
+      response = errorResponse(e);
+    }
+  }
+  const headers = new Headers(response.headers);
+  headers.set('sokoul-api', String(API_VERSION));
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
+async function handle(request: Request, env: Env, now: number): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
   const method = request.method;
 
-  if (path === '/health' && method === 'GET') return json({ status: 'ok', service: 'sokoul-cloud', passwords: false });
+  if (path === '/health' && method === 'GET') {
+    // D1 answers, or the account cloud says it is degraded (503) so a monitor can see it.
+    let ok = false;
+    try { ok = (await env.DB.prepare('SELECT 1 AS one').first<{ one: number }>())?.one === 1; } catch { ok = false; }
+    return json({ status: ok ? 'ok' : 'degraded', service: 'sokoul-cloud', passwords: false, api: API_VERSION }, ok ? 200 : 503);
+  }
 
   // --- Access door ------------------------------------------------------------------------------------------------
   if (path === '/web/link' && method === 'GET') {
@@ -43,6 +71,14 @@ export async function route(request: Request, env: Env, now: number): Promise<Re
   if (path === '/web/session' && method === 'POST') {
     const email = await accessEmail(request, env, now);
     const user = await accounts.userForEmail(env, email, now);
+    const current = await accounts.principal(request, env, now).catch((error) => {
+      if (error instanceof ApiError && error.status === 401) return null;
+      throw error;
+    });
+    if (current?.kind === 'browser' && current.userId === user.id) {
+      const token = request.headers.get('authorization')!.slice('Bearer '.length);
+      return json({ token, sessionId: current.sessionId, user: accounts.meBody(user) });
+    }
     const body = await readJson<{ deviceName?: string }>(request).catch(() => ({} as { deviceName?: string }));
     const session = await accounts.createSession(env, user.id, body.deviceName ?? 'Web browser', now, 'browser');
     return json({ token: session.token, sessionId: session.sessionId, user: accounts.meBody(user) });
@@ -129,6 +165,7 @@ export async function route(request: Request, env: Env, now: number): Promise<Re
       return noContent();
     }
   }
+  if (a === 'catalog') return json(await catalogRoute(request, env, me.userId, parts.slice(1).map(decodeURIComponent)));
   if (a === 'members') {
     if (parts.length === 1 && method === 'GET') return json(await accounts.listMembers(env, me));
     if (parts.length === 2 && method === 'DELETE') { await accounts.removeMember(env, me, b); return noContent(); }

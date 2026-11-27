@@ -1,7 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { E, NOW, assertion, call, linkedDevice, ownerAndMember, webSession } from './helpers';
+import { route } from '../src/index';
 
 describe('the Access door', () => {
+  it('reuses a browser token only for the verified Access account and never accepts a device token as one', async () => {
+    const { owner, member } = await ownerAndMember();
+    const ownerAccess = await assertion('owner@example.com');
+    const memberAccess = await assertion('sam@example.com');
+    const refresh = (token: string, access: string) => call('POST', '/web/session', { token, access });
+    expect((await refresh(owner, ownerAccess)).body.token).toBe(owner);
+    expect((await refresh(member, memberAccess)).body.token).toBe(member);
+    const switched = await refresh(owner, memberAccess);
+    expect(switched.body.user.role).toBe('member');
+    expect(switched.body.token).not.toBe(owner);
+    expect((await call('GET', '/api/me', { token: switched.body.token })).body.role).toBe('member');
+    const device = await linkedDevice('owner@example.com');
+    expect((await refresh(device, ownerAccess)).body.token).not.toBe(device);
+  });
+
   it('turns the owner e-mail into the owner, and refuses an e-mail nobody invited', async () => {
     const owner = await webSession('owner@example.com');
     expect((await call('GET', '/api/me', { token: owner })).body.role).toBe('owner');
@@ -205,5 +221,30 @@ describe('streaming-site policy', () => {
     expect((await call('PUT', '/api/providers/coflix', { token: owner, body: { access: 'off' } })).status).toBe(204);
     expect((await call('GET', '/api/providers/allowed', { token: owner })).body.sources.coflix).toBe(false);
     expect((await call('PUT', '/api/providers/tmdb', { token: owner, body: { access: 'all' } })).status).toBe(404);
+  });
+});
+
+describe('resilience (openspec/changes/resilience)', () => {
+  it('checks D1 in /health and says which API it speaks', async () => {
+    const r = await route(new Request('https://account.example/health'), E, NOW);
+    expect(r.status).toBe(200);
+    expect(r.headers.get('sokoul-api')).toBe('1');
+    expect(await r.json()).toEqual({ status: 'ok', service: 'sokoul-cloud', passwords: false, api: 1 });
+  });
+
+  it('says degraded with 503 when D1 does not answer', async () => {
+    const broken = { ...E, DB: { prepare: () => { throw new Error('D1 gone'); } } };
+    const r = await route(new Request('https://account.example/health'), broken, NOW);
+    expect(r.status).toBe(503);
+    expect(await r.json()).toEqual({ status: 'degraded', service: 'sokoul-cloud', passwords: false, api: 1 });
+  });
+
+  it('tells a client older than the minimum to update, and serves one without the header', async () => {
+    const old = await route(new Request('https://account.example/api/me', { headers: { 'sokoul-api': '0' } }), E, NOW);
+    expect(old.status).toBe(426);
+    expect(await old.json()).toEqual({ error: 'client_too_old' });
+    const none = await route(new Request('https://account.example/api/me'), E, NOW);
+    expect(none.status).toBe(401);
+    expect(none.headers.get('sokoul-api')).toBe('1');
   });
 });

@@ -12,16 +12,29 @@ const SERVICE_NAMES = {
 function readToken() { try { return localStorage.getItem(TOKEN_KEY); } catch { return null; } }
 function writeToken(v) { try { v ? localStorage.setItem(TOKEN_KEY, v) : localStorage.removeItem(TOKEN_KEY); } catch { /* private mode */ } }
 let token = readToken();
+const bootstrap = new AbortController();
+window.addEventListener('storage', (event) => {
+  if (event.key !== TOKEN_KEY || event.newValue === event.oldValue) return;
+  if (event.newValue) {
+    location.reload();
+    return;
+  }
+  bootstrap.abort();
+  token = null;
+  app.replaceChildren(el('h1', 'Déconnecté'),
+    button('Se reconnecter', () => location.reload(), true));
+});
 
 class Problem extends Error { constructor(status, code) { super(code); this.status = status; this.code = code; } }
 
-async function api(method, path, body) {
+async function api(method, path, body, signal) {
   const headers = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  if (token && path.startsWith('/api/')) headers.Authorization = `Bearer ${token}`;
+  if (token) headers.Authorization = `Bearer ${token}`;
   let res;
   try {
-    res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), credentials: 'same-origin', cache: 'no-store' });
+    res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body),
+      credentials: 'same-origin', cache: 'no-store', signal });
   } catch { throw new Problem(0, 'offline'); }
   if (res.status === 204) return null;
   const data = await res.json().catch(() => null);
@@ -31,7 +44,8 @@ async function api(method, path, body) {
 
 /** Signs this browser in through Cloudflare Access (the page is behind it), once. */
 async function signIn() {
-  const r = await api('POST', '/web/session', { deviceName: browserName() });
+  const r = await api('POST', '/web/session', { deviceName: browserName() }, bootstrap.signal);
+  if (bootstrap.signal.aborted) return;
   token = r.token;
   writeToken(token);
 }
@@ -243,31 +257,26 @@ function sitesSection() {
 
 async function start() {
   try {
-    if (!token) await signIn();
-    let me;
-    try {
-      me = await api('GET', '/api/me');
-    } catch (e) {
-      if (e.status !== 401) throw e;
-      token = null; writeToken(null);
-      await signIn();
-      me = await api('GET', '/api/me');
-    }
+    await signIn();
+    if (bootstrap.signal.aborted) return;
+    const me = await api('GET', '/api/me', undefined, bootstrap.signal);
+    if (bootstrap.signal.aborted) return;
     const signOut = button('Se déconnecter de ce navigateur', async () => {
       await api('POST', '/api/auth/logout').catch(() => {});
       token = null; writeToken(null);
-      app.replaceChildren(el('h1', 'Déconnecté'), el('p.muted', 'Fermez cette page, ou rechargez-la pour vous reconnecter.'));
+      location.assign('/cdn-cgi/access/logout');
     }, true);
     app.replaceChildren(
       el('h1', me.name ? `Bonjour ${me.name}` : 'Mon compte Sokoul'),
       el('p.muted', 'Votre compte, vos appareils et vos clés, que le PC soit allumé ou non.'),
+      el('a', { href: '/#/' }, 'Ouvrir le catalogue Sokoul'),
       accountSection(me), devicesSection(), keysSection(), historySection(),
       me.role === 'owner' ? membersSection(me) : null,
       me.role === 'owner' ? sitesSection() : null,
       el('div.inline', { style: 'margin-top:48px' }, signOut),
     );
   } catch (e) {
-    app.replaceChildren(el('h1', 'Sokoul'), el('p', message(e)));
+    if (!bootstrap.signal.aborted) app.replaceChildren(el('h1', 'Sokoul'), el('p', message(e)));
   }
 }
 

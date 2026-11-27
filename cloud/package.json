@@ -1,12 +1,13 @@
 {
   "name": "sokoul-cloud",
   "private": true,
-  "description": "Sokoul account cloud: accounts, devices, sync and sealed keys on Cloudflare Workers + D1 (openspec/changes/cloud-accounts).",
+  "description": "Sokoul account cloud: accounts, devices, sync, sealed keys and the web client's catalogue on Cloudflare Workers + D1 (openspec/changes/cloud-accounts, web-online).",
   "type": "module",
   "scripts": {
     "test": "vitest run",
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "site": "node tools/build-site.mjs",
+    "dev": "npm run site && wrangler dev",
+    "deploy": "npm run site && wrangler deploy"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "1.8.0",

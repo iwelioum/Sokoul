@@ -1,0 +1,3619 @@
+{
+  "sections": {
+    "home": [
+      {
+        "id": "top-movie",
+        "type": "titles",
+        "title": {
+          "en": "Top 10 Films",
+          "fr": "Top 10 films"
+        },
+        "style": "Top10",
+        "minItems": 6,
+        "source": {
+          "type": "trending",
+          "kind": "movie"
+        }
+      },
+      {
+        "id": "because",
+        "type": "because",
+        "kind": null
+      },
+      {
+        "id": "for-you",
+        "type": "titles",
+        "title": {
+          "en": "For You",
+          "fr": "Pour vous"
+        },
+        "style": "Square",
+        "minItems": 6,
+        "source": {
+          "type": "forYou"
+        }
+      },
+      {
+        "id": "new-movie",
+        "type": "titles",
+        "title": {
+          "en": "Just Released",
+          "fr": "Tout juste sortis"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "list",
+          "kind": "movie",
+          "name": "now_playing"
+        }
+      },
+      {
+        "id": "top-tv",
+        "type": "titles",
+        "title": {
+          "en": "Top 10 Series",
+          "fr": "Top 10 séries"
+        },
+        "style": "Top10",
+        "minItems": 6,
+        "source": {
+          "type": "trending",
+          "kind": "tv"
+        }
+      },
+      {
+        "id": "moods",
+        "type": "moods",
+        "kind": "movie"
+      },
+      {
+        "id": "popular-tv",
+        "type": "titles",
+        "title": {
+          "en": "Popular Series",
+          "fr": "Séries populaires"
+        },
+        "style": "Landscape",
+        "minItems": 6,
+        "source": {
+          "type": "list",
+          "kind": "tv",
+          "name": "popular"
+        }
+      },
+      {
+        "id": "platforms",
+        "type": "platforms",
+        "kind": null
+      },
+      {
+        "id": "studios",
+        "type": "studios"
+      },
+      {
+        "id": "discover",
+        "type": "discover"
+      },
+      {
+        "id": "plat-tv-Netflix",
+        "type": "titles",
+        "title": {
+          "en": "Netflix Originals",
+          "fr": "Originaux Netflix"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "platform",
+          "kind": "tv",
+          "field": "with_networks",
+          "value": "213"
+        }
+      },
+      {
+        "id": "spec-m-action",
+        "type": "titles",
+        "title": {
+          "en": "Action at Full Throttle",
+          "fr": "Action à haute dose"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.0",
+            "vote_count.gte": "300",
+            "with_genres": "28"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "sagas",
+        "type": "sagas"
+      },
+      {
+        "id": "spec-s-crime",
+        "type": "titles",
+        "title": {
+          "en": "Crime Series",
+          "fr": "Séries criminelles"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "7.0",
+            "vote_count.gte": "100",
+            "with_genres": "80"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "plat-movie-Prime",
+        "type": "titles",
+        "title": {
+          "en": "Prime Video Originals",
+          "fr": "Originaux Prime Video"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "platform",
+          "kind": "movie",
+          "field": "with_companies",
+          "value": "20580"
+        }
+      },
+      {
+        "id": "toprated-movie",
+        "type": "titles",
+        "title": {
+          "en": "Essentials",
+          "fr": "Incontournables"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "list",
+          "kind": "movie",
+          "name": "top_rated"
+        }
+      },
+      {
+        "id": "spec-m-gems",
+        "type": "titles",
+        "title": {
+          "en": "Hidden Gems",
+          "fr": "Pépites méconnues"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "7.2",
+            "vote_count.gte": "150",
+            "vote_count.lte": "2500"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-s-mini",
+        "type": "titles",
+        "title": {
+          "en": "Miniseries",
+          "fr": "Mini-séries"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "7.2",
+            "vote_count.gte": "150",
+            "with_type": "2"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "plat-movie-Disney",
+        "type": "titles",
+        "title": {
+          "en": "Disney+ Originals",
+          "fr": "Originaux Disney+"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "platform",
+          "kind": "movie",
+          "field": "with_companies",
+          "value": null
+        }
+      },
+      {
+        "id": "spec-m-animation",
+        "type": "titles",
+        "title": {
+          "en": "The Best of Animation",
+          "fr": "Le meilleur de l'animation"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.5",
+            "vote_count.gte": "300",
+            "with_genres": "16"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-s-lang-ko",
+        "type": "titles",
+        "title": {
+          "en": "K-Dramas",
+          "fr": "K-dramas"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "7.0",
+            "vote_count.gte": "100",
+            "with_original_language": "ko"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-m-thriller",
+        "type": "titles",
+        "title": {
+          "en": "Edge-of-Your-Seat Suspense",
+          "fr": "Suspense à couper le souffle"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.2",
+            "vote_count.gte": "300",
+            "with_genres": "53"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "plat-tv-Max",
+        "type": "titles",
+        "title": {
+          "en": "HBO Max Originals",
+          "fr": "Originaux HBO Max"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "platform",
+          "kind": "tv",
+          "field": "with_networks",
+          "value": "49|3186"
+        }
+      },
+      {
+        "id": "spec-m-90s",
+        "type": "titles",
+        "title": {
+          "en": "90s Nostalgia",
+          "fr": "Nostalgie des années 90"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "primary_release_date.gte": "1990-01-01",
+            "primary_release_date.lte": "1999-12-31",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.5",
+            "vote_count.gte": "500"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-s-acclaimed",
+        "type": "titles",
+        "title": {
+          "en": "The Highest Rated Series",
+          "fr": "Les séries les mieux notées"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "8.2",
+            "vote_count.gte": "1000"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-m-comedy",
+        "type": "titles",
+        "title": {
+          "en": "Comedies Not to Miss",
+          "fr": "Comédies à ne pas manquer"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.0",
+            "vote_count.gte": "300",
+            "with_genres": "35",
+            "without_genres": "27"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-s-scifi",
+        "type": "titles",
+        "title": {
+          "en": "Sci-Fi and Fantasy",
+          "fr": "Science-fiction et fantastique"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "7.0",
+            "vote_count.gte": "100",
+            "with_genres": "10765"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-m-true",
+        "type": "titles",
+        "title": {
+          "en": "Based on True Stories",
+          "fr": "Tirés d'histoires vraies"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.5",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "based on true story",
+            "biography",
+            "true crime"
+          ]
+        }
+      },
+      {
+        "id": "categories",
+        "type": "categories",
+        "kind": "movie"
+      }
+    ],
+    "movies": [
+      {
+        "id": "platforms",
+        "type": "platforms",
+        "kind": "movie"
+      },
+      {
+        "id": "top-movie",
+        "type": "titles",
+        "title": {
+          "en": "Top 10 Films",
+          "fr": "Top 10 films"
+        },
+        "style": "Top10",
+        "minItems": 6,
+        "source": {
+          "type": "trending",
+          "kind": "movie"
+        }
+      },
+      {
+        "id": "because",
+        "type": "because",
+        "kind": "movie"
+      },
+      {
+        "id": "new-movie",
+        "type": "titles",
+        "title": {
+          "en": "Just Released",
+          "fr": "Tout juste sortis"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "list",
+          "kind": "movie",
+          "name": "now_playing"
+        }
+      },
+      {
+        "id": "studios",
+        "type": "studios"
+      },
+      {
+        "id": "moods",
+        "type": "moods",
+        "kind": "movie"
+      },
+      {
+        "id": "spec-m-action",
+        "type": "titles",
+        "title": {
+          "en": "Action at Full Throttle",
+          "fr": "Action à haute dose"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.0",
+            "vote_count.gte": "300",
+            "with_genres": "28"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "popular-movie",
+        "type": "titles",
+        "title": {
+          "en": "Popular Films",
+          "fr": "Films populaires"
+        },
+        "style": "Landscape",
+        "minItems": 6,
+        "source": {
+          "type": "list",
+          "kind": "movie",
+          "name": "popular"
+        }
+      },
+      {
+        "id": "spec-m-thriller",
+        "type": "titles",
+        "title": {
+          "en": "Edge-of-Your-Seat Suspense",
+          "fr": "Suspense à couper le souffle"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.2",
+            "vote_count.gte": "300",
+            "with_genres": "53"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "plat-movie-Netflix",
+        "type": "titles",
+        "title": {
+          "en": "Netflix Originals",
+          "fr": "Originaux Netflix"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "platform",
+          "kind": "movie",
+          "field": "with_companies",
+          "value": "178464"
+        }
+      },
+      {
+        "id": "spec-m-comedy",
+        "type": "titles",
+        "title": {
+          "en": "Comedies Not to Miss",
+          "fr": "Comédies à ne pas manquer"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.0",
+            "vote_count.gte": "300",
+            "with_genres": "35",
+            "without_genres": "27"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "sagas",
+        "type": "sagas"
+      },
+      {
+        "id": "spec-m-heist",
+        "type": "titles",
+        "title": {
+          "en": "Heists and Robberies",
+          "fr": "Casses et braquages"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.0",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "bank robbery",
+            "heist",
+            "robbery"
+          ]
+        }
+      },
+      {
+        "id": "toprated-movie",
+        "type": "titles",
+        "title": {
+          "en": "Essentials",
+          "fr": "Incontournables"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "list",
+          "kind": "movie",
+          "name": "top_rated"
+        }
+      },
+      {
+        "id": "spec-m-scifi",
+        "type": "titles",
+        "title": {
+          "en": "Sci-Fi That Bends Your Mind",
+          "fr": "La science-fiction qui retourne le cerveau"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.2",
+            "vote_count.gte": "300",
+            "with_genres": "878"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-m-crime",
+        "type": "titles",
+        "title": {
+          "en": "Crime and Investigations",
+          "fr": "Crimes et enquêtes"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.3",
+            "vote_count.gte": "300",
+            "with_genres": "80"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-m-adventure",
+        "type": "titles",
+        "title": {
+          "en": "Great Adventures",
+          "fr": "Grandes aventures"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.2",
+            "vote_count.gte": "300",
+            "with_genres": "12",
+            "without_genres": "16"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-m-superhero",
+        "type": "titles",
+        "title": {
+          "en": "Superheroes",
+          "fr": "Super-héros"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.0",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "based on comic",
+            "dc extended universe (dceu)",
+            "marvel cinematic universe (mcu)",
+            "superhero"
+          ]
+        }
+      },
+      {
+        "id": "plat-movie-Prime",
+        "type": "titles",
+        "title": {
+          "en": "Prime Video Originals",
+          "fr": "Originaux Prime Video"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "platform",
+          "kind": "movie",
+          "field": "with_companies",
+          "value": "20580"
+        }
+      },
+      {
+        "id": "spec-m-drama",
+        "type": "titles",
+        "title": {
+          "en": "Unforgettable Dramas",
+          "fr": "Drames inoubliables"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "7.0",
+            "vote_count.gte": "300",
+            "with_genres": "18"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-m-animation",
+        "type": "titles",
+        "title": {
+          "en": "The Best of Animation",
+          "fr": "Le meilleur de l'animation"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.5",
+            "vote_count.gte": "300",
+            "with_genres": "16"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-m-space",
+        "type": "titles",
+        "title": {
+          "en": "Space Odysseys",
+          "fr": "Odyssées spatiales"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.0",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "astronaut",
+            "outer space",
+            "space travel",
+            "spacecraft"
+          ]
+        }
+      },
+      {
+        "id": "spec-m-horror",
+        "type": "titles",
+        "title": {
+          "en": "Watch With the Lights On",
+          "fr": "À regarder lumière allumée"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "5.8",
+            "vote_count.gte": "300",
+            "with_genres": "27"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "plat-movie-Max",
+        "type": "titles",
+        "title": {
+          "en": "HBO Max Originals",
+          "fr": "Originaux HBO Max"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "platform",
+          "kind": "movie",
+          "field": "with_companies",
+          "value": "7429"
+        }
+      },
+      {
+        "id": "spec-m-true",
+        "type": "titles",
+        "title": {
+          "en": "Based on True Stories",
+          "fr": "Tirés d'histoires vraies"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.5",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "based on true story",
+            "biography",
+            "true crime"
+          ]
+        }
+      },
+      {
+        "id": "spec-m-fantasy",
+        "type": "titles",
+        "title": {
+          "en": "Fantasy Worlds",
+          "fr": "Mondes fantastiques"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.2",
+            "vote_count.gte": "300",
+            "with_genres": "14",
+            "without_genres": "16"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-m-survival",
+        "type": "titles",
+        "title": {
+          "en": "Survival at All Costs",
+          "fr": "Survivre à tout prix"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.0",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "survival"
+          ]
+        }
+      },
+      {
+        "id": "spec-m-romance",
+        "type": "titles",
+        "title": {
+          "en": "Love Stories",
+          "fr": "Histoires d'amour"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.2",
+            "vote_count.gte": "300",
+            "with_genres": "10749",
+            "without_genres": "27"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-m-spy",
+        "type": "titles",
+        "title": {
+          "en": "Spies and Secret Agents",
+          "fr": "Espions et agents secrets"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.0",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "cia",
+            "espionage",
+            "secret agent",
+            "spy"
+          ]
+        }
+      },
+      {
+        "id": "spec-m-mystery",
+        "type": "titles",
+        "title": {
+          "en": "Mysteries and Puzzles",
+          "fr": "Mystères et énigmes"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.3",
+            "vote_count.gte": "300",
+            "with_genres": "9648"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-m-revenge",
+        "type": "titles",
+        "title": {
+          "en": "Revenge",
+          "fr": "Vengeance"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.2",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "revenge",
+            "vigilante"
+          ]
+        }
+      },
+      {
+        "id": "spec-m-family",
+        "type": "titles",
+        "title": {
+          "en": "Family Movie Night",
+          "fr": "Soirée en famille"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.0",
+            "vote_count.gte": "300",
+            "with_genres": "10751",
+            "without_genres": "27,53,80,10752"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-m-dystopia",
+        "type": "titles",
+        "title": {
+          "en": "End of the World and Dystopias",
+          "fr": "Fins du monde et dystopies"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.0",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "dystopia",
+            "post-apocalyptic",
+            "post-apocalyptic future"
+          ]
+        }
+      },
+      {
+        "id": "spec-m-ai",
+        "type": "titles",
+        "title": {
+          "en": "Robots and Artificial Intelligence",
+          "fr": "Robots et intelligences artificielles"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.0",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "android",
+            "artificial intelligence",
+            "cyborg",
+            "robot"
+          ]
+        }
+      },
+      {
+        "id": "spec-m-war",
+        "type": "titles",
+        "title": {
+          "en": "On the Front Line",
+          "fr": "En première ligne"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.5",
+            "vote_count.gte": "300",
+            "with_genres": "10752"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-m-ww2",
+        "type": "titles",
+        "title": {
+          "en": "World War II",
+          "fr": "La Seconde Guerre mondiale"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.5",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "d-day",
+            "nazi",
+            "world war ii"
+          ]
+        }
+      },
+      {
+        "id": "spec-m-history",
+        "type": "titles",
+        "title": {
+          "en": "History on a Grand Scale",
+          "fr": "L'Histoire en grand"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.8",
+            "vote_count.gte": "300",
+            "with_genres": "36"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-m-martial",
+        "type": "titles",
+        "title": {
+          "en": "Martial Arts",
+          "fr": "Arts martiaux"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.0",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "kung fu",
+            "martial arts",
+            "samurai"
+          ]
+        }
+      },
+      {
+        "id": "spec-m-monsters",
+        "type": "titles",
+        "title": {
+          "en": "Monsters and Creatures",
+          "fr": "Monstres et créatures"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "5.6",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "creature",
+            "dinosaur",
+            "giant monster",
+            "kaiju",
+            "monster"
+          ]
+        }
+      },
+      {
+        "id": "spec-m-zombie",
+        "type": "titles",
+        "title": {
+          "en": "Zombie Outbreak",
+          "fr": "Invasion de zombies"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "5.5",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "zombie",
+            "zombie apocalypse"
+          ]
+        }
+      },
+      {
+        "id": "spec-m-vampire",
+        "type": "titles",
+        "title": {
+          "en": "Creatures of the Night",
+          "fr": "Nuits de vampires"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "5.5",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "vampire"
+          ]
+        }
+      },
+      {
+        "id": "spec-m-romcom",
+        "type": "titles",
+        "title": {
+          "en": "Romantic Comedies",
+          "fr": "Comédies romantiques"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "5.8",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "romantic comedy"
+          ]
+        }
+      },
+      {
+        "id": "spec-m-darkcomedy",
+        "type": "titles",
+        "title": {
+          "en": "Dark Humor",
+          "fr": "Humour noir"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.5",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "black comedy",
+            "dark comedy",
+            "satire"
+          ]
+        }
+      },
+      {
+        "id": "spec-m-court",
+        "type": "titles",
+        "title": {
+          "en": "In the Courtroom",
+          "fr": "Au tribunal"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.3",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "courtroom",
+            "lawyer",
+            "legal drama",
+            "trial"
+          ]
+        }
+      },
+      {
+        "id": "spec-m-coming",
+        "type": "titles",
+        "title": {
+          "en": "Coming of Age",
+          "fr": "Le temps de grandir"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.3",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "coming of age",
+            "high school",
+            "teenager"
+          ]
+        }
+      },
+      {
+        "id": "spec-m-road",
+        "type": "titles",
+        "title": {
+          "en": "Road Movies",
+          "fr": "Road movies"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.0",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "road movie",
+            "road trip"
+          ]
+        }
+      },
+      {
+        "id": "spec-m-sport",
+        "type": "titles",
+        "title": {
+          "en": "The Will to Win",
+          "fr": "La rage de gagner"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.0",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "baseball",
+            "basketball",
+            "boxing",
+            "football (soccer)",
+            "sport",
+            "sports"
+          ]
+        }
+      },
+      {
+        "id": "spec-m-western",
+        "type": "titles",
+        "title": {
+          "en": "Legends of the West",
+          "fr": "Légendes du Far West"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.3",
+            "vote_count.gte": "300",
+            "with_genres": "37"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-m-music",
+        "type": "titles",
+        "title": {
+          "en": "Music, Maestro",
+          "fr": "Musique, maestro"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.5",
+            "vote_count.gte": "300",
+            "with_genres": "10402"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-m-documentary",
+        "type": "titles",
+        "title": {
+          "en": "Captivating Documentaries",
+          "fr": "Documentaires captivants"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.8",
+            "vote_count.gte": "100",
+            "with_genres": "99"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-m-20s",
+        "type": "titles",
+        "title": {
+          "en": "The 2020s",
+          "fr": "Les années 2020"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "primary_release_date.gte": "2020-01-01",
+            "primary_release_date.lte": "2029-12-31",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.5",
+            "vote_count.gte": "500"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-m-10s",
+        "type": "titles",
+        "title": {
+          "en": "The Best of the 2010s",
+          "fr": "Le meilleur des années 2010"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "primary_release_date.gte": "2010-01-01",
+            "primary_release_date.lte": "2019-12-31",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.5",
+            "vote_count.gte": "500"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-m-00s",
+        "type": "titles",
+        "title": {
+          "en": "Back to the 2000s",
+          "fr": "Retour aux années 2000"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "primary_release_date.gte": "2000-01-01",
+            "primary_release_date.lte": "2009-12-31",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.5",
+            "vote_count.gte": "500"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-m-90s",
+        "type": "titles",
+        "title": {
+          "en": "90s Nostalgia",
+          "fr": "Nostalgie des années 90"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "primary_release_date.gte": "1990-01-01",
+            "primary_release_date.lte": "1999-12-31",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.5",
+            "vote_count.gte": "500"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-m-80s",
+        "type": "titles",
+        "title": {
+          "en": "Pure 80s",
+          "fr": "Les années 80 en version originale"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "primary_release_date.gte": "1980-01-01",
+            "primary_release_date.lte": "1989-12-31",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.5",
+            "vote_count.gte": "500"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-m-classics",
+        "type": "titles",
+        "title": {
+          "en": "Great Classics",
+          "fr": "Grands classiques"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "primary_release_date.lte": "1979-12-31",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "7.0",
+            "vote_count.gte": "300"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-m-lang-fr",
+        "type": "titles",
+        "title": {
+          "en": "French Cinema",
+          "fr": "Cinéma français"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.0",
+            "vote_count.gte": "100",
+            "with_original_language": "fr"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-m-lang-ko",
+        "type": "titles",
+        "title": {
+          "en": "Korean Cinema",
+          "fr": "Cinéma coréen"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.5",
+            "vote_count.gte": "100",
+            "with_original_language": "ko"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-m-lang-ja",
+        "type": "titles",
+        "title": {
+          "en": "Japanese Cinema",
+          "fr": "Cinéma japonais"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.8",
+            "vote_count.gte": "100",
+            "with_original_language": "ja"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-m-lang-es",
+        "type": "titles",
+        "title": {
+          "en": "Spanish-Language Cinema",
+          "fr": "Cinéma hispanique"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.3",
+            "vote_count.gte": "100",
+            "with_original_language": "es"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-m-lang-hi",
+        "type": "titles",
+        "title": {
+          "en": "Bollywood and Indian Cinema",
+          "fr": "Bollywood et cinéma indien"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.3",
+            "vote_count.gte": "100",
+            "with_original_language": "hi"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-m-psy",
+        "type": "titles",
+        "title": {
+          "en": "Psychological Thrillers",
+          "fr": "Thrillers psychologiques"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.0",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "psychological thriller"
+          ]
+        }
+      },
+      {
+        "id": "spec-m-gems",
+        "type": "titles",
+        "title": {
+          "en": "Hidden Gems",
+          "fr": "Pépites méconnues"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "7.2",
+            "vote_count.gte": "150",
+            "vote_count.lte": "2500"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-m-time",
+        "type": "titles",
+        "title": {
+          "en": "Time Paradoxes",
+          "fr": "Paradoxes temporels"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "time loop",
+            "time paradox",
+            "time travel"
+          ]
+        }
+      },
+      {
+        "id": "spec-m-closed",
+        "type": "titles",
+        "title": {
+          "en": "Locked Rooms",
+          "fr": "Huis clos"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "single location"
+          ]
+        }
+      },
+      {
+        "id": "spec-m-noir",
+        "type": "titles",
+        "title": {
+          "en": "Dark Crime Stories",
+          "fr": "Polars sombres"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_count.gte": "100",
+            "with_genres": "80"
+          },
+          "keywords": [
+            "neo-noir",
+            "serial killer"
+          ]
+        }
+      },
+      {
+        "id": "spec-m-short",
+        "type": "titles",
+        "title": {
+          "en": "Under 90 Minutes",
+          "fr": "Moins de 1 h 30"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.3",
+            "vote_count.gte": "300",
+            "with_runtime.gte": "60",
+            "with_runtime.lte": "89"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-m-acclaimed",
+        "type": "titles",
+        "title": {
+          "en": "Acclaimed by All",
+          "fr": "Acclamés par tous"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "movie",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "8.0",
+            "vote_count.gte": "1000"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "categories",
+        "type": "categories",
+        "kind": "movie"
+      }
+    ],
+    "series": [
+      {
+        "id": "platforms",
+        "type": "platforms",
+        "kind": "tv"
+      },
+      {
+        "id": "top-tv",
+        "type": "titles",
+        "title": {
+          "en": "Top 10 Series",
+          "fr": "Top 10 séries"
+        },
+        "style": "Top10",
+        "minItems": 6,
+        "source": {
+          "type": "trending",
+          "kind": "tv"
+        }
+      },
+      {
+        "id": "because",
+        "type": "because",
+        "kind": "tv"
+      },
+      {
+        "id": "new-tv",
+        "type": "titles",
+        "title": {
+          "en": "New Episodes",
+          "fr": "Nouveaux épisodes"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "list",
+          "kind": "tv",
+          "name": "on_the_air"
+        }
+      },
+      {
+        "id": "moods",
+        "type": "moods",
+        "kind": "tv"
+      },
+      {
+        "id": "spec-s-crime",
+        "type": "titles",
+        "title": {
+          "en": "Crime Series",
+          "fr": "Séries criminelles"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "7.0",
+            "vote_count.gte": "100",
+            "with_genres": "80"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "popular-tv",
+        "type": "titles",
+        "title": {
+          "en": "Popular Series",
+          "fr": "Séries populaires"
+        },
+        "style": "Landscape",
+        "minItems": 6,
+        "source": {
+          "type": "list",
+          "kind": "tv",
+          "name": "popular"
+        }
+      },
+      {
+        "id": "spec-s-scifi",
+        "type": "titles",
+        "title": {
+          "en": "Sci-Fi and Fantasy",
+          "fr": "Science-fiction et fantastique"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "7.0",
+            "vote_count.gte": "100",
+            "with_genres": "10765"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "plat-tv-Netflix",
+        "type": "titles",
+        "title": {
+          "en": "Netflix Originals",
+          "fr": "Originaux Netflix"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "platform",
+          "kind": "tv",
+          "field": "with_networks",
+          "value": "213"
+        }
+      },
+      {
+        "id": "spec-s-comedy",
+        "type": "titles",
+        "title": {
+          "en": "Series to Laugh Out Loud",
+          "fr": "Des séries pour rire aux éclats"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.8",
+            "vote_count.gte": "100",
+            "with_genres": "35"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "toprated-tv",
+        "type": "titles",
+        "title": {
+          "en": "Essentials",
+          "fr": "Incontournables"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "list",
+          "kind": "tv",
+          "name": "top_rated"
+        }
+      },
+      {
+        "id": "spec-s-mini",
+        "type": "titles",
+        "title": {
+          "en": "Miniseries",
+          "fr": "Mini-séries"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "7.2",
+            "vote_count.gte": "150",
+            "with_type": "2"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-s-drama",
+        "type": "titles",
+        "title": {
+          "en": "Great Drama Series",
+          "fr": "Grandes séries dramatiques"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "7.5",
+            "vote_count.gte": "300",
+            "with_genres": "18"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-s-action",
+        "type": "titles",
+        "title": {
+          "en": "Non-Stop Action Series",
+          "fr": "Séries sous haute tension"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.5",
+            "vote_count.gte": "100",
+            "with_genres": "10759"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-s-mystery",
+        "type": "titles",
+        "title": {
+          "en": "Mystery Series",
+          "fr": "Séries à mystère"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "7.0",
+            "vote_count.gte": "100",
+            "with_genres": "9648"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "plat-tv-Prime",
+        "type": "titles",
+        "title": {
+          "en": "Prime Video Originals",
+          "fr": "Originaux Prime Video"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "platform",
+          "kind": "tv",
+          "field": "with_networks",
+          "value": "1024"
+        }
+      },
+      {
+        "id": "spec-s-lang-ko",
+        "type": "titles",
+        "title": {
+          "en": "K-Dramas",
+          "fr": "K-dramas"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "7.0",
+            "vote_count.gte": "100",
+            "with_original_language": "ko"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-s-lang-ja",
+        "type": "titles",
+        "title": {
+          "en": "Japanese Anime",
+          "fr": "Animés japonais"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "7.2",
+            "vote_count.gte": "100",
+            "with_genres": "16",
+            "with_original_language": "ja"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-s-true",
+        "type": "titles",
+        "title": {
+          "en": "True Stories in Series",
+          "fr": "Histoires vraies en série"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.8",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "based on true story",
+            "biography",
+            "true crime"
+          ]
+        }
+      },
+      {
+        "id": "spec-s-superhero",
+        "type": "titles",
+        "title": {
+          "en": "Superhero Series",
+          "fr": "Super-héros en série"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.5",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "based on comic",
+            "superhero"
+          ]
+        }
+      },
+      {
+        "id": "plat-tv-Disney",
+        "type": "titles",
+        "title": {
+          "en": "Disney+ Originals",
+          "fr": "Originaux Disney+"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "platform",
+          "kind": "tv",
+          "field": "with_networks",
+          "value": "2739"
+        }
+      },
+      {
+        "id": "spec-s-animation",
+        "type": "titles",
+        "title": {
+          "en": "Animated Series",
+          "fr": "Séries animées"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "7.0",
+            "vote_count.gte": "100",
+            "with_genres": "16",
+            "without_genres": "10762"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-s-zombie",
+        "type": "titles",
+        "title": {
+          "en": "The End of the World, in Series",
+          "fr": "Fin du monde en série"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.5",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "dystopia",
+            "post-apocalyptic future",
+            "zombie"
+          ]
+        }
+      },
+      {
+        "id": "spec-s-heist",
+        "type": "titles",
+        "title": {
+          "en": "Cons and Heists",
+          "fr": "Arnaques et braquages"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.8",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "con artist",
+            "heist",
+            "robbery"
+          ]
+        }
+      },
+      {
+        "id": "spec-s-lang-fr",
+        "type": "titles",
+        "title": {
+          "en": "French Series",
+          "fr": "Séries françaises"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.5",
+            "vote_count.gte": "100",
+            "with_original_language": "fr"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "plat-tv-Max",
+        "type": "titles",
+        "title": {
+          "en": "HBO Max Originals",
+          "fr": "Originaux HBO Max"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "platform",
+          "kind": "tv",
+          "field": "with_networks",
+          "value": "49|3186"
+        }
+      },
+      {
+        "id": "spec-s-lang-es",
+        "type": "titles",
+        "title": {
+          "en": "Spanish and Latin Series",
+          "fr": "Séries espagnoles et latines"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.8",
+            "vote_count.gte": "100",
+            "with_original_language": "es"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-s-medical",
+        "type": "titles",
+        "title": {
+          "en": "Scrubs and Emergencies",
+          "fr": "Blouses blanches et urgences"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.8",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "doctor",
+            "hospital",
+            "medical drama"
+          ]
+        }
+      },
+      {
+        "id": "spec-s-teen",
+        "type": "titles",
+        "title": {
+          "en": "High School Years",
+          "fr": "Les années lycée"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.8",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "coming of age",
+            "high school",
+            "teenager"
+          ]
+        }
+      },
+      {
+        "id": "spec-s-nordic",
+        "type": "titles",
+        "title": {
+          "en": "Nordic Noir",
+          "fr": "Polars nordiques"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.8",
+            "vote_count.gte": "100"
+          },
+          "keywords": [
+            "denmark",
+            "iceland",
+            "nordic noir",
+            "norway",
+            "scandinavia",
+            "sweden"
+          ]
+        }
+      },
+      {
+        "id": "plat-tv-Hulu",
+        "type": "titles",
+        "title": {
+          "en": "Hulu Originals",
+          "fr": "Originaux Hulu"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "platform",
+          "kind": "tv",
+          "field": "with_networks",
+          "value": "453"
+        }
+      },
+      {
+        "id": "spec-s-war",
+        "type": "titles",
+        "title": {
+          "en": "War and Power",
+          "fr": "Guerre et pouvoir"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "7.0",
+            "vote_count.gte": "100",
+            "with_genres": "10768"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-s-family",
+        "type": "titles",
+        "title": {
+          "en": "Series for the Whole Family",
+          "fr": "Séries pour toute la famille"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.5",
+            "vote_count.gte": "50",
+            "with_genres": "10751|10762",
+            "without_genres": "80,10759"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-s-western",
+        "type": "titles",
+        "title": {
+          "en": "Western Series",
+          "fr": "Séries western"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "6.8",
+            "vote_count.gte": "50",
+            "with_genres": "37"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-s-documentary",
+        "type": "titles",
+        "title": {
+          "en": "Docuseries",
+          "fr": "Docu-séries"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "7.0",
+            "vote_count.gte": "50",
+            "with_genres": "99"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "plat-tv-Paramount",
+        "type": "titles",
+        "title": {
+          "en": "Paramount+ Originals",
+          "fr": "Originaux Paramount+"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "platform",
+          "kind": "tv",
+          "field": "with_networks",
+          "value": "4330"
+        }
+      },
+      {
+        "id": "spec-s-reality",
+        "type": "titles",
+        "title": {
+          "en": "Reality and Entertainment",
+          "fr": "Téléréalité et divertissement"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "5.0",
+            "vote_count.gte": "20",
+            "with_genres": "10764"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-s-classics",
+        "type": "titles",
+        "title": {
+          "en": "Cult Series",
+          "fr": "Séries cultes"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "first_air_date.lte": "2009-12-31",
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "7.8",
+            "vote_count.gte": "300"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "spec-s-acclaimed",
+        "type": "titles",
+        "title": {
+          "en": "The Highest Rated Series",
+          "fr": "Les séries les mieux notées"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "discover",
+          "kind": "tv",
+          "params": {
+            "include_adult": "false",
+            "sort_by": "popularity.desc",
+            "vote_average.gte": "8.2",
+            "vote_count.gte": "1000"
+          },
+          "keywords": []
+        }
+      },
+      {
+        "id": "plat-tv-Canal",
+        "type": "titles",
+        "title": {
+          "en": "Canal+ Originals",
+          "fr": "Originaux Canal+"
+        },
+        "style": "Poster",
+        "minItems": 6,
+        "source": {
+          "type": "platform",
+          "kind": "tv",
+          "field": "with_networks",
+          "value": "285"
+        }
+      },
+      {
+        "id": "categories",
+        "type": "categories",
+        "kind": "tv"
+      }
+    ],
+    "anime": [
+      {
+        "id": "anime-top",
+        "type": "titles",
+        "title": {
+          "en": "Top 10 Anime",
+          "fr": "Top 10 des animés"
+        },
+        "style": "Top10",
+        "minItems": 4,
+        "source": {
+          "type": "anime",
+          "query": {
+            "kind": "ANIME",
+            "sort": "TRENDING_DESC",
+            "perPage": 10
+          }
+        }
+      },
+      {
+        "id": "anime-reading",
+        "type": "reading"
+      },
+      {
+        "id": "anime-tools",
+        "type": "anime-tools"
+      },
+      {
+        "id": "anime-today",
+        "type": "titles",
+        "title": {
+          "en": "Airing today",
+          "fr": "Diffusés aujourd'hui"
+        },
+        "style": "Poster",
+        "minItems": 4,
+        "source": {
+          "type": "animeToday"
+        }
+      },
+      {
+        "id": "books-trending",
+        "type": "books",
+        "title": {
+          "en": "Manga of the moment",
+          "fr": "Les mangas du moment"
+        },
+        "query": {
+          "kind": "MANGA",
+          "sort": "TRENDING_DESC",
+          "perPage": 24
+        }
+      },
+      {
+        "id": "anime-season",
+        "type": "titles",
+        "title": {
+          "en": "This season",
+          "fr": "Cette saison"
+        },
+        "style": "Poster",
+        "minItems": 4,
+        "source": {
+          "type": "anime",
+          "query": {
+            "kind": "ANIME",
+            "sort": "POPULARITY_DESC",
+            "season": "current",
+            "perPage": 24
+          }
+        }
+      },
+      {
+        "id": "anime-genres",
+        "type": "anime-genres"
+      },
+      {
+        "id": "books-ongoing",
+        "type": "books",
+        "title": {
+          "en": "Manga still coming out",
+          "fr": "Mangas en cours de parution"
+        },
+        "query": {
+          "kind": "MANGA",
+          "sort": "POPULARITY_DESC",
+          "status": "RELEASING",
+          "perPage": 24
+        }
+      },
+      {
+        "id": "anime-rated",
+        "type": "titles",
+        "title": {
+          "en": "Highest rated",
+          "fr": "Les mieux notés"
+        },
+        "style": "Landscape",
+        "minItems": 4,
+        "source": {
+          "type": "anime",
+          "query": {
+            "kind": "ANIME",
+            "sort": "SCORE_DESC",
+            "perPage": 24
+          }
+        }
+      },
+      {
+        "id": "books-rated",
+        "type": "books",
+        "title": {
+          "en": "Highest rated manga",
+          "fr": "Les mangas les mieux notés"
+        },
+        "query": {
+          "kind": "MANGA",
+          "sort": "SCORE_DESC",
+          "perPage": 24
+        }
+      },
+      {
+        "id": "anime-isekai",
+        "type": "titles",
+        "title": {
+          "en": "Another world",
+          "fr": "Un autre monde"
+        },
+        "style": "Poster",
+        "minItems": 4,
+        "source": {
+          "type": "anime",
+          "query": {
+            "kind": "ANIME",
+            "sort": "POPULARITY_DESC",
+            "tag": "Isekai",
+            "perPage": 24
+          }
+        }
+      },
+      {
+        "id": "anime-movies",
+        "type": "titles",
+        "title": {
+          "en": "Anime films",
+          "fr": "Films d'animation"
+        },
+        "style": "Poster",
+        "minItems": 4,
+        "source": {
+          "type": "anime",
+          "query": {
+            "kind": "ANIME",
+            "sort": "POPULARITY_DESC",
+            "format": "MOVIE",
+            "perPage": 24
+          }
+        }
+      },
+      {
+        "id": "anime-ghibli",
+        "type": "titles",
+        "title": {
+          "en": "The worlds of Studio Ghibli",
+          "fr": "Les mondes du Studio Ghibli"
+        },
+        "style": "Landscape",
+        "minItems": 6,
+        "source": {
+          "type": "ghibli"
+        }
+      },
+      {
+        "id": "anime-iyashi",
+        "type": "titles",
+        "title": {
+          "en": "Soft and soothing",
+          "fr": "Doux et apaisant"
+        },
+        "style": "Poster",
+        "minItems": 4,
+        "source": {
+          "type": "anime",
+          "query": {
+            "kind": "ANIME",
+            "sort": "POPULARITY_DESC",
+            "tag": "Iyashikei",
+            "perPage": 24
+          }
+        }
+      },
+      {
+        "id": "anime-next",
+        "type": "titles",
+        "title": {
+          "en": "Next season",
+          "fr": "La saison prochaine"
+        },
+        "style": "Poster",
+        "minItems": 4,
+        "source": {
+          "type": "anime",
+          "query": {
+            "kind": "ANIME",
+            "sort": "POPULARITY_DESC",
+            "season": "next",
+            "perPage": 24
+          }
+        }
+      },
+      {
+        "id": "anime-family",
+        "type": "titles",
+        "title": {
+          "en": "Found family",
+          "fr": "Une famille choisie"
+        },
+        "style": "Poster",
+        "minItems": 4,
+        "source": {
+          "type": "anime",
+          "query": {
+            "kind": "ANIME",
+            "sort": "POPULARITY_DESC",
+            "tag": "Found Family",
+            "perPage": 24
+          }
+        }
+      },
+      {
+        "id": "anime-antihero",
+        "type": "titles",
+        "title": {
+          "en": "Anti-heroes",
+          "fr": "Anti-héros"
+        },
+        "style": "Poster",
+        "minItems": 4,
+        "source": {
+          "type": "anime",
+          "query": {
+            "kind": "ANIME",
+            "sort": "POPULARITY_DESC",
+            "tag": "Anti-Hero",
+            "perPage": 24
+          }
+        }
+      },
+      {
+        "id": "anime-death",
+        "type": "titles",
+        "title": {
+          "en": "Death games",
+          "fr": "Jeux mortels"
+        },
+        "style": "Poster",
+        "minItems": 4,
+        "source": {
+          "type": "anime",
+          "query": {
+            "kind": "ANIME",
+            "sort": "POPULARITY_DESC",
+            "tag": "Death Game",
+            "perPage": 24
+          }
+        }
+      },
+      {
+        "id": "anime-donghua",
+        "type": "titles",
+        "title": {
+          "en": "Chinese animation",
+          "fr": "Animation chinoise"
+        },
+        "style": "Poster",
+        "minItems": 4,
+        "source": {
+          "type": "anime",
+          "query": {
+            "kind": "ANIME",
+            "sort": "POPULARITY_DESC",
+            "country": "CN",
+            "perPage": 24
+          }
+        }
+      },
+      {
+        "id": "anime-rebirth",
+        "type": "titles",
+        "title": {
+          "en": "A second life",
+          "fr": "Une seconde vie"
+        },
+        "style": "Poster",
+        "minItems": 4,
+        "source": {
+          "type": "anime",
+          "query": {
+            "kind": "ANIME",
+            "sort": "POPULARITY_DESC",
+            "tag": "Reincarnation",
+            "perPage": 24
+          }
+        }
+      },
+      {
+        "id": "anime-food",
+        "type": "titles",
+        "title": {
+          "en": "Food on screen",
+          "fr": "Gastronomie"
+        },
+        "style": "Poster",
+        "minItems": 4,
+        "source": {
+          "type": "anime",
+          "query": {
+            "kind": "ANIME",
+            "sort": "POPULARITY_DESC",
+            "tag": "Food",
+            "perPage": 24
+          }
+        }
+      },
+      {
+        "id": "anime-power",
+        "type": "titles",
+        "title": {
+          "en": "Superpowers",
+          "fr": "Super-pouvoirs"
+        },
+        "style": "Poster",
+        "minItems": 4,
+        "source": {
+          "type": "anime",
+          "query": {
+            "kind": "ANIME",
+            "sort": "POPULARITY_DESC",
+            "tag": "Super Power",
+            "perPage": 24
+          }
+        }
+      }
+    ]
+  },
+  "moods": [
+    {
+      "slug": "chills",
+      "title": {
+        "en": "Chills",
+        "fr": "Frissons"
+      },
+      "movie": {
+        "kind": "movie",
+        "params": {
+          "include_adult": "false",
+          "sort_by": "popularity.desc",
+          "vote_average.gte": "6.2",
+          "vote_count.gte": "300",
+          "with_genres": "27|53"
+        },
+        "keywords": []
+      },
+      "tv": {
+        "kind": "tv",
+        "params": {
+          "include_adult": "false",
+          "sort_by": "popularity.desc",
+          "vote_average.gte": "6.2",
+          "with_genres": "9648|10765"
+        },
+        "keywords": [
+          "supernatural",
+          "survival",
+          "suspense"
+        ]
+      }
+    },
+    {
+      "slug": "light",
+      "title": {
+        "en": "Light Hearted",
+        "fr": "Esprit léger"
+      },
+      "movie": {
+        "kind": "movie",
+        "params": {
+          "include_adult": "false",
+          "sort_by": "popularity.desc",
+          "vote_count.gte": "300",
+          "with_genres": "35|10749|16",
+          "with_runtime.lte": "114",
+          "without_genres": "18,10752,27"
+        },
+        "keywords": []
+      },
+      "tv": {
+        "kind": "tv",
+        "params": {
+          "include_adult": "false",
+          "sort_by": "popularity.desc",
+          "vote_count.gte": "100",
+          "with_genres": "35|16",
+          "without_genres": "18,80,10768"
+        },
+        "keywords": []
+      }
+    },
+    {
+      "slug": "family",
+      "title": {
+        "en": "With Family",
+        "fr": "En famille"
+      },
+      "movie": {
+        "kind": "movie",
+        "params": {
+          "include_adult": "false",
+          "sort_by": "popularity.desc",
+          "vote_count.gte": "300",
+          "with_genres": "10751",
+          "without_genres": "27,53,80,10752"
+        },
+        "keywords": []
+      },
+      "tv": {
+        "kind": "tv",
+        "params": {
+          "include_adult": "false",
+          "sort_by": "popularity.desc",
+          "vote_count.gte": "50",
+          "with_genres": "10751|10762",
+          "without_genres": "80,10768,10759"
+        },
+        "keywords": []
+      }
+    },
+    {
+      "slug": "puzzle",
+      "title": {
+        "en": "Mind Games",
+        "fr": "Puzzle mental"
+      },
+      "movie": {
+        "kind": "movie",
+        "params": {
+          "include_adult": "false",
+          "sort_by": "popularity.desc",
+          "vote_average.gte": "7.0",
+          "with_genres": "878|9648"
+        },
+        "keywords": [
+          "dystopia",
+          "mind game",
+          "nonlinear timeline",
+          "plot twist",
+          "time loop",
+          "twist ending"
+        ]
+      },
+      "tv": {
+        "kind": "tv",
+        "params": {
+          "include_adult": "false",
+          "sort_by": "popularity.desc",
+          "vote_average.gte": "7.0",
+          "with_genres": "10765|9648"
+        },
+        "keywords": [
+          "dystopia",
+          "mind game",
+          "nonlinear timeline",
+          "plot twist",
+          "time loop",
+          "twist ending"
+        ]
+      }
+    },
+    {
+      "slug": "emotions",
+      "title": {
+        "en": "All the Feels",
+        "fr": "À fleur de peau"
+      },
+      "movie": {
+        "kind": "movie",
+        "params": {
+          "include_adult": "false",
+          "sort_by": "popularity.desc",
+          "vote_average.gte": "7.2",
+          "vote_count.gte": "500",
+          "with_genres": "18|36|10749"
+        },
+        "keywords": []
+      },
+      "tv": {
+        "kind": "tv",
+        "params": {
+          "include_adult": "false",
+          "sort_by": "popularity.desc",
+          "vote_average.gte": "7.2",
+          "vote_count.gte": "200",
+          "with_genres": "18"
+        },
+        "keywords": []
+      }
+    },
+    {
+      "slug": "adrenaline",
+      "title": {
+        "en": "Adrenaline",
+        "fr": "Adrénaline"
+      },
+      "movie": {
+        "kind": "movie",
+        "params": {
+          "include_adult": "false",
+          "sort_by": "popularity.desc",
+          "vote_average.gte": "6.3",
+          "vote_count.gte": "500",
+          "with_genres": "28|80|53",
+          "without_genres": "16,10751"
+        },
+        "keywords": []
+      },
+      "tv": {
+        "kind": "tv",
+        "params": {
+          "include_adult": "false",
+          "sort_by": "popularity.desc",
+          "vote_count.gte": "100",
+          "with_genres": "10759|80",
+          "without_genres": "16,10751,10762"
+        },
+        "keywords": []
+      }
+    }
+  ],
+  "platforms": [
+    {
+      "slug": "netflix",
+      "label": "Netflix",
+      "providerId": 8,
+      "networks": "213",
+      "companies": "178464",
+      "color": "#831010",
+      "accent": "#E50914"
+    },
+    {
+      "slug": "prime",
+      "label": "Prime Video",
+      "providerId": 119,
+      "networks": "1024",
+      "companies": "20580",
+      "color": "#0B3A5C",
+      "accent": "#00A8E1"
+    },
+    {
+      "slug": "disney",
+      "label": "Disney+",
+      "providerId": 337,
+      "networks": "2739",
+      "companies": null,
+      "color": "#0A1C5C",
+      "accent": "#0E47A1"
+    },
+    {
+      "slug": "max",
+      "label": "HBO Max",
+      "providerId": 1899,
+      "networks": "49|3186",
+      "companies": "7429",
+      "color": "#1E0B5C",
+      "accent": "#5822F5"
+    },
+    {
+      "slug": "hulu",
+      "label": "Hulu",
+      "providerId": 15,
+      "networks": "453",
+      "companies": null,
+      "color": "#0B3A1E",
+      "accent": "#1CE783"
+    },
+    {
+      "slug": "paramount",
+      "label": "Paramount+",
+      "providerId": 531,
+      "networks": "4330",
+      "companies": null,
+      "color": "#0A2A6B",
+      "accent": "#0064FF"
+    },
+    {
+      "slug": "canal",
+      "label": "Canal+",
+      "providerId": 381,
+      "networks": "285",
+      "companies": null,
+      "color": "#111111",
+      "accent": "#4A4A4A"
+    }
+  ],
+  "studios": [
+    {
+      "slug": "disney",
+      "label": "Disney",
+      "companyId": 2
+    },
+    {
+      "slug": "pixar",
+      "label": "Pixar",
+      "companyId": 3
+    },
+    {
+      "slug": "marvel",
+      "label": "Marvel Studios",
+      "companyId": 420
+    },
+    {
+      "slug": "lucasfilm",
+      "label": "Lucasfilm",
+      "companyId": 1
+    },
+    {
+      "slug": "dreamworks",
+      "label": "DreamWorks Animation",
+      "companyId": 521
+    },
+    {
+      "slug": "ghibli",
+      "label": "Studio Ghibli",
+      "companyId": 10342
+    },
+    {
+      "slug": "illumination",
+      "label": "Illumination",
+      "companyId": 6704
+    },
+    {
+      "slug": "warner",
+      "label": "Warner Bros.",
+      "companyId": 174
+    },
+    {
+      "slug": "universal",
+      "label": "Universal",
+      "companyId": 33
+    },
+    {
+      "slug": "a24",
+      "label": "A24",
+      "companyId": 41077
+    }
+  ],
+  "animeGenres": [
+    {
+      "slug": "action",
+      "title": {
+        "en": "Action",
+        "fr": "Action"
+      }
+    },
+    {
+      "slug": "adventure",
+      "title": {
+        "en": "Adventure",
+        "fr": "Aventure"
+      }
+    },
+    {
+      "slug": "comedy",
+      "title": {
+        "en": "Comedy",
+        "fr": "Comédie"
+      }
+    },
+    {
+      "slug": "drama",
+      "title": {
+        "en": "Drama",
+        "fr": "Drame"
+      }
+    },
+    {
+      "slug": "ecchi",
+      "title": {
+        "en": "Ecchi",
+        "fr": "Ecchi"
+      }
+    },
+    {
+      "slug": "fantasy",
+      "title": {
+        "en": "Fantasy",
+        "fr": "Fantastique"
+      }
+    },
+    {
+      "slug": "horror",
+      "title": {
+        "en": "Horror",
+        "fr": "Horreur"
+      }
+    },
+    {
+      "slug": "mahou-shoujo",
+      "title": {
+        "en": "Mahou Shoujo",
+        "fr": "Magical girl"
+      }
+    },
+    {
+      "slug": "mecha",
+      "title": {
+        "en": "Mecha",
+        "fr": "Mecha"
+      }
+    },
+    {
+      "slug": "music",
+      "title": {
+        "en": "Music",
+        "fr": "Musique"
+      }
+    },
+    {
+      "slug": "mystery",
+      "title": {
+        "en": "Mystery",
+        "fr": "Mystère"
+      }
+    },
+    {
+      "slug": "psychological",
+      "title": {
+        "en": "Psychological",
+        "fr": "Psychologique"
+      }
+    },
+    {
+      "slug": "romance",
+      "title": {
+        "en": "Romance",
+        "fr": "Romance"
+      }
+    },
+    {
+      "slug": "sci-fi",
+      "title": {
+        "en": "Sci-Fi",
+        "fr": "Science-fiction"
+      }
+    },
+    {
+      "slug": "slice-of-life",
+      "title": {
+        "en": "Slice of Life",
+        "fr": "Tranche de vie"
+      }
+    },
+    {
+      "slug": "sports",
+      "title": {
+        "en": "Sports",
+        "fr": "Sport"
+      }
+    },
+    {
+      "slug": "supernatural",
+      "title": {
+        "en": "Supernatural",
+        "fr": "Surnaturel"
+      }
+    },
+    {
+      "slug": "thriller",
+      "title": {
+        "en": "Thriller",
+        "fr": "Thriller"
+      }
+    }
+  ],
+  "genres": {
+    "movie": [
+      {
+        "id": "28",
+        "title": {
+          "en": "Action",
+          "fr": "Action"
+        }
+      },
+      {
+        "id": "16",
+        "title": {
+          "en": "Animation",
+          "fr": "Animation"
+        }
+      },
+      {
+        "id": "35",
+        "title": {
+          "en": "Comedy",
+          "fr": "Comédie"
+        }
+      },
+      {
+        "id": "80",
+        "title": {
+          "en": "Crime",
+          "fr": "Policier"
+        }
+      },
+      {
+        "id": "99",
+        "title": {
+          "en": "Documentary",
+          "fr": "Documentaire"
+        }
+      },
+      {
+        "id": "18",
+        "title": {
+          "en": "Drama",
+          "fr": "Drame"
+        }
+      },
+      {
+        "id": "10751",
+        "title": {
+          "en": "Family",
+          "fr": "Famille"
+        }
+      },
+      {
+        "id": "878",
+        "title": {
+          "en": "Science fiction",
+          "fr": "Science-fiction"
+        }
+      },
+      {
+        "id": "27",
+        "title": {
+          "en": "Horror",
+          "fr": "Horreur"
+        }
+      },
+      {
+        "id": "53",
+        "title": {
+          "en": "Thriller",
+          "fr": "Thriller"
+        }
+      }
+    ],
+    "tv": [
+      {
+        "id": "10759",
+        "title": {
+          "en": "Action",
+          "fr": "Action"
+        }
+      },
+      {
+        "id": "16",
+        "title": {
+          "en": "Animation",
+          "fr": "Animation"
+        }
+      },
+      {
+        "id": "35",
+        "title": {
+          "en": "Comedy",
+          "fr": "Comédie"
+        }
+      },
+      {
+        "id": "80",
+        "title": {
+          "en": "Crime",
+          "fr": "Policier"
+        }
+      },
+      {
+        "id": "99",
+        "title": {
+          "en": "Documentary",
+          "fr": "Documentaire"
+        }
+      },
+      {
+        "id": "18",
+        "title": {
+          "en": "Drama",
+          "fr": "Drame"
+        }
+      },
+      {
+        "id": "10751",
+        "title": {
+          "en": "Family",
+          "fr": "Famille"
+        }
+      },
+      {
+        "id": "10765",
+        "title": {
+          "en": "Science fiction",
+          "fr": "Science-fiction"
+        }
+      },
+      {
+        "id": "9648",
+        "title": {
+          "en": "Mystery",
+          "fr": "Mystère"
+        }
+      },
+      {
+        "id": "10762",
+        "title": {
+          "en": "Kids",
+          "fr": "Enfants"
+        }
+      }
+    ]
+  }
+}

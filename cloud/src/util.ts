@@ -10,6 +10,10 @@ export interface Env {
   ACCESS_AUD: string;
   /** The e-mail that becomes the owner on first sign-in. */
   OWNER_EMAIL: string;
+  /** The shared TMDB catalogue key for the web client (openspec web-online). Set with `wrangler secret put TMDB_KEY`. */
+  TMDB_KEY?: string;
+  /** MangaDex scanlation group UUIDs excluded after removal requests; comma-separated public IDs. */
+  MANGADEX_BLOCKED_GROUPS?: string;
 }
 
 /** An answer with a stable error code, as the PC server gives (`{"error": "..."}`). */

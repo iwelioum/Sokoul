@@ -1,7 +1,7 @@
 # Sokoul account cloud
 
-Accounts, devices, history, My List, profiles and keys on Cloudflare (Workers + D1, free plan), so every member
-finds their account on each device, with the owner's PC on or off (`openspec/changes/cloud-accounts`).
+Accounts, devices, history, My List, profiles, sealed keys and the web catalogue on Cloudflare
+(Workers + D1, free plan), with the owner's PC on or off (`cloud-accounts` and `web-online`).
 
 Never here: video, Real-Debrid or IPTV calls, streaming sites. Video goes from each member's provider to their device.
 
@@ -9,7 +9,8 @@ Never here: video, Real-Debrid or IPTV calls, streaming sites. Video goes from e
 
 | Path | Lock | Used by |
 | --- | --- | --- |
-| `/` (the account console, `public/`) | Cloudflare Access | browsers: account, devices, keys (state only), history, members |
+| `/` (the site from `web/`) | Cloudflare Access | browsers: browse, search, titles, seasons, anime, manga, sagas, calendars, history, My List |
+| `/console/` (from `public/`) | Cloudflare Access | browsers: account, devices, keys (state only), history, members |
 | `/web/*` | Cloudflare Access **and** the Worker's own check of the Access assertion | browsers: sign-in, the page that confirms a TV code |
 | `/api/link/start`, `/api/link/poll` | none (a pending link gives nothing until confirmed) | a TV or tablet showing its code |
 | `/api/*` (rest) | bearer session token (SHA-256 stored, 90 days sliding, revocable) | apps and browsers; `GET /api/keys` (values) answers linked devices only, a browser sees `/api/keys/state` |
@@ -37,11 +38,13 @@ They run inside the Workers runtime with a local D1 and test-only values.
    once made), e.g. from PowerShell:
    `[Convert]::ToBase64String((1..32 | % { [byte](Get-Random -Max 256) }))`. Keep a copy offline: without it the
    stored keys cannot be opened (everything else survives).
-6. `npx wrangler deploy`, then in Workers › sokoul-cloud › Settings › Domains add `account.sokoul.example`.
+6. Set `TMDB_KEY` with `npx wrangler secret put TMDB_KEY`. Use the [TMDB API Read Access Token](https://developer.themoviedb.org/docs/authentication-application)
+   from the account's API settings. `npm run deploy` assembles the site and deploys the Worker. In Workers › sokoul-cloud ›
+   Settings › Domains verify `account.sokoul.example`.
 7. Zero Trust › Access › Applications: add a self-hosted application on the whole host `account.sokoul.example`
    (console and `/web`) with the same e-mail rule as Sokoul; copy its audience tag into `ACCESS_AUD`, deploy again. Add a second application on
    `account.sokoul.example/api` and `/health` with a **Bypass** policy (the session token is their lock).
-8. Open `https://account.sokoul.example/` once to check the sign-in (the console), then point the apps at
+8. Open `https://account.sokoul.example/` to check the catalogue and `/console/` for the account, then point the apps at
    `https://account.sokoul.example` (Settings › Account › server address) and link them by code.
 
 ## Inviting a friend
@@ -54,13 +57,22 @@ account is created at that first sign-in.
 
 ```
 npx wrangler d1 migrations apply sokoul-accounts --local --persist-to .d1-local
-npx wrangler dev --local --persist-to .d1-local --var VAULT_KEY:<32 bytes base64> --var OWNER_EMAIL:owner@example.com
+npm run dev -- --local --persist-to .d1-local
 ```
 
-Without Access in front, `/web/session` answers 503; a test session row in the local D1 stands in for the sign-in.
-The catalogue (search, posters, playback) stays on the PC server and the apps: the console never shows it.
+For local experiments, use a private ignored `.dev.vars` with test-only values. Without an Access assertion,
+`/web/session` refuses sign-in. The Worker tests use a generated Access signing key and fixture TMDB answers.
+After production deploy, check the Access challenge for the root, console and assets, a 401 for unauthenticated
+`/api/catalog/` requests, then browse as a real member with the PC server stopped.
 
 ## Limits (free plan, read 2026-11-26)
 
 100 000 requests and 100 000 D1 row writes per day, 500 MB per database. Far above ten people. If a limit is hit,
 the apps keep playing and sync after midnight UTC.
+
+TMDB public metadata may use the edge cache; requests fall back to TMDB if Cache API is unavailable. Member search
+text is excluded from its shared cache. AniList non-search queries use a five-minute bounded isolate cache and
+in-flight coalescing; search requests are not cached. MangaDex chapter and page manifests are fetched on demand;
+the Worker returns validated page URLs while image bytes are fetched directly by the browser from MangaDex. Manga
+work and reader screens credit MangaDex and scanlation groups; the owner applies group removal requests through the
+public `MANGADEX_BLOCKED_GROUPS` UUID list in `wrangler.toml`.

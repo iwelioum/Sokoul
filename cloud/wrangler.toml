@@ -7,15 +7,19 @@ workers_dev = false
 preview_urls = false
 routes = [{ pattern = "account.sokoul.example", custom_domain = true }]
 
-# The account console (public/): static files; the API and the Access door run in the Worker first.
+# The web client and the account console, assembled into site/ by `npm run site` (tools/build-site.mjs); the API
+# and the Access door run in the Worker first.
 [assets]
-directory = "./public"
-run_worker_first = ["/api/*", "/web/*", "/health"]
+directory = "./site"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api", "/api/*", "/web", "/web/*", "/health"]
 
 [vars]
 # The owner's Cloudflare Access team and application audience (public values, not secrets).
 ACCESS_TEAM_DOMAIN = "your-team.cloudflareaccess.com"
 ACCESS_AUD = "your-access-application-aud"
+# MangaDex scanlation group UUIDs removed after a request, comma-separated; never a credential.
+MANGADEX_BLOCKED_GROUPS = ""
 
 [[d1_databases]]
 binding = "DB"
@@ -24,4 +28,4 @@ database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
 
 # Secrets, never here: `npx wrangler secret put VAULT_KEY` (32 random bytes, base64) and
-# `npx wrangler secret put OWNER_EMAIL` (the e-mail that becomes the owner on first sign-in; kept out of git).
+# `npx wrangler secret put OWNER_EMAIL` (first owner e-mail) and `npx wrangler secret put TMDB_KEY` (API Read Access Token).
