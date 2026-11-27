@@ -1124,3 +1124,19 @@ Up and down to move · OK to put down	Hoch und runter zum Verschieben · OK zum 
 Up and down to move · Right to remove · OK to put down	Hoch und runter zum Verschieben · Rechts zum Entfernen · OK zum Ablegen
 Your online account: the address its owner gave you (account.… ). The home PC: 127.0.0.1:25570 on that PC, or its Wi-Fi address shown in the server's window.	Dein Online-Konto: die Adresse, die dir sein Besitzer gegeben hat (account.…). Der PC zu Hause: 127.0.0.1:25570 auf diesem PC oder seine WLAN-Adresse, die im Serverfenster angezeigt wird.
 Zapping	Zappen
+Allow Sokoul to install apps, then press again	Erlaube Sokoul, Apps zu installieren, und drücke erneut
+Confirm on the screen Android shows	Bestätige auf dem Bildschirm von Android
+Downloading {1}…	{1} wird geladen…
+Not offered on this build	In diesem Build nicht angeboten
+Refused: not signed like this app	Abgelehnt: nicht wie diese App signiert
+Sign in to your Sokoul server	Melde dich bei deinem Sokoul-Server an
+Subtitle accounts	Untertitel-Konten
+The download stopped.	Der Download wurde abgebrochen.
+The file does not match the signed version: it was deleted.	Die Datei passt nicht zur signierten Version: Sie wurde gelöscht.
+The home server did not answer.	Der Server zu Hause hat nicht geantwortet.
+The installation did not start	Die Installation hat nicht begonnen
+The published version is not signed by you: it is ignored.	Die veröffentlichte Version ist nicht von dir signiert: Sie wird ignoriert.
+Up to date	Aktuell
+Update	Update
+Update with .\tools\install-desktop.ps1	Mit .\tools\install-desktop.ps1 aktualisieren
+Version {1} available	Version {1} verfügbar

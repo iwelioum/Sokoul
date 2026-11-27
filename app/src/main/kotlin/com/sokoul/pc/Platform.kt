@@ -14,6 +14,17 @@ object Platform {
 
     const val IS_TV = false
 
+    /** This app and its version, sent as `Sokoul-Client` (updates-and-recovery D3). */
+    fun clientName(): String = "pc/${BuildInfo.VERSION} (${BuildInfo.VERSION_CODE})"
+
+    /** The PC app is updated with tools/install-desktop.ps1, where the server runs: it only says a version exists. */
+    const val CAN_INSTALL_UPDATES = false
+
+    @Suppress("UNUSED_PARAMETER")
+    fun installUpdate(apk: java.io.File): com.sokoul.pc.update.InstallOutcome = com.sokoul.pc.update.InstallOutcome.Unsupported
+
+    fun updateCacheDir(): java.io.File = java.io.File(System.getProperty("java.io.tmpdir"), "sokoul-updates")
+
     /** Windows exposes no single switch Java can read reliably: the PC keeps its motion (settings-redesign D8). */
     fun reducedMotion(): Boolean = false
     @Volatile private var playerBackHandler: (() -> Unit)? = null

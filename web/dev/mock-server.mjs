@@ -253,7 +253,7 @@ async function api(req, res, url) {
     alerts: [{ id: 'domain_soon', level: 'warning', days: 20 }, { id: 'no_recent_backup', level: 'warning' }],
     members: { total: 3, devices: 5, invites: 1 }, backups: { count: 2, newestAt: Date.now() - 9 * 86400000 },
     domain: { renewBy: '2026-12-16', daysLeft: 20 }, remoteOff: mockAdmin.remoteOff, log: mockAdmin.log,
-    providers: mockProviders,
+    providers: mockProviders, clients: [{ client: 'tv/1.1.0 (10100)', devices: 2 }, { client: 'tablet/1.0.0 (10000)', devices: 1 }, { client: '', devices: 2 }],
   });
   // Phase 6 providers: the registry's shape, demo use; the switch kept in memory.
   if (p === '/api/providers' && req.method === 'GET') return send(res, 200, mockProviders.map(({ calls, failures, resting, ...rest }) => ({ ...rest, sends: '', terms: null, access: rest.rights === 'unverified_site' ? rest.access : null })));

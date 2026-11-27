@@ -25,6 +25,9 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 // API keys (sokoul.key.*) come from this checkout's local.properties or an explicit SOKOUL_KEYS_FILE.
 // The generated class stays in the build folder: never committed or printed.
 val keysDir = layout.buildDirectory.dir("generated/keys")
+// The apps' version, from gradle.properties (updates-and-recovery): 1.2.3 gives the code 10203.
+val sokoulVersion = providers.gradleProperty("sokoul.version").get()
+val sokoulVersionCode = sokoulVersion.split('.').map { it.toInt() }.let { p -> (p + List(3 - p.size) { 0 }).let { it[0] * 10_000 + it[1] * 100 + it[2] } }
 val generateDesktopKeys = tasks.register("generateDesktopKeys") {
     // Build inputs come from this checkout or an explicitly configured external key file.
     val candidates = listOfNotNull(
@@ -35,6 +38,7 @@ val generateDesktopKeys = tasks.register("generateDesktopKeys") {
     // SOKOUL_NO_KEYS=1: a build for someone else carries no key at all (tools/build-friend.ps1).
     val noKeys = System.getenv("SOKOUL_NO_KEYS") == "1"
     inputs.property("noKeys", noKeys)
+    inputs.property("version", sokoulVersion)
     inputs.files(listOf(props).filter { it.exists() && !noKeys })
     outputs.dir(keysDir)
     doLast {
@@ -50,6 +54,13 @@ val generateDesktopKeys = tasks.register("generateDesktopKeys") {
             "package com.sokoul.desktop.data\n\n" +
                 "/** Generated at build time: never commit, never log. */\n" +
                 "internal object DesktopKeys {\n    val all: Map<String, String> = mapOf(\n$body\n    )\n}\n",
+        )
+        val info = keysDir.get().file("com/sokoul/pc/BuildInfo.kt").asFile
+        info.parentFile.mkdirs()
+        info.writeText(
+            "package com.sokoul.pc\n\n" +
+                "/** Generated at build time from gradle.properties (sokoul.version). */\n" +
+                "object BuildInfo {\n    const val VERSION = \"$sokoulVersion\"\n    const val VERSION_CODE = $sokoulVersionCode\n}\n",
         )
     }
 }
@@ -122,7 +133,7 @@ compose.desktop {
         jvmArgs += listOf("-Xmx1g", "-Dfile.encoding=UTF-8")
         nativeDistributions {
             packageName = "Sokoul PC"
-            packageVersion = "1.0.0"
+            packageVersion = sokoulVersion
             vendor = "Sokoul"
             // libVLC is bundled into the distribution by bundleVlcResources (Windows) or the app resources (macOS).
             modules("java.instrument", "java.sql", "java.naming", "jdk.crypto.ec", "jdk.unsupported", "jdk.localedata", "jdk.httpserver")

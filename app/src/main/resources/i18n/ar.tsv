@@ -1124,3 +1124,19 @@ Up and down to move · OK to put down	أعلى وأسفل للتحريك · OK �
 Up and down to move · Right to remove · OK to put down	أعلى وأسفل للتحريك · يمين للإزالة · OK للوضع
 Your online account: the address its owner gave you (account.… ). The home PC: 127.0.0.1:25570 on that PC, or its Wi-Fi address shown in the server's window.	حسابك على الإنترنت: العنوان الذي أعطاك إياه مالكه (account.…). حاسوب المنزل: ‎127.0.0.1:25570 على ذلك الحاسوب، أو عنوان Wi-Fi الظاهر في نافذة الخادم.
 Zapping	التنقل بين القنوات
+Allow Sokoul to install apps, then press again	اسمح لـ Sokoul بتثبيت التطبيقات، ثم اضغط مرة أخرى
+Confirm on the screen Android shows	أكّد على الشاشة التي يعرضها Android
+Downloading {1}…	جارٍ تنزيل {1}…
+Not offered on this build	غير متاح في هذا الإصدار
+Refused: not signed like this app	مرفوض: غير موقّع مثل هذا التطبيق
+Sign in to your Sokoul server	سجّل الدخول إلى خادم Sokoul الخاص بك
+Subtitle accounts	حسابات الترجمة
+The download stopped.	توقف التنزيل.
+The file does not match the signed version: it was deleted.	الملف لا يطابق الإصدار الموقّع: تم حذفه.
+The home server did not answer.	لم يستجب خادم المنزل.
+The installation did not start	لم يبدأ التثبيت
+The published version is not signed by you: it is ignored.	الإصدار المنشور غير موقّع منك: تم تجاهله.
+Up to date	محدّث
+Update	تحديث
+Update with .\tools\install-desktop.ps1	حدّث باستخدام .\tools\install-desktop.ps1
+Version {1} available	الإصدار {1} متاح

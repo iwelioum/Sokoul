@@ -14,6 +14,23 @@ object Platform {
 
     const val IS_TV = true
 
+    /** This app and its version, sent as `Sokoul-Client` (updates-and-recovery D3): the tablet and the TV share the APK. */
+    fun clientName(): String = (if (com.sokoul.pc.ui.Form.tablet) "tablet" else "tv") + "/${BuildInfo.VERSION} (${BuildInfo.VERSION_CODE})"
+
+    const val CAN_INSTALL_UPDATES = true
+
+    /** A verified file to Android's installer: same app, newer, same signer, or nothing is installed. */
+    fun installUpdate(apk: File): com.sokoul.pc.update.InstallOutcome =
+        when (com.sokoul.tv.UpdateInstaller.install(TvApp.context, apk)) {
+            com.sokoul.tv.UpdateInstaller.Outcome.Started -> com.sokoul.pc.update.InstallOutcome.Started
+            com.sokoul.tv.UpdateInstaller.Outcome.NeedsPermission -> com.sokoul.pc.update.InstallOutcome.NeedsPermission
+            com.sokoul.tv.UpdateInstaller.Outcome.WrongSigner -> com.sokoul.pc.update.InstallOutcome.WrongSigner
+            com.sokoul.tv.UpdateInstaller.Outcome.NotNewer -> com.sokoul.pc.update.InstallOutcome.NotNewer
+            com.sokoul.tv.UpdateInstaller.Outcome.Failed -> com.sokoul.pc.update.InstallOutcome.Failed
+        }
+
+    fun updateCacheDir(): File = File(TvApp.context.cacheDir, "updates-cache")
+
     /** Android's "Remove animations" (animator duration scale 0): Sokoul's own motion stops too (settings-redesign D8). */
     fun reducedMotion(): Boolean = runCatching {
         android.provider.Settings.Global.getFloat(TvApp.context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f

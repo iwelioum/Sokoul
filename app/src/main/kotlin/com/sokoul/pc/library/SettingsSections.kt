@@ -116,6 +116,8 @@ class SettingsHooks(
     val liveTv: com.sokoul.pc.live.LiveTvSettings? = null,
     /** Opens one of the TV page's panels ("organize", "account") on the TV page. */
     val onTvPanel: ((String) -> Unit)? = null,
+    /** Signed updates from the home server (updates-and-recovery); null hides the row (tests, builds without a key). */
+    val updates: com.sokoul.pc.update.UpdateController? = null,
 )
 
 private val ON_OFF = listOf(true, false)
@@ -606,7 +608,14 @@ internal fun LanguagePane(prefs: DesktopPrefs, hooks: SettingsHooks) {
 /** What this is, where its data lives, the credits, and the actions that clean up. */
 @Composable
 internal fun AboutPane(hooks: SettingsHooks) {
-    RowGroup { InfoRow(L("Application", "Application").text(), if (com.sokoul.pc.Platform.IS_TV) "Sokoul TV" else "Sokoul PC") }
+    RowGroup {
+        InfoRow(L("Application", "Application").text(), (if (com.sokoul.pc.Platform.IS_TV) "Sokoul TV" else "Sokoul PC") + " · " + com.sokoul.pc.BuildInfo.VERSION)
+        hooks.updates?.let { updates ->
+            // The signed version published on the home server: a press checks again, or installs the one offered.
+            SettingsRow(L("Update", "Mise à jour").text(), updates.summary(), updates.offersInstall, remember { FocusRequester() },
+                { if (updates.offersInstall) updates.installAvailable() else updates.check() }, "about-update")
+        }
+    }
     val done = L("Done", "Fait").text()
     RowGroup(L("Maintenance", "Maintenance").text()) {
         ConfirmRow(L("Clear the catalogue cache", "Vider le cache du catalogue").text(), "about-clear-cache", done,

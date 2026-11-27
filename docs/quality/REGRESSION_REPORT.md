@@ -3,6 +3,23 @@
 One section per phase of the private-infrastructure plan, newest first. Each records what was run, on which commit,
 and the result. A failure that existed before a change is listed as "baseline", never hidden.
 
+## Phase 8, updates and recovery — 2026-11-27
+
+Change: `openspec/changes/updates-and-recovery`.
+
+| Suite | Command | Result |
+| --- | --- | --- |
+| Server | `gradlew :server:test` | 162 tests, **0 failures** (155 before). New: BackupTest (4), UpdatesTest (4). |
+| App | `gradlew :app:test` | 691 tests, 3 skipped, **0 failures** (688 before). New: UpdaterTest (3). |
+| Backup end to end | built server, separate data folder | `server backup` then `server restore`: database restored, previous one kept aside. A changed byte: `wrong_key_or_changed`, nothing touched. |
+| APK | `apksigner verify`, `aapt2 dump badging` | 1.1.0 (10100), v2 and v3 signatures, same certificate as the installed apps. |
+| Translations | `tools/i18n-extract.py`, `i18n-check.py` | 16 new texts in 7 languages. |
+
+Not checked yet (done with the installs at the end):
+- an update installed on the TV and the tablet through Android's installer;
+- the daily backup on the live server;
+- `server.ps1 restore` with the scheduled task.
+
 ## Phase 6, providers in the control centre — 2026-11-27
 
 - **Server:** `:server:test` ran 155 tests, 0 failures (150 at Phase 6). New: ProviderControlTest. `ProviderPolicyTest`

@@ -153,6 +153,8 @@ export async function render({ root, signal }) {
     const people = h('section', h('h2.section-title', t('adminPeople')), h('ul.list',
       row(count('adminMembersCount', members.total), count('adminDevicesCount', members.devices)),
       row(count('adminInvitesCount', members.invites), null),
+      // The app versions in use (Sokoul-Client), newest devices first; a device that never said is "unknown".
+      ...(data.clients || []).map((c) => row(c.client ? c.client.replace('/', ' ') : t('adminClientUnknown'), count('adminDevicesCount', c.devices))),
       h('li', h('a.list-row.list-link', { href: '#/account' }, h('div.list-main', h('div.list-label', t('adminManageMembers'))), icon('chevron', 'list-chevron')))));
 
     const backupSection = h('section', h('h2.section-title', t('adminBackups')), h('ul.list',

@@ -131,6 +131,24 @@ class AppDeps(
     val bridge by lazy { com.sokoul.pc.control.AppBridge(this) }
     /** This device's Sokoul account on the private server; `account.session()` is what sync will call with. */
     val account by lazy { com.sokoul.pc.account.SokoulAccount(com.sokoul.pc.account.DbAccountStore(db), smallHttp) }
+    /** Signed updates from the home server (updates-and-recovery D4); off when this build carries no update key. */
+    val updates: com.sokoul.pc.update.UpdateController by lazy {
+        val source = object : com.sokoul.pc.update.UpdateSource {
+            override fun signedIn(): Boolean = account.session() != null
+            override suspend fun manifest(app: String): com.sokoul.pc.update.SignedManifest? =
+                when (val r = account.updateManifest(app)) {
+                    is com.sokoul.pc.account.AccountResult.Ok -> r.value
+                    is com.sokoul.pc.account.AccountResult.Failed -> throw java.io.IOException(r.problem.code)
+                }
+            override suspend fun download(app: String, target: java.io.File) {
+                if (!account.downloadUpdate(app, target)) throw java.io.IOException("download")
+            }
+        }
+        val updater = com.sokoul.pc.update.AppUpdater(
+            source, com.sokoul.desktop.data.DesktopKeys.all["update_public"], com.sokoul.pc.BuildInfo.VERSION_CODE, com.sokoul.pc.Platform.updateCacheDir(),
+        )
+        com.sokoul.pc.update.UpdateController(updater, scope, com.sokoul.pc.Platform::installUpdate)
+    }
     /**
      * Profiles, resume points, My List and alerts across the account's devices (Lot 6). Does nothing signed out; only
      * [realDeps] starts it, so tests and renders never reach a server.
@@ -469,6 +487,8 @@ private fun MainInterface(deps: AppDeps, onProfiles: () -> Unit = {}, onSourcesS
     var tvPanel by remember { mutableStateOf<String?>(null) }
     var settingsPane by remember { mutableStateOf(if (deps.languageReturn) "language" else "accounts") }
     LaunchedEffect(Unit) { deps.languageReturn = false }
+    // One look at the home server for a newer signed version, at launch (updates-and-recovery).
+    LaunchedEffect(Unit) { deps.updates.check() }
     var catalogRevision by remember { mutableStateOf(0) }
     val overlays = remember { mutableStateListOf<Overlay>() }
     // Pages that fill the screen: nothing below them is drawn (it stays composed, with its state and focus). The TV drew
@@ -861,6 +881,7 @@ private fun MainInterface(deps: AppDeps, onProfiles: () -> Unit = {}, onSourcesS
                     profile = deps.profiles.current, onProfiles = onProfiles, initialPane = settingsPane,
                     initialRow = settingsRow, onInitialRowShown = { settingsRow = null },
                     hooks = com.sokoul.pc.library.SettingsHooks(
+                        updates = deps.updates,
                         menu = allEntries.map { it.id to it.label },
                         onChanged = deps::uiChanged,
                         onLanguage = deps::languageChanged,

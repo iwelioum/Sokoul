@@ -1124,3 +1124,19 @@ Up and down to move · OK to put down	Omhoog en omlaag om te verplaatsen · OK o
 Up and down to move · Right to remove · OK to put down	Omhoog en omlaag om te verplaatsen · Rechts om te verwijderen · OK om neer te zetten
 Your online account: the address its owner gave you (account.… ). The home PC: 127.0.0.1:25570 on that PC, or its Wi-Fi address shown in the server's window.	Je online account: het adres dat de eigenaar je gaf (account.…). De pc thuis: 127.0.0.1:25570 op die pc, of het wifi-adres in het servervenster.
 Zapping	Zappen
+Allow Sokoul to install apps, then press again	Sta Sokoul toe apps te installeren en druk opnieuw
+Confirm on the screen Android shows	Bevestig op het scherm van Android
+Downloading {1}…	{1} downloaden…
+Not offered on this build	Niet aangeboden in deze build
+Refused: not signed like this app	Geweigerd: niet ondertekend zoals deze app
+Sign in to your Sokoul server	Log in op je Sokoul-server
+Subtitle accounts	Ondertitelaccounts
+The download stopped.	De download is gestopt.
+The file does not match the signed version: it was deleted.	Het bestand komt niet overeen met de ondertekende versie: het is verwijderd.
+The home server did not answer.	De server thuis antwoordde niet.
+The installation did not start	De installatie is niet gestart
+The published version is not signed by you: it is ignored.	De gepubliceerde versie is niet door jou ondertekend: ze wordt genegeerd.
+Up to date	Bijgewerkt
+Update	Update
+Update with .\tools\install-desktop.ps1	Bijwerken met .\tools\install-desktop.ps1
+Version {1} available	Versie {1} beschikbaar

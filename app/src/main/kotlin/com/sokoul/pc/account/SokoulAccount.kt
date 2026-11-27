@@ -293,6 +293,36 @@ class SokoulAccount(
     suspend fun putWithSession(path: String, body: String, expectedSession: String? = null): AccountResult<String> =
         authed(Request.Builder().put(body.toRequestBody(JSON_TYPE)), path, expectedSession) { it }
 
+    /** The signed update for [app] (updates-and-recovery D4); Ok(null) when the server publishes none. */
+    suspend fun updateManifest(app: String): AccountResult<com.sokoul.pc.update.SignedManifest?> =
+        when (val r = authed(Request.Builder().get(), "/api/updates/$app") { json.decodeFromString<com.sokoul.pc.update.SignedManifest>(it) }) {
+            is AccountResult.Ok -> r
+            is AccountResult.Failed -> if (r.problem.code == "no_update") AccountResult.Ok(null) else r
+        }
+
+    /** Streams the published file for [app] into [target]; false on any failure (the caller deletes the rest). */
+    suspend fun downloadUpdate(app: String, target: java.io.File): Boolean = withContext(Dispatchers.IO) {
+        val base = server ?: return@withContext false
+        val s = session() ?: return@withContext false
+        val request = Request.Builder().url("$base/api/updates/$app/file")
+            .header("Authorization", "Bearer " + s.token.reveal())
+            .header("Sokoul-Api", SOKOUL_API.toString())
+            .header("Sokoul-Client", com.sokoul.pc.Platform.clientName())
+            .build()
+        try {
+            // A file of tens of megabytes, maybe through the tunnel: no overall time limit, only a stalled read stops it.
+            http.newBuilder().callTimeout(0, java.util.concurrent.TimeUnit.SECONDS).readTimeout(60, java.util.concurrent.TimeUnit.SECONDS).build()
+                .newCall(request).execute().use { resp ->
+                    if (!resp.isSuccessful) return@use false
+                    val body = resp.body ?: return@use false
+                    target.outputStream().use { out -> body.byteStream().copyTo(out) }
+                    true
+                }
+        } catch (_: IOException) {
+            false
+        }
+    }
+
     /** A call with this device's session. A `401` means the session is gone: the device forgets it. */
     private suspend fun <T> authed(builder: Request.Builder, path: String, expectedSession: String? = null, read: (String) -> T): AccountResult<T> {
         if (server == null) return AccountResult.Failed(Problems.noServer)
@@ -322,7 +352,8 @@ class SokoulAccount(
     private suspend fun call(request: Request): Call = withContext(Dispatchers.IO) {
         try {
             // Sokoul-Api: the API this app speaks; a server that no longer serves it answers 426 client_too_old.
-            http.newCall(request.newBuilder().header("Sokoul-Api", SOKOUL_API.toString()).build()).execute().use { resp ->
+            // Sokoul-Client: this app and its version, listed in the owner's control centre (updates-and-recovery).
+            http.newCall(request.newBuilder().header("Sokoul-Api", SOKOUL_API.toString()).header("Sokoul-Client", com.sokoul.pc.Platform.clientName()).build()).execute().use { resp ->
                 val body = resp.body?.string().orEmpty()
                 val code = if (resp.isSuccessful) null else runCatching { json.decodeFromString<ErrorAnswer>(body).error }.getOrNull()
                 Call.Answer(resp.code, body, code, resp.header("Retry-After")?.trim()?.toLongOrNull())

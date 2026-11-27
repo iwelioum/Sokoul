@@ -81,6 +81,7 @@ All sports	Tous les sports
 All the Feels	À fleur de peau
 All titles	Tous les titres
 All Versions	Toutes les versions
+Allow Sokoul to install apps, then press again	Autorisez Sokoul à installer des applis, puis appuyez à nouveau
 Already in your favourites.	Déjà dans vos favoris.
 Already seen	Déjà vu
 Also by {1}	Aussi de {1}
@@ -244,6 +245,7 @@ Competitions	Compétitions
 Configure later	Configurer plus tard
 Configure your Sokoul server and access key in Credentials.	Configurez le serveur Sokoul et sa clé dans les Identifiants.
 Confirm delete	Confirmer la suppression
+Confirm on the screen Android shows	Confirmez sur l'écran d'Android
 Connect the Sokoul server	Connecter le serveur Sokoul
 Connected as {1}	Connecté en tant que {1}
 Connected to 	Connecté à 
@@ -296,6 +298,7 @@ Double page	Double page
 Double page, right to left	Double page, sens japonais
 Download started.	Téléchargement démarré.
 downloading %d %%	téléchargement %d %%
+Downloading {1}…	Téléchargement de la {1}…
 Drama	Drame
 Drama & Romance	Drame et romance
 Each source brings something different. Add one, several or none: you can finish later in Settings.	Chaque source apporte quelque chose de différent. Ajoutez-en une, plusieurs ou aucune : vous pourrez compléter plus tard dans Réglages.
@@ -656,6 +659,7 @@ Not available on a kids profile ({1})	Indisponible sur un profil enfant ({1})
 Not available to read here	Pas disponible à la lecture ici
 Not connected	Non connecté
 Not Now	Plus tard
+Not offered on this build	Non proposée sur cette version
 Not set	Non renseigné
 Not synced yet	Pas encore synchronisé
 Not synced: {1}	Pas synchronisé : {1}
@@ -855,6 +859,7 @@ Refresh	Actualiser
 Refresh subscription	Actualiser l’abonnement
 Refresh TV guide	Actualiser le guide TV
 Refused by the host	Refusé par l'hébergeur
+Refused: not signed like this app	Refusée : pas signée comme cette appli
 Regular	Habitué
 Release calendar	Calendrier des sorties
 Release Order	Ordre de sortie
@@ -973,6 +978,7 @@ Shown	Affichée
 Sign in	Se connecter
 Sign in from your phone: no key to type.	Connectez-vous depuis votre téléphone : aucune clé à saisir.
 Sign in to your Sokoul account, then check this code:	Connectez-vous à votre compte Sokoul, puis vérifiez ce code :
+Sign in to your Sokoul server	Connectez-vous à votre serveur Sokoul
 Sign in with my name	Me connecter avec mon nom
 Sign in with Real-Debrid	Se connecter avec Real-Debrid
 Sign out of this device	Déconnecter cet appareil
@@ -1044,6 +1050,7 @@ Subscription	Abonnement
 Subscription active	Abonnement actif
 Subscription and guide	Abonnement et guide
 Subscription saved	Abonnement enregistré
+Subtitle accounts	Comptes de sous-titres
 Subtitle background	Fond des sous-titres
 Subtitle colour	Couleur des sous-titres
 Subtitle font	Police des sous-titres
@@ -1075,7 +1082,9 @@ The collection changed. Cancel and try again.	La collection a changé. Annulez e
 The complete programme is scheduled, with a 2 minute lead-in and a 5 minute safety margin.	L’émission complète est planifiée, avec 2 minutes d’avance et 5 minutes de marge.
 The connection was interrupted.	La connexion a été interrompue.
 The display settings are the accent, the menu, the home rows, the subtitle style and the screensaver. Keys, accounts and playback choices are kept.	L'affichage, ce sont l'accent, le menu, les rangées de l'accueil, le style des sous-titres et l'économiseur. Clés, comptes et choix de lecture sont conservés.
+The download stopped.	Le téléchargement s'est arrêté.
 The Faces	Les visages
+The file does not match the signed version: it was deleted.	Le fichier ne correspond pas à la version signée : il a été supprimé.
 the file was not the film	le fichier n'était pas le film
 the file was not the right length	le fichier n'avait pas la bonne durée
 The Films	Les films
@@ -1083,7 +1092,9 @@ The first account can only be created on the PC that runs the server.	Le premier
 The first account of the server. Choose a passphrase of at least 12 characters: a few words you will remember.	Le premier compte du serveur. Choisissez une phrase secrète d'au moins 12 caractères : quelques mots dont vous vous souviendrez.
 The first language a version offers is played. Original audio is the language the work was made in. Every version and track stays available in the player.	La première langue qu'une version propose est lue. L'audio original est la langue dans laquelle l'œuvre a été faite. Toutes les versions et pistes restent disponibles dans le lecteur.
 The format applies the next time a channel opens; local recording needs MPEG-TS. The offset shifts the stored guide at once.	Le format s'applique à la prochaine chaîne ouverte ; l'enregistrement local demande MPEG-TS. Le décalage déplace aussitôt le guide enregistré.
+The home server did not answer.	Le serveur de la maison n'a pas répondu.
 The Honors	Le palmarès
+The installation did not start	L'installation n'a pas démarré
 The IPTV provider just refused a connection. Try again in %d s.	Le fournisseur IPTV vient de refuser une connexion. Réessaie dans %d s.
 The IPTV server refused these credentials or did not respond.	Le serveur IPTV a refusé ces identifiants ou n'a pas répondu.
 The language of Sokoul.	La langue de Sokoul.
@@ -1096,6 +1107,7 @@ The passphrase needs at least 12 characters.	La phrase secrète doit faire au mo
 The playback engine was not found.	Le moteur de lecture est introuvable.
 the previous one failed	la précédente a échoué
 The provider stream could not be opened. Try again.	Le flux du fournisseur n’a pas pu être ouvert. Réessayez.
+The published version is not signed by you: it is ignored.	La version publiée n'est pas signée par vous : elle est ignorée.
 The recording could not be started.	Impossible de démarrer l’enregistrement.
 The recording is still growing	L’enregistrement est toujours en cours
 The server doesn't answer. Check the address and the port, then try again.	Le serveur ne répond pas. Vérifiez l'adresse et le port, puis réessayez.
@@ -1227,7 +1239,10 @@ until 	jusqu'au
 Up and down to move · OK to put down	Haut et bas pour déplacer · OK pour poser
 Up and down to move · Right to remove · OK to put down	Haut et bas pour déplacer · Droite pour retirer · OK pour poser
 Up for playback controls	Vers le haut pour les commandes de lecture
+Up to date	À jour
 Upcoming	À venir
+Update	Mise à jour
+Update with .\tools\install-desktop.ps1	Mettez à jour avec .\tools\install-desktop.ps1
 Updated at 	Mis à jour à 
 Updating…	Mise à jour…
 USB storage	Stockage USB
@@ -1244,6 +1259,7 @@ Uses the provider connection and recording storage	Utilise la connexion du fourn
 USUAL BROADCASTER	DIFFUSEUR HABITUEL
 Usually on 	Habituellement sur 
 Version %d of %d	Version %d sur %d
+Version {1} available	Version {1} disponible
 Versions	Versions
 Versions are still arriving…	Les versions arrivent encore…
 Very large	Très grande

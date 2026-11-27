@@ -1,3 +1,4 @@
+import java.util.Properties as ReleaseProps
 // Sokoul on Google TV: the screens of :app, with Media3 instead of libVLC. Installs beside the old app, which it never touches.
 plugins {
     alias(libs.plugins.android.application)
@@ -74,8 +75,10 @@ android {
         // which MainActivity maps to Escape for every screen. It needs Back moved to OnBackPressedDispatcher (or
         // android:enableOnBackInvokedCallback="false" as a stopgap) and a check on an Android 16 device first.
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        // One version for every app, from gradle.properties (updates-and-recovery): 1.2.3 gives the code 10203.
+        val version = providers.gradleProperty("sokoul.version").get()
+        versionName = version
+        versionCode = version.split('.').map { it.toInt() }.let { p -> (p + List(3 - p.size) { 0 }).let { it[0] * 10_000 + it[1] * 100 + it[2] } }
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
         // c++_shared: libcurl-impersonate needs libc++_shared.so, packaged only when the native build asks for it.
         externalNativeBuild { cmake { arguments += "-DANDROID_STL=c++_shared"; arguments += "-DCURL_IMPERSONATE_ROOT=${curlRoot.get().asFile.absolutePath.replace('\\', '/')}" } }
@@ -85,12 +88,29 @@ android {
     System.getenv("SOKOUL_DEBUG_KEYSTORE")?.let { path ->
         signingConfigs.getByName("debug").storeFile = file(path)
     }
+    // Release signing from a private file outside the repository (updates-and-recovery): it names the key the owner's
+    // devices already trust, so an update installs over the app and keeps its data. Without it, the debug key as before.
+    val releaseSigning = listOfNotNull(
+        System.getenv("SOKOUL_RELEASE_SIGNING")?.let(::File),
+        // USERPROFILE first: tools/gradle-windows.ps1 points user.home at an isolated folder.
+        System.getenv("USERPROFILE")?.let { File(it, ".sokoul-private/release-signing.properties") },
+        File(System.getProperty("user.home"), ".sokoul-private/release-signing.properties"),
+    ).firstOrNull { it.isFile }?.let { f -> ReleaseProps().also { p -> f.inputStream().use { p.load(it) } } }
+    if (releaseSigning != null) {
+        signingConfigs.create("release") {
+            storeFile = file(releaseSigning.getProperty("storeFile"))
+            storePassword = releaseSigning.getProperty("storePassword")
+            keyAlias = releaseSigning.getProperty("keyAlias")
+            keyPassword = releaseSigning.getProperty("keyPassword")
+            enableV2Signing = true
+            enableV3Signing = true
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = true
             proguardFiles("proguard-rules.pro")
-            // Installed by hand on the user's own TV.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
     // AGP 9's source sets take plain directories (no providers, no exclude patterns): OneDrive's "- Copie" duplicates are
