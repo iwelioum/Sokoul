@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -38,7 +41,12 @@ fun UpdateRequiredScreen(updates: UpdateController) {
     val version = updates.required?.versionName.orEmpty()
     val notes = updates.required?.notes?.takeIf { it.isNotBlank() }
     val button = remember { FocusRequester() }
-    val busy = updates.state is UpdateState.Downloading || updates.state is UpdateState.Checking
+    // While Android installs (no dialog once Sokoul is its own installer), there is nothing to press: the button
+    // comes back only if nothing happened after a while (a cancelled dialog).
+    val installing = (updates.state as? UpdateState.Installing)?.outcome == InstallOutcome.Started
+    var waited by remember(updates.state) { mutableStateOf(false) }
+    if (installing) LaunchedEffect(updates.state) { kotlinx.coroutines.delay(30_000); waited = true }
+    val busy = updates.state is UpdateState.Downloading || updates.state is UpdateState.Checking || installing && !waited
     Box(
         Modifier
             .fillMaxSize()

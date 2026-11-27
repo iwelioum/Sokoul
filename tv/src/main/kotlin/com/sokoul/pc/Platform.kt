@@ -97,7 +97,10 @@ object Platform {
             com.sokoul.pc.startup.PermissionNeed(
                 "alarms",
                 com.sokoul.pc.data.L("Record on time", "Enregistrer à l'heure exacte"),
-                com.sokoul.pc.data.L("Live TV recordings start to the minute, even when the TV sleeps.", "Les enregistrements de la TV en direct démarrent à la minute près, même TV en veille."),
+                com.sokoul.pc.data.L(
+                    "Live TV recordings start to the minute, even when the TV sleeps. On the page, turn on the Sokoul line.",
+                    "Les enregistrements de la TV en direct démarrent à la minute près, même TV en veille. Sur la page, activez la ligne Sokoul.",
+                ),
                 required = false,
             ),
         )

@@ -63,6 +63,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Opened by Android's installer: a confirmation to show, or the new version starting (forced-updates).
+        UpdateInstaller.onStatus(this, intent)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (com.sokoul.pc.Platform.dispatchPlayerBack()) return
@@ -212,6 +214,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (UpdateInstaller.onStatus(this, intent)) return
         WatchNext.requestOf(intent.data)?.let { link = it }
     }
 

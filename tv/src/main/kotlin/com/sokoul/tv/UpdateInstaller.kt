@@ -22,6 +22,25 @@ import java.security.MessageDigest
 object UpdateInstaller {
     enum class Outcome { Started, NeedsPermission, WrongSigner, NotNewer, Failed }
 
+    /** The action of the intent Android's installer sends back to MainActivity. */
+    const val ACTION_STATUS = "com.sokoul.tv.UPDATE_STATUS"
+
+    /** MainActivity's part: Android asks the person to confirm (the first update after an install by adb or file). */
+    fun onStatus(activity: android.app.Activity, intent: Intent): Boolean {
+        if (intent.action != ACTION_STATUS) return false
+        when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+            PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                @Suppress("DEPRECATION")
+                val confirm = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+                else intent.getParcelableExtra(Intent.EXTRA_INTENT)
+                confirm?.let { activity.startActivity(it) }
+            }
+            PackageInstaller.STATUS_SUCCESS -> Log.i("SokoulUpdate", "installed")
+            else -> Log.w("SokoulUpdate", "install refused: ${intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -1)}")
+        }
+        return true
+    }
+
     fun install(context: Context, apk: File): Outcome = try {
         val pm = context.packageManager
         val archive = archiveInfo(pm, apk) ?: return Outcome.Failed
@@ -62,7 +81,17 @@ object UpdateInstaller {
                 session.fsync(out)
             }
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
-            val pending = PendingIntent.getBroadcast(context, id, Intent(context, UpdateReceiver::class.java), flags)
+            // Android's answer opens Sokoul itself (forced-updates): after the install the new version starts, sent by
+            // the system, which Android 14 allows where the app's own start from the background is refused. A request
+            // to confirm arrives the same way and is shown by MainActivity.
+            val status = Intent(context, MainActivity::class.java).setAction(ACTION_STATUS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val pending = if (Build.VERSION.SDK_INT >= 34) {
+                val options = android.app.ActivityOptions.makeBasic()
+                    .setPendingIntentCreatorBackgroundActivityStartMode(android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+                PendingIntent.getActivity(context, id, status, flags, options.toBundle())
+            } else {
+                PendingIntent.getActivity(context, id, status, flags)
+            }
             session.commit(pending.intentSender)
         }
     }
