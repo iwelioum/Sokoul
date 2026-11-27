@@ -27,24 +27,42 @@ $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 # The task runs the server as a separate logon: only an administrator may stop it to replace its files.
 if ($task -and -not $admin) { throw "The '$taskName' task is installed: run this in an administrator PowerShell to update the server." }
 $wasRunning = $task -and $task.State -eq 'Running'
-if ($wasRunning) { Stop-ScheduledTask -TaskName $taskName }
-# The loop's java may outlive the task: stop the server that serves this port before copying over its jars.
+if ($wasRunning) { Stop-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue }
+# Stopping the task does not reliably end its children: the keep-alive loop, cmd (server.bat) and java all
+# carry a path under app\ on their command line, so stop every one of them; otherwise the loop restarts java
+# and java keeps the jars locked.
 $port = 25570
+Write-Output 'Stopping the running server...'
+Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
+    Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -and $_.CommandLine -like "*$app*" } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+$deadline = (Get-Date).AddSeconds(15)
+while ((Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue) -and (Get-Date) -lt $deadline) {
+    Start-Sleep -Milliseconds 500
+}
 $listener = Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($listener) {
-    # java.exe lives in the JDK: the installed server is recognised by its class path under app\.
-    $proc = Get-CimInstance Win32_Process -Filter "ProcessId=$($listener.OwningProcess)" -ErrorAction SilentlyContinue
-    if ($proc -and $proc.CommandLine -like "*$app*") { Stop-Process -Id $proc.ProcessId -Force }
+    throw "Port $port is still held by process $($listener.OwningProcess): stop it, then run this again. Nothing was copied."
 }
 
 # /XF keeps keep-alive.ps1 (written by autostart.ps1); /XD web is copied below without the dev tools.
-& robocopy $built $app /MIR /XF keep-alive.ps1 /XD web /NFL /NDL /NJH /NJS /NP | Out-Null
-if ($LASTEXITCODE -ge 8) { throw "robocopy failed ($LASTEXITCODE)" }
-& robocopy (Join-Path $repo 'web') (Join-Path $app 'web') /MIR /XD dev /NFL /NDL /NJH /NJS /NP | Out-Null
+# /R:3 /W:2: a locked file fails in seconds instead of robocopy's default of a million 30-second retries.
+Write-Output "Copying the server to $app..."
+& robocopy $built $app /MIR /XF keep-alive.ps1 /XD web /R:3 /W:2 /NFL /NDL /NJH /NJS /NP | Out-Null
+if ($LASTEXITCODE -ge 8) { throw "robocopy failed ($LASTEXITCODE): a file under $app is probably still in use." }
+& robocopy (Join-Path $repo 'web') (Join-Path $app 'web') /MIR /XD dev /R:3 /W:2 /NFL /NDL /NJH /NJS /NP | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "robocopy of web/ failed ($LASTEXITCODE)" }
 Write-Output "Server copied to $app"
 
 if ($task) {
     Start-ScheduledTask -TaskName $taskName
-    Write-Output "Task '$taskName' started."
+    Write-Output "Task '$taskName' started, waiting for the server on port $port..."
+    $deadline = (Get-Date).AddSeconds(90)
+    $up = $false
+    while (-not $up -and (Get-Date) -lt $deadline) {
+        Start-Sleep -Seconds 2
+        try { $up = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 "http://127.0.0.1:$port/").StatusCode -eq 200 } catch {}
+    }
+    if ($up) { Write-Output "Server is up on http://127.0.0.1:$port/" }
+    else { throw "The server did not answer on port $port within 90 s: check %LOCALAPPDATA%\SokoulServer logs." }
 }
