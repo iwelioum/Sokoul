@@ -1,5 +1,11 @@
 package com.sokoul.pc
 
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -48,15 +54,15 @@ class SettingsTest {
     private var reset = 0
     private val menu = listOf("home" to "Home", "library" to "My list", "movies" to "Movies")
 
-    private var audioOpened = 0
-
     private fun hooks() = SettingsHooks(
         menu, { changes++ },
         services = { listOf(ServiceInfo("TMDB", true, "Built-in key"), ServiceInfo("OMDb", false, null)) },
         onClearCache = { cleared++ }, onClearHistory = { erased++ }, onResetDisplay = { reset++ },
         onForgetSourceFailures = { forgotten++ },
-        onAudioLanguages = { audioOpened++ },
+        sourceCards = { listOf(com.sokoul.pc.library.SourceRowInfo("iptv", "Chaînes TV", "Non ajouté"), com.sokoul.pc.library.SourceRowInfo("realdebrid", "Real-Debrid", "•••• 1234")) },
+        onSource = { opened += it },
     )
+    private val opened = mutableListOf<String>()
 
     @Before
     fun open() {
@@ -103,13 +109,34 @@ class SettingsTest {
 
     @OptIn(ExperimentalTestApi::class)
     @Test
-    fun playbackShowsTheWantedLanguagesAndOpensTheirEditor() = runComposeUiTest {
+    fun languagesShowTheWantedLanguagesAndOpenThemAsASubPage() = runComposeUiTest {
+        com.sokoul.pc.i18n.Strings.applyLanguage("fr")
         prefs.audioIntent = com.sokoul.desktop.data.AudioIntent(listOf("nl", com.sokoul.desktop.data.AudioIntent.ORIGINAL))
         page()
-        pane("playback")
+        pane("languages")
         onNodeWithText(com.sokoul.pc.library.audioIntentSummary(prefs.audioIntent), substring = true).assertExists()
         click("pref-audio")
-        assertEquals(1, audioOpened)
+        // Inside the panel: the sub-page's title and its breadcrumb, the categories still beside it.
+        onNodeWithTag("settings-title").assertTextContains("Langues audio")
+        onNodeWithText("Réglages › Langues et sous-titres › Langues audio").assertExists()
+        onNodeWithTag("audio-language-0").assertTextContains("Néerlandais", substring = true, ignoreCase = true)
+        onNodeWithTag("settings-pane-languages").assertExists()
+        // The focus went into the sub-page, not back to the top of the column.
+        onNodeWithTag("audio-language-0").assertIsFocused()
+        // With an item lifted, Back puts it down and stays on the sub-page.
+        onNodeWithTag("audio-language-0").performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        onNodeWithText("OK pour poser", substring = true).assertExists()
+        onNodeWithTag("audio-language-0").performKeyInput { pressKey(Key.Escape) }
+        waitForIdle()
+        onNodeWithTag("settings-title").assertTextContains("Langues audio")
+        onNodeWithText("OK pour poser", substring = true).assertDoesNotExist()
+        // Back returns to the page, on the row that opened the sub-page.
+        onNodeWithTag("audio-language-0").requestFocus()
+        onNodeWithTag("audio-language-0").performKeyInput { pressKey(Key.Escape) }
+        waitForIdle()
+        onNodeWithTag("settings-title").assertTextContains("Langues et sous-titres")
+        onNodeWithTag("pref-audio").assertIsFocused()
     }
 
     @OptIn(ExperimentalTestApi::class)
@@ -137,26 +164,40 @@ class SettingsTest {
     fun audioLanguagesAreAddedMovedAndRemovedLikeHomeRows() = runComposeUiTest {
         com.sokoul.pc.i18n.Strings.applyLanguage("fr")
         prefs.audioIntent = com.sokoul.desktop.data.AudioIntent(listOf("fr", com.sokoul.desktop.data.AudioIntent.ORIGINAL))
-        setContent { com.sokoul.pc.ui.ScaledRoot { com.sokoul.pc.library.AudioLanguagesScreen(prefs) {} } }
+        setContent {
+            com.sokoul.pc.ui.ScaledRoot {
+                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                    com.sokoul.pc.library.settings.AudioLanguagesPage(prefs)
+                }
+            }
+        }
         waitForIdle()
+        fun lift(rank: Int) = click("audio-language-$rank")
         assertEquals(com.sokoul.desktop.data.AudioFallback.EngineDefault, prefs.audioIntent.fallback)
         click("audio-language-fallback")
         assertEquals(com.sokoul.desktop.data.AudioFallback.Ask, prefs.audioIntent.fallback)
         // Spanish is added at the end, then moved to the top: the first one a version offers is played.
         click("audio-language-add-es")
         assertEquals(listOf("fr", "original", "es"), prefs.audioIntent.languages)
-        click("audio-language-up-es")
-        click("audio-language-up-es")
+        lift(2)
+        click("audio-language-2-up")
+        click("audio-language-1-up")
         assertEquals(listOf("es", "fr", "original"), prefs.audioIntent.languages)
+        lift(0)
         // Dutch too, and French removed: any language, in any order.
         click("audio-language-add-nl")
-        click("audio-language-remove-fr")
+        lift(1)
+        click("audio-language-1-remove")
         assertEquals(listOf("es", "original", "nl"), prefs.audioIntent.languages)
         // The last language cannot be removed: something must say what to play.
-        click("audio-language-remove-es")
-        click("audio-language-remove-nl")
-        click("audio-language-remove-original")
+        lift(0); click("audio-language-0-remove")
+        lift(1); click("audio-language-1-remove")
+        lift(0)
+        // Disabled, so merged into its row: found in the unmerged tree.
+        onNodeWithTag("audio-language-0-remove", useUnmergedTree = true).performClick()
+        waitForIdle()
         assertEquals(listOf("original"), prefs.audioIntent.languages)
+        lift(0)
         assertEquals(com.sokoul.desktop.data.AudioFallback.Ask, prefs.audioIntent.fallback)
         click("audio-language-fallback")
         assertEquals(com.sokoul.desktop.data.AudioFallback.EngineDefault, prefs.audioIntent.fallback)
@@ -183,6 +224,10 @@ class SettingsTest {
         onNodeWithTag("service-OMDb").assertExists()
         onNodeWithTag("settings-credentials").assertExists()
         onNodeWithTag("settings-title").assertExists()
+        // The first launch's cards come first, with their state; a press opens that card's guide (D6).
+        onNodeWithTag("source-realdebrid").assertTextContains("•••• 1234", substring = true)
+        click("source-iptv")
+        assertEquals(listOf("iptv"), opened)
     }
 
     @OptIn(ExperimentalTestApi::class)
@@ -251,7 +296,7 @@ class SettingsTest {
 
     @OptIn(ExperimentalTestApi::class)
     @Test
-    fun maintenanceActionsAskTwiceBeforeDoingAnything() = runComposeUiTest { maintenance() }
+    fun maintenanceActionsAskForConfirmationBeforeDoingAnything() = runComposeUiTest { maintenance() }
 
     /** With eight starts listed above it, the maintenance group sits below the fold and has to be scrolled to. */
     @OptIn(ExperimentalTestApi::class)
@@ -278,19 +323,29 @@ class SettingsTest {
             mainClock.advanceTimeBy(300)
         }
         press("about-clear-history")
-        assertEquals("one press only arms the action", 0, erased)
+        assertEquals("the press only asks", 0, erased)
+        onNodeWithTag("about-clear-history-sheet").assertExists()
+        onNodeWithTag("about-clear-history-cancel").assertIsFocused()
+        // Back, then Cancel, leave everything as it was.
+        onNodeWithTag("about-clear-history-cancel").performKeyInput { pressKey(Key.Escape) }
+        mainClock.advanceTimeBy(300)
+        onNodeWithTag("about-clear-history-sheet").assertDoesNotExist()
         press("about-clear-history")
+        press("about-clear-history-cancel")
+        assertEquals(0, erased)
+        press("about-clear-history")
+        press("about-clear-history-confirm")
         assertEquals(1, erased)
         press("about-clear-cache")
-        press("about-clear-cache")
+        press("about-clear-cache-confirm")
         assertEquals(1, cleared)
         press("about-forget-failures")
         assertEquals(0, forgotten)
-        press("about-forget-failures")
+        press("about-forget-failures-confirm")
         assertEquals(1, forgotten)
         press("about-reset-display")
         assertEquals(0, reset)
-        press("about-reset-display")
+        press("about-reset-display-confirm")
         assertEquals(1, reset)
     }
 

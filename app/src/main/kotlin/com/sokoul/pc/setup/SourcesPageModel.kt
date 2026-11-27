@@ -101,6 +101,14 @@ object SourcesPage {
         return L("This doesn't look like a $name key. Check that you copied all of it.", "Cela ne ressemble pas à une clé ${name}. Vérifiez que vous l'avez copiée en entier.").text()
     }
 
+    /** The state in a few words, for a Settings row: the masked value once ready, else what to do. */
+    fun summary(state: SourceCardState): String = when (state.status) {
+        SourceStatus.Ready -> state.value ?: Copy.statusReady
+        SourceStatus.Checking -> Copy.statusChecking
+        SourceStatus.Problem -> Copy.statusProblem
+        SourceStatus.Empty -> state.value ?: L("Not added", "Non ajouté").text()
+    }
+
     private val noKeyNeeded = L("No key needed", "Aucune clé nécessaire")
     private val builtIn = L("Built-in key", "Clé intégrée")
     private fun builtInLabel() = builtIn.text()

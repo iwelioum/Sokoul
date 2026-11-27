@@ -478,11 +478,15 @@ fun main(args: Array<String>) {
             repeat(20) { s.render(t); t += 50_000_000L }
             save("rows_1080", s, t)
             s.close()
-            // The audio languages editor: an Italian viewer who falls back on the original, in both interface languages.
+            // The audio languages sub-page (Languages and subtitles › Audio languages): an Italian viewer who falls back on the original, in both interface languages.
             prefs.audioIntent = com.sokoul.desktop.data.AudioIntent(listOf("it", com.sokoul.desktop.data.AudioIntent.ORIGINAL, "en"))
             for (lang in listOf("fr", "en")) {
                 com.sokoul.pc.i18n.Strings.applyLanguage(lang)
-                val a = ImageComposeScene(1920, 1080, Density(1f)) { ScaledRoot { com.sokoul.pc.library.AudioLanguagesScreen(prefs, {}) } }
+                val a = ImageComposeScene(1920, 1080, Density(1f)) { ScaledRoot {
+                    androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(start = 640.dp, end = 120.dp, top = 120.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                        com.sokoul.pc.library.settings.AudioLanguagesPage(prefs)
+                    }
+                } }
                 var at = 0L
                 repeat(20) { a.render(at); at += 50_000_000L }
                 save("audio_languages_$lang", a, at)

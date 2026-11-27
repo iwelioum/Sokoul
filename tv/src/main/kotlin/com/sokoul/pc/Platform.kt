@@ -13,6 +13,11 @@ object Platform {
     fun localExtractionBridge(http: okhttp3.OkHttpClient): com.sokoul.extract.HttpBridge? = com.sokoul.desktop.player.CurlHttpBridge(com.sokoul.tv.TvApp.context, com.sokoul.extract.OkHttpBridge(http))
 
     const val IS_TV = true
+
+    /** Android's "Remove animations" (animator duration scale 0): Sokoul's own motion stops too (settings-redesign D8). */
+    fun reducedMotion(): Boolean = runCatching {
+        android.provider.Settings.Global.getFloat(TvApp.context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+    }.getOrDefault(false)
     @Volatile private var playerBackHandler: (() -> Unit)? = null
     private var lastPlayerBackAt = 0L
 

@@ -164,6 +164,8 @@ fun SourcesScreen(
     /** Renders only: the layer open from the start. */
     initialGuide: String? = null,
     initialEntry: String? = null,
+    /** Opened from one Settings row (its guide): closing that guide leaves the page, back to Settings. */
+    onlyThis: Boolean = false,
 ) {
     val startCard = (initialEntry ?: initialGuide)?.let { id -> SourcesPage.cards.firstOrNull { it.id == id } }
     var layer by remember {
@@ -186,8 +188,8 @@ fun SourcesScreen(
 
     fun close() {
         when (val l = layer) {
-            is Layer.Entry -> { model.cancelDeviceLink(); revision++; layer = if (l.fromGuide) Layer.Guide(l.card) else null }
-            is Layer.Guide -> layer = null
+            is Layer.Entry -> { model.cancelDeviceLink(); revision++; layer = if (l.fromGuide) Layer.Guide(l.card) else if (onlyThis) { onBack(); null } else null }
+            is Layer.Guide -> if (onlyThis) onBack() else layer = null
             null -> onBack()
         }
     }

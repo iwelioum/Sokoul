@@ -132,6 +132,8 @@ class ProviderCatalog(private val db: DesktopDb) {
     }
 
     fun guideOffsetMinutes(): Int = playlist()?.let { guideOffsetMinutes(db, it.id) } ?: 0
+    /** One change at a time: two quick ones both read the same old offset and shifted the stored guide twice. */
+    @Synchronized
     fun setGuideOffsetMinutes(value: Int) {
         require(value in -720..720)
         val p = playlist() ?: return

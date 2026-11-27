@@ -380,6 +380,13 @@ class AccountTest {
         assertEquals("Used 3 days ago", lastUsedText(now - 3 * 86_400_000L, now))
     }
 
+    @Test fun everyRequestSaysItsApiAndAnOutdatedAppIsToldToUpdate() = runBlocking {
+        server.enqueue(json(426, """{"error":"client_too_old"}"""))
+        val failed = account().setServer(base()) as AccountResult.Failed
+        assertEquals("1", server.takeRequest().getHeader("Sokoul-Api"))
+        assertTrue(failed.problem.message.en.contains("install the new version"))
+    }
+
     @Test fun theAccountCloudOffersNoNameSignIn() = runBlocking {
         val store = MemoryAccountStore()
         val account = account(store)

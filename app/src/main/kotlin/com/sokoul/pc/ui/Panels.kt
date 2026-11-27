@@ -121,17 +121,25 @@ internal fun Modifier.boundedScale(scale: Float): Modifier = graphicsLayer {
 }
 
 /** Where a surface comes from when it opens. */
-enum class PanelEntry { Fade, FromEnd, FromStart, FromBelow }
+enum class PanelEntry { Fade, FromEnd, FromStart, FromBelow, Pop }
+
+/** Read once: the platform's reduced-motion switch (animations removed). */
+val ReducedMotion: Boolean by lazy { com.sokoul.pc.Platform.reducedMotion() }
+
+/** The glint's colour: cool silver (Figma color/border/silver), so it reads on the warm white nacre. */
+private val Glint = Color(0xFFC9CCD3)
 
 /** A short fade and slide when the surface first appears; only the drawing layer moves, nothing recomposes per frame. */
 fun Modifier.panelEnter(entry: PanelEntry = PanelEntry.Fade): Modifier = composed {
-    val progress = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { progress.animateTo(1f, tween(PanelMetrics.OpenMs, easing = Ease)) }
+    val progress = remember { Animatable(if (ReducedMotion) 1f else 0f) }
+    // Pop (a list opening from its row, D8): 160 ms, scale 0.96 to 1 from the top edge.
+    LaunchedEffect(Unit) { progress.animateTo(1f, tween(if (entry == PanelEntry.Pop) 160 else PanelMetrics.OpenMs, easing = Ease)) }
     graphicsLayer {
         val p = progress.value
         alpha = p
         val shift = (1f - p) * 48f
         when (entry) {
+            PanelEntry.Pop -> { transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f); scaleX = 0.96f + 0.04f * p; scaleY = scaleX }
             PanelEntry.Fade -> { scaleX = 0.97f + 0.03f * p; scaleY = scaleX }
             PanelEntry.FromEnd -> translationX = shift
             PanelEntry.FromStart -> translationX = -shift
@@ -190,10 +198,21 @@ fun PanelOption(
     leadingHeight: androidx.compose.ui.unit.Dp = 40.dp,
     /** Drawn at the end of the row (a switch, a choice glyph), given the row's ink and whether it is focused. */
     trailing: (@Composable (ink: Color, focused: Boolean) -> Unit)? = null,
+    /** Settings rows (openspec settings-redesign D9): the focus is nacre, pearly white to warm, with a lit top edge. */
+    nacre: Boolean = false,
     onClick: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val fill by animateColorAsState(if (focused) Palette.FocusFill else restFill, tween(PanelMetrics.FocusMs), label = "option-fill")
+    val fill by animateColorAsState(if (focused && !nacre) Palette.FocusFill else restFill, tween(PanelMetrics.FocusMs), label = "option-fill")
+    val lit by animateFloatAsState(if (focused && nacre) 1f else 0f, tween(PanelMetrics.FocusMs), label = "option-nacre")
+    // The glint (D8): one silver sweep across the nacre, after its fill, each time the row takes the focus.
+    val glint = remember { Animatable(0f) }
+    LaunchedEffect(focused && nacre) {
+        if (!(focused && nacre) || ReducedMotion) { glint.snapTo(0f); return@LaunchedEffect }
+        glint.snapTo(0f)
+        kotlinx.coroutines.delay(120)
+        glint.animateTo(1f, tween(450, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+    }
     val scale by animateFloatAsState(if (focused) PanelMetrics.FocusScale else 1f, tween(PanelMetrics.FocusMs, easing = Ease), label = "option-scale")
     val ink = when {
         focused -> Palette.OnFocus
@@ -211,6 +230,24 @@ fun PanelOption(
             .heightIn(min = if (subtitle.isNullOrBlank()) PanelMetrics.RowHeight else PanelMetrics.RowHeightTwoLines)
             .boundedScale(scale)
             .clip(shape).background(fill)
+            .then(if (nacre) Modifier.drawBehind {
+                if (lit <= 0f) return@drawBehind
+                drawRect(Brush.verticalGradient(listOf(com.sokoul.pc.theme.Nacre.Focus, com.sokoul.pc.theme.Nacre.FocusEnd)), alpha = lit)
+                val g = glint.value
+                if (g > 0f && g < 1f) {
+                    // A slanted band of light, a third of the row wide, from just before the left edge to past the right.
+                    val band = size.width / 3f
+                    val x = -band + (size.width + 2 * band) * g
+                    drawRect(
+                        Brush.linearGradient(
+                            0f to Glint.copy(alpha = 0f), 0.5f to Glint.copy(alpha = 0.5f), 1f to Glint.copy(alpha = 0f),
+                            start = androidx.compose.ui.geometry.Offset(x - band / 2, 0f), end = androidx.compose.ui.geometry.Offset(x + band / 2, size.height),
+                        ),
+                        alpha = lit,
+                    )
+                }
+            }.border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.95f * lit), Color.White.copy(alpha = 0f)), endY = 28f), shape)
+            else Modifier)
             .semantics(mergeDescendants = true) { this.selected = selected; role = Role.Button }
             .tvFocusable(onFocusChanged = { focused = it; onFocused(it) }, onClick = onClick, requester = requester)
             .padding(horizontal = PanelMetrics.RowPad, vertical = 14.dp),

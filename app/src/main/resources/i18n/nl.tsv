@@ -128,7 +128,6 @@ Bring your channels together across provider groups: sport, family, an evening s
 Browse	Bladeren
 Browse by Category	Bladeren per categorie
 Browse the IPTV catalogue and resume playback	Blader door de IPTV-catalogus en hervat het afspelen
-Buffer	Buffer
 Calendar	Kalender
 Cancel	Annuleren
 Cancelled	Geannuleerd
@@ -351,7 +350,6 @@ Home rows	Rijen op Start
 Horror	Horror
 Host link	Hostlink
 Host link tools	Hostlinktools
-Hoster {1}	Host {1}
 If you liked this	Als je dit leuk vond
 If You Liked This Saga	Als je deze saga leuk vond
 In %d min	Over %d min
@@ -568,7 +566,6 @@ Preparing recording	Opname voorbereiden
 Preparing the selected server…	Gekozen server voorbereiden…
 PRESENTS	PRESENTEERT
 Press + on a film or series page to keep it here.	Druk op + op de pagina van een film of serie om hem hier te bewaren.
-Press again to confirm	Druk nogmaals om te bevestigen
 Press OK to enter a link	Druk op OK om een link in te voeren
 Previous	Vorige
 Previous chapter	Vorig hoofdstuk
@@ -724,7 +721,6 @@ Sound on	Geluid aan
 Source health	Staat van de bron
 Source preferences updated.	Bronvoorkeuren bijgewerkt.
 Source status and playback preferences	Bronstatus en afspeelvoorkeuren
-Source {1}	Bron {1}
 Source: %s	Bron: %s
 Space	Spatie
 SPACE	SPATIE
@@ -1055,7 +1051,6 @@ Link this TV	Deze tv koppelen
 Link this TV with your phone: a code and a QR code, nothing to type on the remote.	Koppel deze tv met je telefoon: een code en een QR-code, niets te typen met de afstandsbediening.
 No Sokoul server address yet.	Nog geen adres van de Sokoul-server.
 Not connected	Niet verbonden
-On the PC that runs it, the address is 127.0.0.1:25570. Elsewhere, use that PC's address on your Wi-Fi, shown in the server's window.	Op de pc waarop hij draait is het adres 127.0.0.1:25570. Elders gebruik je het wifi-adres van die pc, dat in het servervenster staat.
 On your phone, scan the QR code, or open {1}	Scan op je telefoon de QR-code of open {1}
 Owner of the server	Eigenaar van de server
 Passphrase	Wachtzin
@@ -1074,7 +1069,6 @@ The passphrase needs at least 12 characters.	De wachtzin moet minstens 12 tekens
 The server is busy. Try again in a minute.	De server is bezet. Probeer het over een minuut opnieuw.
 The Sokoul server does not answer. Check that it is running and that this device is on the same network.	De Sokoul-server antwoordt niet. Controleer of hij draait en of dit apparaat op hetzelfde netwerk zit.
 The Sokoul server had a problem. Try again.	De Sokoul-server had een probleem. Probeer het opnieuw.
-The Sokoul server is a small program on your home PC that keeps your account, your profiles and where you stopped, so every TV, tablet and PC shares them.	De Sokoul-server is een klein programma op je pc thuis dat je account, je profielen en waar je gebleven was bewaart, zodat elke tv, tablet en pc ze deelt.
 The Sokoul server refused. Try again.	De Sokoul-server weigerde. Probeer het opnieuw.
 The Sokoul server refuses this device. On the server's PC, allow devices of the home network.	De Sokoul-server weigert dit apparaat. Sta op de pc van de server apparaten uit het thuisnetwerk toe.
 This address does not answer like a Sokoul server.	Dit adres antwoordt niet als een Sokoul-server.
@@ -1090,3 +1084,43 @@ Used yesterday	Gisteren gebruikt
 Used {1} days ago	{1} dagen geleden gebruikt
 Wrong name or passphrase.	Verkeerde naam of wachtzin.
 Your profiles and where you stopped follow you on every TV, tablet and PC of the house.	Je profielen en waar je gebleven was volgen je op elke tv, tablet en pc in huis.
+"Continue watching" and resume points of this profile are erased. This cannot be undone.	"Verder kijken" en de hervatpunten van dit profiel worden gewist. Dit kan niet ongedaan worden gemaakt.
+1 season	1 seizoen
+A setting, e.g. subtitles	Een instelling, bv. ondertitels
+Accent, menu, home rows, subtitle style and screensaver go back to their defaults.	Accent, menu, rijen op de startpagina, ondertitelstijl en schermbeveiliging krijgen hun standaardwaarden terug.
+Anime hosters, in order	Anime-hosters, in volgorde
+Anime sources, in order	Anime-bronnen, in volgorde
+Arrows to move · tap to put down	Pijlen om te verplaatsen · tik om neer te zetten
+Arrows to move, cross to remove · tap to put down	Pijlen om te verplaatsen, kruis om te verwijderen · tik om neer te zetten
+Audio and subtitle languages, and how subtitles look.	Audio- en ondertiteltalen, en hoe ondertitels eruitzien.
+Erase	Wissen
+Forget	Vergeten
+In this order	In deze volgorde
+Link this device with your phone: a code and a QR code, nothing else to type.	Koppel dit apparaat met je telefoon: een code en een QR-code, verder niets te typen.
+Movie and series hosters, in order	Hosters voor films en series, in volgorde
+Movie and series sources, in order	Bronnen voor films en series, in volgorde
+No setting matches “{1}”. Try another word, such as “subtitles”, “quality” or “language”.	Geen instelling komt overeen met "{1}". Probeer een ander woord, zoals "ondertitels", "kwaliteit" of "taal".
+No TV subscription on this device yet. Add one in Content sources.	Nog geen tv-abonnement op dit apparaat. Voeg er een toe bij Inhoudsbronnen.
+None	Geen
+Playback stability	Afspeelstabiliteit
+Posters, pages and searches are fetched again as you browse. Nothing you chose is lost.	Posters, pagina’s en zoekopdrachten worden opnieuw geladen terwijl je bladert. Niets wat je koos gaat verloren.
+Reset	Herstellen
+Services	Diensten
+Sokoul was updated: install the new version of this app.	Sokoul is bijgewerkt: installeer de nieuwe versie van deze app.
+Sources that failed recently are tried again first, as if new.	Bronnen die onlangs mislukten, worden weer als eerste geprobeerd, als nieuw.
+Status, refresh	Status, verversen
+Subtitle background	Achtergrond van ondertitels
+Subtitle colour	Kleur van ondertitels
+Subtitle font	Lettertype van ondertitels
+Subtitle position	Positie van ondertitels
+Subtitle size	Grootte van ondertitels
+The format applies the next time a channel opens; local recording needs MPEG-TS. The offset shifts the stored guide at once.	Het formaat geldt vanaf de volgende geopende zender; lokaal opnemen vereist MPEG-TS. De verschuiving verplaatst de opgeslagen gids meteen.
+The Sokoul server keeps your account, your profiles and where you stopped, so every TV, tablet and PC shares them: your online account, or the program on the home PC.	De Sokoul-server bewaart je account, je profielen en waar je was gebleven, zodat elke tv, tablet en pc ze deelt: je online account of het programma op de pc thuis.
+This product uses the TMDB API but is not endorsed or certified by TMDB. Also: TheTVDB (metadata provided by TheTVDB), TVmaze (CC BY-SA), OMDb, fanart.tv, OpenSubtitles, Subdl, MangaDex. Anime: Fribb anime-lists, manami-project anime-offline-database (ODbL), ARM, animeapi, Kitsu, Jikan, AniList, SeaDex (releases.moe), AniSkip. Sokoul is not endorsed by these services.	Dit product gebruikt de TMDB-API maar wordt niet door TMDB onderschreven of gecertificeerd. Ook: TheTVDB (metadata geleverd door TheTVDB), TVmaze (CC BY-SA), OMDb, fanart.tv, OpenSubtitles, Subdl, MangaDex. Anime: Fribb anime-lists, manami-project anime-offline-database (ODbL), ARM, animeapi, Kitsu, Jikan, AniList, SeaDex (releases.moe), AniSkip. Sokoul wordt niet door deze diensten onderschreven.
+TV guide offset	Verschuiving tv-gids
+Type a word: “subtitles”, “quality”, “language”, “cache”…	Typ een woord: "ondertitels", "kwaliteit", "taal", "cache"…
+Unlock the TV controls in Organize (parental code) to change the format and the guide offset.	Ontgrendel de tv-bediening in Ordenen (ouderlijke code) om het formaat en de gidsverschuiving te wijzigen.
+Up and down to move · OK to put down	Omhoog en omlaag om te verplaatsen · OK om neer te zetten
+Up and down to move · Right to remove · OK to put down	Omhoog en omlaag om te verplaatsen · Rechts om te verwijderen · OK om neer te zetten
+Your online account: the address its owner gave you (account.… ). The home PC: 127.0.0.1:25570 on that PC, or its Wi-Fi address shown in the server's window.	Je online account: het adres dat de eigenaar je gaf (account.…). De pc thuis: 127.0.0.1:25570 op die pc, of het wifi-adres in het servervenster.
+Zapping	Zappen

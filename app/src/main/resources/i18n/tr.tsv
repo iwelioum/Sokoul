@@ -128,7 +128,6 @@ Bring your channels together across provider groups: sport, family, an evening s
 Browse	Göz at
 Browse by Category	Kategoriye göre göz at
 Browse the IPTV catalogue and resume playback	IPTV kataloğuna göz at ve oynatmaya devam et
-Buffer	Arabellek
 Calendar	Takvim
 Cancel	İptal
 Cancelled	İptal edildi
@@ -351,7 +350,6 @@ Home rows	Ana Sayfa satırları
 Horror	Korku
 Host link	Barındırma bağlantısı
 Host link tools	Barındırma bağlantısı araçları
-Hoster {1}	Barındırıcı {1}
 If you liked this	Bunu beğendiysen
 If You Liked This Saga	Bu seriyi beğendiysen
 In %d min	%d dk içinde
@@ -568,7 +566,6 @@ Preparing recording	Kayıt hazırlanıyor
 Preparing the selected server…	Seçilen sunucu hazırlanıyor…
 PRESENTS	SUNAR
 Press + on a film or series page to keep it here.	Burada tutmak için bir film veya dizi sayfasında + tuşuna bas.
-Press again to confirm	Onaylamak için tekrar bas
 Press OK to enter a link	Bağlantı girmek için OK'ye bas
 Previous	Önceki
 Previous chapter	Önceki bölüm
@@ -724,7 +721,6 @@ Sound on	Ses açık
 Source health	Kaynak durumu
 Source preferences updated.	Kaynak tercihleri güncellendi.
 Source status and playback preferences	Kaynak durumu ve oynatma tercihleri
-Source {1}	Kaynak {1}
 Source: %s	Kaynak: %s
 Space	Boşluk
 SPACE	BOŞLUK
@@ -1055,7 +1051,6 @@ Link this TV	Bu TV'yi bağla
 Link this TV with your phone: a code and a QR code, nothing to type on the remote.	Bu TV'yi telefonunla bağla: bir kod ve bir QR kod, kumandayla yazacak bir şey yok.
 No Sokoul server address yet.	Henüz Sokoul sunucu adresi yok.
 Not connected	Bağlı değil
-On the PC that runs it, the address is 127.0.0.1:25570. Elsewhere, use that PC's address on your Wi-Fi, shown in the server's window.	Onu çalıştıran bilgisayarda adres 127.0.0.1:25570'tir. Başka yerlerde, sunucu penceresinde gösterilen o bilgisayarın Wi-Fi adresini kullan.
 On your phone, scan the QR code, or open {1}	Telefonunda QR kodu tara ya da {1} adresini aç
 Owner of the server	Sunucunun sahibi
 Passphrase	Parola cümlesi
@@ -1074,7 +1069,6 @@ The passphrase needs at least 12 characters.	Parola cümlesi en az 12 karakter o
 The server is busy. Try again in a minute.	Sunucu meşgul. Bir dakika sonra tekrar dene.
 The Sokoul server does not answer. Check that it is running and that this device is on the same network.	Sokoul sunucusu yanıt vermiyor. Çalıştığını ve bu cihazın aynı ağda olduğunu kontrol et.
 The Sokoul server had a problem. Try again.	Sokoul sunucusunda bir sorun oluştu. Tekrar dene.
-The Sokoul server is a small program on your home PC that keeps your account, your profiles and where you stopped, so every TV, tablet and PC shares them.	Sokoul sunucusu, evdeki bilgisayarında hesabını, profillerini ve kaldığın yeri tutan küçük bir programdır; böylece her TV, tablet ve bilgisayar bunları paylaşır.
 The Sokoul server refused. Try again.	Sokoul sunucusu reddetti. Tekrar dene.
 The Sokoul server refuses this device. On the server's PC, allow devices of the home network.	Sokoul sunucusu bu cihazı reddediyor. Sunucu bilgisayarında ev ağındaki cihazlara izin ver.
 This address does not answer like a Sokoul server.	Bu adres bir Sokoul sunucusu gibi yanıt vermiyor.
@@ -1090,3 +1084,43 @@ Used yesterday	Dün kullanıldı
 Used {1} days ago	{1} gün önce kullanıldı
 Wrong name or passphrase.	Ad veya parola cümlesi yanlış.
 Your profiles and where you stopped follow you on every TV, tablet and PC of the house.	Profillerin ve kaldığın yer evdeki her TV, tablet ve bilgisayarda seni takip eder.
+"Continue watching" and resume points of this profile are erased. This cannot be undone.	Bu profilin "İzlemeye devam et" listesi ve kaldığı yerler silinecek. Bu geri alınamaz.
+1 season	1 sezon
+A setting, e.g. subtitles	Bir ayar, ör. altyazılar
+Accent, menu, home rows, subtitle style and screensaver go back to their defaults.	Vurgu rengi, menü, ana sayfa satırları, altyazı stili ve ekran koruyucu varsayılan değerlerine döner.
+Anime hosters, in order	Anime sunucuları, sırayla
+Anime sources, in order	Anime kaynakları, sırayla
+Arrows to move · tap to put down	Taşımak için oklar · bırakmak için dokunun
+Arrows to move, cross to remove · tap to put down	Taşımak için oklar, kaldırmak için çarpı · bırakmak için dokunun
+Audio and subtitle languages, and how subtitles look.	Ses ve altyazı dilleri, ve altyazıların görünümü.
+Erase	Sil
+Forget	Unut
+In this order	Bu sırayla
+Link this device with your phone: a code and a QR code, nothing else to type.	Bu cihazı telefonunuzla bağlayın: bir kod ve bir QR kodu, yazacak başka bir şey yok.
+Movie and series hosters, in order	Film ve dizi sunucuları, sırayla
+Movie and series sources, in order	Film ve dizi kaynakları, sırayla
+No setting matches “{1}”. Try another word, such as “subtitles”, “quality” or “language”.	"{1}" ile eşleşen ayar yok. "altyazı", "kalite" veya "dil" gibi başka bir kelime deneyin.
+No TV subscription on this device yet. Add one in Content sources.	Bu cihazda henüz TV aboneliği yok. İçerik kaynakları bölümünden ekleyin.
+None	Yok
+Playback stability	Oynatma kararlılığı
+Posters, pages and searches are fetched again as you browse. Nothing you chose is lost.	Afişler, sayfalar ve aramalar gezinirken yeniden yüklenir. Seçtiğiniz hiçbir şey kaybolmaz.
+Reset	Sıfırla
+Services	Hizmetler
+Sokoul was updated: install the new version of this app.	Sokoul güncellendi: bu uygulamanın yeni sürümünü yükleyin.
+Sources that failed recently are tried again first, as if new.	Son zamanlarda başarısız olan kaynaklar, yeniymiş gibi yeniden ilk sırada denenir.
+Status, refresh	Durum, yenileme
+Subtitle background	Altyazı arka planı
+Subtitle colour	Altyazı rengi
+Subtitle font	Altyazı yazı tipi
+Subtitle position	Altyazı konumu
+Subtitle size	Altyazı boyutu
+The format applies the next time a channel opens; local recording needs MPEG-TS. The offset shifts the stored guide at once.	Biçim, açılan bir sonraki kanaldan itibaren geçerlidir; yerel kayıt için MPEG-TS gerekir. Kaydırma, kayıtlı rehberi hemen kaydırır.
+The Sokoul server keeps your account, your profiles and where you stopped, so every TV, tablet and PC shares them: your online account, or the program on the home PC.	Sokoul sunucusu hesabınızı, profillerinizi ve kaldığınız yeri saklar; böylece her TV, tablet ve PC bunları paylaşır: çevrimiçi hesabınız ya da evdeki PC’deki program.
+This product uses the TMDB API but is not endorsed or certified by TMDB. Also: TheTVDB (metadata provided by TheTVDB), TVmaze (CC BY-SA), OMDb, fanart.tv, OpenSubtitles, Subdl, MangaDex. Anime: Fribb anime-lists, manami-project anime-offline-database (ODbL), ARM, animeapi, Kitsu, Jikan, AniList, SeaDex (releases.moe), AniSkip. Sokoul is not endorsed by these services.	Bu ürün TMDB API’sini kullanır ancak TMDB tarafından onaylanmamış veya sertifikalandırılmamıştır. Ayrıca: TheTVDB (meta veriler TheTVDB tarafından sağlanır), TVmaze (CC BY-SA), OMDb, fanart.tv, OpenSubtitles, Subdl, MangaDex. Anime: Fribb anime-lists, manami-project anime-offline-database (ODbL), ARM, animeapi, Kitsu, Jikan, AniList, SeaDex (releases.moe), AniSkip. Sokoul bu hizmetler tarafından onaylanmamıştır.
+TV guide offset	TV rehberi kaydırması
+Type a word: “subtitles”, “quality”, “language”, “cache”…	Bir kelime yazın: "altyazı", "kalite", "dil", "önbellek"…
+Unlock the TV controls in Organize (parental code) to change the format and the guide offset.	Biçimi ve rehber kaydırmasını değiştirmek için Düzenle bölümünde TV kontrollerinin kilidini açın (ebeveyn kodu).
+Up and down to move · OK to put down	Taşımak için yukarı ve aşağı · bırakmak için OK
+Up and down to move · Right to remove · OK to put down	Taşımak için yukarı ve aşağı · kaldırmak için sağ · bırakmak için OK
+Your online account: the address its owner gave you (account.… ). The home PC: 127.0.0.1:25570 on that PC, or its Wi-Fi address shown in the server's window.	Çevrimiçi hesabınız: sahibinin size verdiği adres (account.…). Evdeki PC: o PC’de 127.0.0.1:25570 ya da sunucu penceresinde gösterilen Wi-Fi adresi.
+Zapping	Zapping

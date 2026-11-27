@@ -457,11 +457,16 @@ private fun MainInterface(deps: AppDeps, onProfiles: () -> Unit = {}, onSourcesS
     var searchOrigin by remember { mutableStateOf(SECTION_HOME) }
     var sportsOrigin by remember { mutableStateOf(SECTION_HOME) }
     var editingCredentials by remember { mutableStateOf(false) }
+    // The card a Settings row opened (its guide first), or null for the whole page.
+    var sourcesStart by remember { mutableStateOf<String?>(null) }
+    // The Settings row a full screen was opened from: focused again when Settings comes back.
+    var settingsRow by remember { mutableStateOf<String?>(null) }
     var editingAccount by remember { mutableStateOf(false) }
     var editingRows by remember { mutableStateOf(false) }
-    var editingAudio by remember { mutableStateOf(false) }
     var editingLanguage by remember { mutableStateOf(deps.languageReturn) }
     // The settings category a sub-page was opened from, shown again when Back leaves it.
+    /** A TV-page panel asked from Settings › TV en direct; closing it returns to Settings. */
+    var tvPanel by remember { mutableStateOf<String?>(null) }
     var settingsPane by remember { mutableStateOf(if (deps.languageReturn) "language" else "accounts") }
     LaunchedEffect(Unit) { deps.languageReturn = false }
     var catalogRevision by remember { mutableStateOf(0) }
@@ -548,6 +553,8 @@ private fun MainInterface(deps: AppDeps, onProfiles: () -> Unit = {}, onSourcesS
     }
 
     fun setSection(value: String) {
+        // A TV panel asked by Settings opens on that visit only, never on a later one (JUDGE, settings-redesign).
+        if (value != "tv") tvPanel = null
         if (value == SECTION_SEARCH && section != SECTION_SEARCH) searchOrigin = section
         if (value == "sports" && section != "sports" && section != SECTION_SEARCH) sportsOrigin = if (section == "tv") "tv" else SECTION_HOME
         // A trailer of the page left is not played over the next one: on the PC its video window stayed above the
@@ -776,12 +783,6 @@ private fun MainInterface(deps: AppDeps, onProfiles: () -> Unit = {}, onSourcesS
             }
             return@Box
         }
-        if (editingAudio) {
-            androidx.compose.runtime.CompositionLocalProvider(com.sokoul.pc.ui.LocalHoverOnly provides true) {
-                com.sokoul.pc.library.AudioLanguagesScreen(deps.prefs, onBack = { editingAudio = false })
-            }
-            return@Box
-        }
         if (editingLanguage) {
             com.sokoul.pc.library.InterfaceLanguageScreen(
                 deps.prefs,
@@ -818,9 +819,10 @@ private fun MainInterface(deps: AppDeps, onProfiles: () -> Unit = {}, onSourcesS
                 )
             }
             val iptvAtOpen = remember { model.sources[com.sokoul.pc.startup.onboarding.SourceKind.Iptv] }
-            com.sokoul.pc.setup.SourcesScreen(model, onBack = {
+            com.sokoul.pc.setup.SourcesScreen(model, initialGuide = sourcesStart, onlyThis = sourcesStart != null, onBack = {
                 model.cancelDeviceLink()
                 editingCredentials = false
+                sourcesStart = null
                 catalogRevision++
                 // A subscription saved here fills the TV pages at once, as after the first launch.
                 val iptv = model.sources[com.sokoul.pc.startup.onboarding.SourceKind.Iptv]
@@ -855,26 +857,37 @@ private fun MainInterface(deps: AppDeps, onProfiles: () -> Unit = {}, onSourcesS
                     onBack = { setSection(SECTION_SETTINGS) },
                 )
                 section == SECTION_SETTINGS -> SettingsScreen(
-                    settingsFocus, deps.prefs, onCredentials = { editingCredentials = true }, profile = deps.profiles.current, onProfiles = onProfiles, initialPane = settingsPane,
+                    settingsFocus, deps.prefs, onCredentials = { sourcesStart = null; settingsPane = "sources"; settingsRow = "settings-credentials"; editingCredentials = true },
+                    profile = deps.profiles.current, onProfiles = onProfiles, initialPane = settingsPane,
+                    initialRow = settingsRow, onInitialRowShown = { settingsRow = null },
                     hooks = com.sokoul.pc.library.SettingsHooks(
                         menu = allEntries.map { it.id to it.label },
                         onChanged = deps::uiChanged,
                         onLanguage = deps::languageChanged,
                         onHomeRows = { settingsPane = "home"; editingRows = true },
-                        onAudioLanguages = { settingsPane = "playback"; editingAudio = true },
                         onLanguages = { settingsPane = "language"; editingLanguage = true },
                         onDebridTools = { setSection("debrid-tools") },
+                        sourceCards = {
+                            // Read from this device's store only: no network, no account call (the page itself asks the account).
+                            val m = com.sokoul.pc.startup.onboarding.OnboardingModel(
+                                deps.db, deps.validator, com.sokoul.iptv.data.debrid.RealDebridOAuth(deps.smallHttp),
+                                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined),
+                            )
+                            com.sokoul.pc.setup.SourcesPage.section(com.sokoul.pc.setup.SourcesSection.Yours).map { card ->
+                                val state = com.sokoul.pc.setup.SourcesPage.state(card, m)
+                                com.sokoul.pc.library.SourceRowInfo(card.id, card.title(), com.sokoul.pc.setup.SourcesPage.summary(state), state.status == com.sokoul.pc.startup.onboarding.SourceStatus.Ready)
+                            }
+                        },
+                        onSource = { id -> sourcesStart = id; settingsPane = "sources"; settingsRow = "source-$id"; editingCredentials = true },
+                        // The other services: what the "Your sources" cards above already show (IPTV, Real-Debrid,
+                        // subtitles, the server and its web sources) is not listed twice.
                         services = {
-                            com.sokoul.desktop.data.ProviderConfig.statuses(deps.db).map { com.sokoul.pc.library.ServiceInfo(it.label, it.configured, it.source) } +
-                                com.sokoul.pc.library.ServiceInfo("IPTV", deps.db.playlists().isNotEmpty(), null) +
+                            val inCards = setOf("realdebrid", "opensubtitles", "subdl", "mainapi", "mainapi_url")
+                            com.sokoul.desktop.data.ProviderConfig.statuses(deps.db).filter { it.id !in inCards }
+                                .map { com.sokoul.pc.library.ServiceInfo(it.label, it.configured, it.source) } +
                                 listOfNotNull(com.sokoul.desktop.data.ProviderConfig.animeBackendUrl(deps.db)?.let { url ->
                                     com.sokoul.pc.library.ServiceInfo("AniProject anime sources", true, url.toHttpUrlOrNull()?.host)
-                                }) +
-                                com.sokoul.pc.library.ServiceInfo(
-                                    "Web sources (PurStream…)",
-                                    com.sokoul.desktop.data.ProviderConfig.key(deps.db, "mainapi") != null || com.sokoul.pc.playback.sources.LocalServerKey.read() != null,
-                                    com.sokoul.desktop.data.ProviderConfig.key(deps.db, "mainapi_url") ?: com.sokoul.desktop.data.ProviderConfig.MAINAPI_DEFAULT_URL,
-                                )
+                                })
                         },
                         onClearCache = {
                             deps.clearSearchCache()
@@ -888,6 +901,10 @@ private fun MainInterface(deps: AppDeps, onProfiles: () -> Unit = {}, onSourcesS
                             }
                         },
                         onSokoulAccount = { settingsPane = "sources"; editingAccount = true },
+                        liveTv = remember(deps.profiles.current.id) {
+                            com.sokoul.pc.live.LiveTvSettings(deps.db, deps.personalTv) { deps.profiles.current.kids }
+                        },
+                        onTvPanel = { panel -> settingsPane = "livetv"; tvPanel = panel; setSection("tv") },
                         sokoulAccountName = { deps.account.session()?.user?.name },
                         onResetDisplay = {
                             deps.prefs.resetDisplay()
@@ -913,7 +930,8 @@ private fun MainInterface(deps: AppDeps, onProfiles: () -> Unit = {}, onSourcesS
                     onRead = { overlays.add(Overlay.Reader(it)) },
                 )
                 section == "tv" -> com.sokoul.pc.live.TvScreen(deps, tvFocus, overlays.isEmpty(), ::playLive, ::playProvider, ::downloadProvider,
-                    onSports = if (deps.profiles.current.kids) null else ({ setSection("sports") }))
+                    onSports = if (deps.profiles.current.kids) null else ({ setSection("sports") }),
+                    openPanel = tvPanel, onPanelClosed = { tvPanel = null; setSection(SECTION_SETTINGS) })
                 section == "sports" -> com.sokoul.pc.live.sport.SportHome(deps, sportsFocus, overlays.isEmpty(), ::playProvider, ::playLive)
                 section == SECTION_SEARCH -> SearchScreen(
                     deps,

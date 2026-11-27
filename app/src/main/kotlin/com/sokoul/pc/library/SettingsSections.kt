@@ -1,5 +1,16 @@
 package com.sokoul.pc.library
 
+import androidx.compose.ui.composed
+import com.sokoul.pc.ui.panelEnter
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.Key
+import com.sokoul.pc.library.settings.settingsTarget
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -69,6 +80,7 @@ import com.sokoul.pc.theme.Type
 import com.sokoul.pc.ui.Label
 import com.sokoul.pc.ui.tvFocusable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** One service of the app and whether it is set up: its account or key. */
 class ServiceInfo(val label: String, val configured: Boolean, val source: String?)
@@ -83,11 +95,14 @@ class SettingsHooks(
     val onLanguage: () -> Unit = {},
     val onHomeRows: () -> Unit = {},
     /** Opens the ordered list of audio languages. */
-    val onAudioLanguages: () -> Unit = {},
     val onLanguages: () -> Unit = {},
     val onDebridTools: (() -> Unit)? = null,
     /** Every service with its state, read when the page opens. */
     val services: () -> List<ServiceInfo> = { emptyList() },
+    /** The first launch's source cards (IPTV, Real-Debrid, subtitles, server) with their state, for Content sources. */
+    val sourceCards: () -> List<SourceRowInfo> = { emptyList() },
+    /** Opens one card's guide and sheet (settings-redesign D6); null opens the whole Sources and keys page. */
+    val onSource: ((String) -> Unit)? = null,
     val onClearCache: () -> Unit = {},
     val onForgetSourceFailures: () -> Unit = {},
     val onClearHistory: () -> Unit = {},
@@ -97,6 +112,10 @@ class SettingsHooks(
     val onSokoulAccount: (() -> Unit)? = null,
     /** Who is signed in to the Sokoul account on this device, or null when nobody is. */
     val sokoulAccountName: () -> String? = { null },
+    /** Settings › TV en direct: the TV page's own stores. Null on a device without live TV. */
+    val liveTv: com.sokoul.pc.live.LiveTvSettings? = null,
+    /** Opens one of the TV page's panels ("organize", "account") on the TV page. */
+    val onTvPanel: ((String) -> Unit)? = null,
 )
 
 private val ON_OFF = listOf(true, false)
@@ -126,12 +145,36 @@ private val Plaque = Color(0xFF1C1C1E)
  */
 @Composable
 internal fun RowGroup(title: String? = null, content: @Composable () -> Unit) {
-    title?.let { GroupTitle(it) }
-    if (LocalSettingsLook.current == SettingsLook.TabletUpright) {
-        androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Plaque)) { content() }
-    } else {
-        content()
+    // The page's groups rise in turn (D8 stagger): 30 ms apart, 10 dp, 240 ms; only the drawing layer moves.
+    val order = LocalStagger.current?.let { s -> remember { s.next() } }
+    androidx.compose.foundation.layout.Column(
+        Modifier.fillMaxWidth().then(if (order != null) Modifier.staggerIn(order) else Modifier),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        title?.let { GroupTitle(it) }
+        if (LocalSettingsLook.current == SettingsLook.TabletUpright) {
+            androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Plaque)) { content() }
+        } else {
+            androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
+        }
     }
+}
+
+/** Counts the groups of one page, in the order they are first drawn. */
+internal class Stagger { private var n = 0; fun next() = n++ }
+
+/** Set per page by the Settings panel; null elsewhere (no entrance). */
+internal val LocalStagger = androidx.compose.runtime.staticCompositionLocalOf<Stagger?> { null }
+
+private fun Modifier.staggerIn(index: Int): Modifier = composed {
+    val p = remember { androidx.compose.animation.core.Animatable(if (com.sokoul.pc.ui.ReducedMotion || index > 12) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        if (p.value >= 1f) return@LaunchedEffect
+        delay(30L * index)
+        p.animateTo(1f, androidx.compose.animation.core.tween(240, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+    }
+    val rise = with(androidx.compose.ui.platform.LocalDensity.current) { 10.dp.toPx() }
+    graphicsLayer { alpha = p.value; translationY = (1f - p.value) * rise }
 }
 
 /** A small title inside a pane, between groups of rows. */
@@ -159,33 +202,62 @@ private fun InfoRow(label: String, value: String, dot: Color? = null, tag: Strin
 
 private val Metrics_ROW = com.sokoul.pc.ui.PanelMetrics.RowHeight
 
-/** An action that asks twice: the first press arms it, the second does it (clearing something cannot be undone). */
+/**
+ * An action that erases something (settings-redesign task 5.4): the press opens a confirmation that says what goes, with
+ * "Cancel" focused; only the second button does it, and Back cancels. Afterwards the row says it is done for a moment.
+ */
 @Composable
-private fun ConfirmRow(label: String, tag: String, doneText: String, onConfirm: () -> Unit) {
-    var state by remember { mutableIntStateOf(0) }
-    LaunchedEffect(state) {
-        if (state == 1) delay(4_000) else if (state == 2) delay(2_500) else return@LaunchedEffect
-        state = 0
+private fun ConfirmRow(label: String, tag: String, doneText: String, detail: String, action: String, onConfirm: () -> Unit) {
+    var asking by remember { mutableStateOf(false) }
+    var done by remember { mutableStateOf(false) }
+    val row = remember { FocusRequester() }
+    LaunchedEffect(done) { if (done) { delay(2_500); done = false } }
+    Box {
+        SettingsRow(label, if (done) doneText else null, false, row, { asking = true }, tag)
+        if (asking) ConfirmSheet(label, detail, action, tag,
+            onCancel = { asking = false; if (!com.sokoul.pc.ui.Form.tablet) runCatching { row.requestFocus() } },
+            onConfirm = { asking = false; onConfirm(); done = true; if (!com.sokoul.pc.ui.Form.tablet) runCatching { row.requestFocus() } },
+        )
     }
-    SettingsRow(
-        label,
-        when (state) {
-            1 -> L("Press again to confirm", "Appuyer à nouveau pour confirmer").text()
-            2 -> doneText
-            else -> null
-        },
-        false, remember { FocusRequester() },
-        {
-            when (state) {
-                0 -> state = 1
-                1 -> {
-                    onConfirm()
-                    state = 2
-                }
+}
+
+/** The confirmation itself: a glass sheet over the page, the question, what it does, then Cancel (focused) and the action. */
+@Composable
+private fun ConfirmSheet(title: String, detail: String, action: String, tag: String, onCancel: () -> Unit, onConfirm: () -> Unit) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    // Over the whole window (not the row that opened it): a scrim dims the page, the sheet sits in the middle.
+    androidx.compose.ui.window.Popup(
+        alignment = Alignment.TopStart,
+        onDismissRequest = onCancel,
+        properties = androidx.compose.ui.window.PopupProperties(focusable = true),
+    ) { androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides density) {
+        val cancel = remember { FocusRequester() }
+        LaunchedEffect(Unit) { if (!com.sokoul.pc.ui.Form.tablet) runCatching { cancel.requestFocus() } }
+        val shape = RoundedCornerShape(30.dp)
+        Box(
+            Modifier.fillMaxSize().background(com.sokoul.pc.theme.Glass.Scrim)
+                .pointerInput(Unit) { detectTapGestures { onCancel() } },
+            contentAlignment = Alignment.Center,
+        ) {
+        androidx.compose.foundation.layout.Column(
+            Modifier.testTag("$tag-sheet").pointerInput(Unit) { detectTapGestures { } }.onPreviewKeyEvent { e ->
+                if (e.key == Key.Escape || e.key == Key.Back) { if (e.type == KeyEventType.KeyUp) onCancel(); true } else false
             }
-        },
-        tag,
-    )
+                .width(720.dp)
+                .panelEnter(com.sokoul.pc.ui.PanelEntry.Pop)
+                .clip(shape).background(com.sokoul.pc.theme.Nacre.Ink)
+                .border(1.dp, com.sokoul.pc.theme.Glass.Silver, shape)
+                .padding(start = 18.dp, end = 18.dp, top = 30.dp, bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Label("$title ?", com.sokoul.pc.theme.PanelType.Headline, Palette.OnBackground, Modifier.padding(horizontal = 22.dp), maxLines = 2)
+            Label(detail, Type.Body, Palette.Secondary, Modifier.padding(start = 22.dp, end = 22.dp, bottom = 14.dp), maxLines = 4)
+            com.sokoul.pc.ui.PanelOption(L("Cancel", "Annuler").text(), Modifier.testTag("$tag-cancel"), requester = cancel, nacre = true, onClick = onCancel)
+            // Monochrome like every other control (DESIGN.md): the words say what it does, not a colour.
+            com.sokoul.pc.ui.PanelOption(action, Modifier.testTag("$tag-confirm"), nacre = true, onClick = onConfirm)
+        }
+        }
+    } }
 }
 
 /** Who is watching and whether Sokoul asks at start (settings-redesign: "For this profile › Profile"). */
@@ -214,7 +286,17 @@ internal fun SourcesPane(onCredentials: () -> Unit, hooks: SettingsHooks) {
         }
         Spacer(Modifier.height(10.dp))
     }
-    RowGroup {
+    // The first launch's cards, as rows: what each source gives is in its guide, one press away (D6).
+    val cards = remember { hooks.sourceCards() }
+    if (cards.isNotEmpty()) {
+        RowGroup(L("Your sources", "Vos sources").text()) {
+            cards.forEach { c ->
+                SettingsRow(c.title, c.value, true, remember(c.id) { FocusRequester() }, { hooks.onSource?.invoke(c.id) ?: onCredentials() }, "source-${c.id}")
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+    }
+    RowGroup(if (cards.isNotEmpty()) L("Services", "Services").text() else null) {
         services.forEach { s ->
             InfoRow(s.label, if (s.configured) (s.source ?: L("Set up", "Configuré").text()) else L("Not set", "Non renseigné").text(), if (s.configured) GREEN else Color(0xFF636366), "service-${s.label}")
         }
@@ -267,7 +349,7 @@ internal fun AppearancePane(prefs: DesktopPrefs, hooks: SettingsHooks) {
             }
         }
     }
-    Label(L(current.english, current.french).text(), Type.Meta.copy(fontWeight = FontWeight.SemiBold), Palette.OnBackground, Modifier.padding(start = 30.dp, top = 18.dp).testTag("accent-name"))
+    Label(L(current.english, current.french).text(), Type.Meta.copy(fontWeight = FontWeight.SemiBold), Palette.OnBackground, Modifier.padding(start = 30.dp, top = 18.dp).testTag("accent-name").settingsTarget("accent-name", remember { FocusRequester() }))
     Label(
         L("Colours the progress of what you watch: the player's bar and the cards of Continue Watching.", "Colore la progression de ce que vous regardez : la barre du lecteur et les cartes « Reprendre ».").text(),
         Type.Body, Palette.Secondary, Modifier.padding(start = 30.dp, top = 4.dp, end = 30.dp),
@@ -335,6 +417,23 @@ internal fun SubtitlesPane(prefs: DesktopPrefs) {
     // Recreated after a reset, so each row shows the value it was given back.
     var rev by remember { mutableIntStateOf(0) }
     var look by remember { mutableIntStateOf(0) }
+    // Which languages first: the audio order (a sub-page) and the automatic subtitles.
+    val nav = com.sokoul.pc.library.settings.LocalSettingsNav.current
+    RowGroup(L("Languages", "Langues").text()) {
+        SettingsRow(
+            com.sokoul.pc.library.settings.AudioLanguagesTitle.text(), audioIntentSummary(prefs.audioIntent), true, remember { FocusRequester() },
+            { nav?.open(com.sokoul.pc.library.settings.AUDIO_LANGUAGES_PAGE) }, "pref-audio",
+        )
+        // Off, automatic (the interface language when the audio heard is another one), or always one language.
+        ChoiceRow(
+            tr(Text.PrefSubtitles), "pref-subtitles", listOf(AudioIntent.SUBTITLES_OFF, AudioIntent.SUBTITLES_AUTO) + AUDIO_LANGUAGE_CHOICES, prefs.audioIntent.subtitles,
+            { mode -> when (mode) {
+                AudioIntent.SUBTITLES_OFF -> tr(Text.SubtitlesOff)
+                AudioIntent.SUBTITLES_AUTO -> L("Automatic", "Automatiques").text()
+                else -> com.sokoul.pc.playback.ui.languageName(mode)
+            } },
+        ) { prefs.audioIntent = prefs.audioIntent.copy(subtitles = it) }
+    }
     // A film's still, dark at the bottom, with the line written as it will be: first, so it stays in view while the rows change.
     Box(
         Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(28.dp)).testTag("pref-sub-preview")
@@ -356,15 +455,6 @@ internal fun SubtitlesPane(prefs: DesktopPrefs) {
             ChoiceRow(L("Position", "Position").text(), "pref-sub-position", SubtitlePosition.entries, prefs.subtitlePosition, { positionText(it) }) { prefs.subtitlePosition = it; look++ }
             ChoiceRow(L("Font", "Police").text(), "pref-sub-font", SubtitleFont.entries, prefs.subtitleFont, { it.label() }) { prefs.subtitleFont = it; look++ }
         }
-        // Off, automatic (the interface language when the audio heard is another one), or always one language.
-        RowGroup(L("Automatic", "Automatiques").text()) { ChoiceRow(
-            tr(Text.PrefSubtitles), "pref-subtitles", listOf(AudioIntent.SUBTITLES_OFF, AudioIntent.SUBTITLES_AUTO) + AUDIO_LANGUAGE_CHOICES, prefs.audioIntent.subtitles,
-            { mode -> when (mode) {
-                AudioIntent.SUBTITLES_OFF -> tr(Text.SubtitlesOff)
-                AudioIntent.SUBTITLES_AUTO -> L("Automatic", "Automatiques").text()
-                else -> com.sokoul.pc.playback.ui.languageName(mode)
-            } },
-        ) { prefs.audioIntent = prefs.audioIntent.copy(subtitles = it) } }
     }
     Spacer(Modifier.height(10.dp))
     RowGroup {
@@ -388,7 +478,6 @@ internal fun PlaybackPane(prefs: DesktopPrefs, hooks: SettingsHooks = SettingsHo
     }
     RowGroup(L("Which version", "Quelle version").text()) {
         // Any language, in order: the first one a version offers is played (book section 3).
-        SettingsRow(L("Audio languages", "Langues audio").text(), audioIntentSummary(prefs.audioIntent), true, remember { FocusRequester() }, hooks.onAudioLanguages, "pref-audio")
         ChoiceRow(tr(Text.PrefOrigin), "pref-origin", PreferredOrigin.entries, prefs.preferredOrigin, ::originLabel) { prefs.preferredOrigin = it }
         ChoiceRow(L("Best quality first", "Meilleure qualité d'abord").text(), "pref-best-quality", ON_OFF, prefs.bestQualityFirst, ::onOff) { prefs.bestQualityFirst = it }
         ChoiceRow(L("Remember hoster chosen for each source", "Mémoriser le lecteur choisi pour chaque source").text(), "pref-remember-hoster", ON_OFF, prefs.rememberSourceHosters, ::onOff) { prefs.rememberSourceHosters = it }
@@ -418,30 +507,89 @@ internal fun PlaybackPane(prefs: DesktopPrefs, hooks: SettingsHooks = SettingsHo
             "Stabilité de la lecture : une réserve plus grande évite les coupures sur une connexion instable ; la lecture démarre un peu plus tard.").text(),
         Type.Body, Palette.Secondary, Modifier.padding(start = com.sokoul.pc.ui.PanelMetrics.RowPad, top = 4.dp, end = 30.dp),
     )
-    RowGroup(L("Live TV", "Télévision en direct").text()) {
-        ChoiceRow(tr(Text.PrefLivePreview), "pref-live-preview", ON_OFF, prefs.livePreview, ::onOff) { prefs.livePreview = it }
-    }
 }
 
-/** Picking a priority position moves that source/hoster there without hiding any candidates. */
+/**
+ * Settings › TV en direct (openspec settings-redesign, task 5.3, and the owner's brief): zapping, favourites first, the
+ * live preview, then the provider's stream format and guide offset, and the TV page's organisation and subscription
+ * screens. Without a provider the page says where to add one.
+ */
+@Composable
+internal fun LiveTvPane(prefs: DesktopPrefs, hooks: SettingsHooks) {
+    val live = hooks.liveTv
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val provider = remember(live) { live?.hasProvider() == true }
+    val manage = remember(live) { live?.canManage() == true }
+    if (provider && live != null) {
+        RowGroup(L("Zapping", "Zapping").text()) {
+            ChoiceRow(
+                L("Channel up / down", "Chaîne suivante / précédente").text(), "livetv-zap",
+                com.sokoul.pc.live.TvZapScope.entries, remember { live.zapScope() }, { com.sokoul.pc.live.LiveTvSettings.zapLabel(it) },
+            ) { scope.launch(kotlinx.coroutines.Dispatchers.IO) { live.setZapScope(it) } }
+        }
+    }
+    RowGroup(L("Guide", "Guide").text()) {
+        if (provider && live != null) {
+            ChoiceRow(L("Favorites first", "Favoris en tête").text(), "livetv-favorites", ON_OFF, remember { live.favoritesFirst() }, ::onOff) {
+                scope.launch(kotlinx.coroutines.Dispatchers.IO) { live.setFavoritesFirst(it) }
+            }
+        }
+        ChoiceRow(tr(Text.PrefLivePreview), "pref-live-preview", ON_OFF, prefs.livePreview, ::onOff) { prefs.livePreview = it }
+        if (provider) hooks.onTvPanel?.let { open ->
+            SettingsRow(L("Organize groups and channels", "Organiser les groupes et les chaînes").text(), L("Hide, order, parental code", "Masquer, ordonner, code parental").text(),
+                true, remember { FocusRequester() }, { open("organize") }, "livetv-organize")
+        }
+    }
+    if (!provider) {
+        Label(
+            L("No TV subscription on this device yet. Add one in Content sources.", "Aucun abonnement TV sur cet appareil. Ajoutez-en un dans Sources de contenu.").text(),
+            Type.Body, Palette.Secondary, Modifier.padding(start = com.sokoul.pc.ui.PanelMetrics.RowPad, top = 12.dp, end = 30.dp).testTag("livetv-none"),
+        )
+        return
+    }
+    RowGroup(L("Provider", "Fournisseur").text()) {
+        if (manage && live != null) {
+            ChoiceRow(
+                L("Live stream format", "Format du direct").text(), "livetv-format",
+                com.sokoul.pc.live.LiveTvSettings.FORMATS, remember { live.streamFormat() }, { com.sokoul.pc.live.LiveTvSettings.formatLabel(it) },
+            ) { scope.launch(kotlinx.coroutines.Dispatchers.IO) { live.setStreamFormat(it) } }
+            val offset = remember { live.guideOffset() }
+            ChoiceRow(
+                L("TV guide offset", "Décalage du guide TV").text(), "livetv-offset",
+                com.sokoul.pc.live.LiveTvSettings.offsetChoices(offset), offset, { com.sokoul.pc.live.LiveTvSettings.offsetLabel(it) },
+            ) { scope.launch(kotlinx.coroutines.Dispatchers.IO) { live.setGuideOffset(it) } }
+        }
+        hooks.onTvPanel?.let { open ->
+            SettingsRow(L("Subscription and guide", "Abonnement et guide").text(), L("Status, refresh", "État, actualisation").text(),
+                true, remember { FocusRequester() }, { open("account") }, "livetv-account")
+        }
+    }
+    Label(
+        if (manage) L("The format applies the next time a channel opens; local recording needs MPEG-TS. The offset shifts the stored guide at once.",
+            "Le format s'applique à la prochaine chaîne ouverte ; l'enregistrement local demande MPEG-TS. Le décalage déplace aussitôt le guide enregistré.").text()
+        else L("Unlock the TV controls in Organize (parental code) to change the format and the guide offset.",
+            "Déverrouillez les contrôles TV dans Organiser (code parental) pour changer le format et le décalage du guide.").text(),
+        Type.Body, Palette.Secondary, Modifier.padding(start = com.sokoul.pc.ui.PanelMetrics.RowPad, top = 4.dp, end = 30.dp),
+    )
+}
+
+/**
+ * The order sources and hosters are tried in, as two reorderable lists (settings-redesign D4): OK picks one up, Up and
+ * Down move it. Nothing is ever hidden; only the order changes.
+ */
 @Composable
 private fun SourcePriorityRows(prefs: DesktopPrefs, anime: Boolean) {
-    var revision by remember { mutableIntStateOf(0) }
-    val label = if (anime) L("Anime source priorities", "Priorités des sources anime") else L("Movie and series source priorities", "Priorités des sources films et séries")
-    RowGroup(label.text()) { key(revision) {
-        val order = prefs.sourceOrder(anime)
-        fun move(values: List<String>, index: Int, selected: String): List<String> = values.filterNot { it == selected }.toMutableList().apply { add(index, selected) }
-        order.sources.forEachIndexed { index, value ->
-            ChoiceRow(L("Source ${index + 1}", "Source ${index + 1}").text(), "pref-source-$anime-$index", order.sources, value, { it }) { selected ->
-                prefs.setSourceOrder(anime, move(order.sources, index, selected), order.hosters); revision++
-            }
-        }
-        order.hosters.forEachIndexed { index, value ->
-            ChoiceRow(L("Hoster ${index + 1}", "Hébergeur ${index + 1}").text(), "pref-hoster-$anime-$index", order.hosters, value, { it }) { selected ->
-                prefs.setSourceOrder(anime, order.sources, move(order.hosters, index, selected)); revision++
-            }
-        }
-    } }
+    val initial = remember(anime) { prefs.sourceOrder(anime) }
+    var sources by remember(anime) { mutableStateOf(initial.sources) }
+    var hosters by remember(anime) { mutableStateOf(initial.hosters) }
+    val sourceLabel = if (anime) L("Anime sources, in order", "Sources anime, dans l'ordre") else L("Movie and series sources, in order", "Sources films et séries, dans l'ordre")
+    val hosterLabel = if (anime) L("Anime hosters, in order", "Hébergeurs anime, dans l'ordre") else L("Movie and series hosters, in order", "Hébergeurs films et séries, dans l'ordre")
+    RowGroup(sourceLabel.text()) {
+        com.sokoul.pc.library.settings.ReorderList(sources, "pref-source-$anime", { it }) { sources = it; prefs.setSourceOrder(anime, it, hosters) }
+    }
+    if (hosters.isNotEmpty()) RowGroup(hosterLabel.text()) {
+        com.sokoul.pc.library.settings.ReorderList(hosters, "pref-hoster-$anime", { it }) { hosters = it; prefs.setSourceOrder(anime, sources, it) }
+    }
 }
 
 /** Language, as a choice: the system's, French or English. */
@@ -461,10 +609,22 @@ internal fun AboutPane(hooks: SettingsHooks) {
     RowGroup { InfoRow(L("Application", "Application").text(), if (com.sokoul.pc.Platform.IS_TV) "Sokoul TV" else "Sokoul PC") }
     val done = L("Done", "Fait").text()
     RowGroup(L("Maintenance", "Maintenance").text()) {
-        ConfirmRow(L("Clear the catalogue cache", "Vider le cache du catalogue").text(), "about-clear-cache", done, hooks.onClearCache)
-        ConfirmRow(L("Forget source failures", "Oublier les échecs des sources").text(), "about-forget-failures", done, hooks.onForgetSourceFailures)
-        ConfirmRow(L("Erase this profile's watch history", "Effacer l'historique de ce profil").text(), "about-clear-history", done, hooks.onClearHistory)
-        ConfirmRow(L("Reset the display settings", "Réinitialiser l'affichage").text(), "about-reset-display", done, hooks.onResetDisplay)
+        ConfirmRow(L("Clear the catalogue cache", "Vider le cache du catalogue").text(), "about-clear-cache", done,
+            L("Posters, pages and searches are fetched again as you browse. Nothing you chose is lost.",
+                "Affiches, pages et recherches seront rechargées en naviguant. Rien de ce que vous avez choisi n'est perdu.").text(),
+            L("Clear", "Vider").text(), hooks.onClearCache)
+        ConfirmRow(L("Forget source failures", "Oublier les échecs des sources").text(), "about-forget-failures", done,
+            L("Sources that failed recently are tried again first, as if new.",
+                "Les sources qui ont échoué récemment seront de nouveau essayées en premier, comme neuves.").text(),
+            L("Forget", "Oublier").text(), hooks.onForgetSourceFailures)
+        ConfirmRow(L("Erase this profile's watch history", "Effacer l'historique de ce profil").text(), "about-clear-history", done,
+            L("\"Continue watching\" and resume points of this profile are erased. This cannot be undone.",
+                "« Continuer à regarder » et les reprises de ce profil seront effacés. C'est définitif.").text(),
+            L("Erase", "Effacer").text(), hooks.onClearHistory)
+        ConfirmRow(L("Reset the display settings", "Réinitialiser l'affichage").text(), "about-reset-display", done,
+            L("Accent, menu, home rows, subtitle style and screensaver go back to their defaults.",
+                "Accent, menu, rangées de l'accueil, style des sous-titres et économiseur reviennent à leurs valeurs d'origine.").text(),
+            L("Reset", "Réinitialiser").text(), hooks.onResetDisplay)
     }
     Label(
         L(
@@ -480,7 +640,7 @@ internal fun AboutPane(hooks: SettingsHooks) {
             "This product uses the TMDB API but is not endorsed or certified by TMDB. Also: TheTVDB (metadata provided by TheTVDB), TVmaze (CC BY-SA), OMDb, fanart.tv, OpenSubtitles, Subdl, MangaDex. Anime: Fribb anime-lists, manami-project anime-offline-database (ODbL), ARM, animeapi, Kitsu, Jikan, AniList, SeaDex (releases.moe), AniSkip. Sokoul is not endorsed by these services.",
             "Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB. Aussi : TheTVDB (métadonnées fournies par TheTVDB), TVmaze (CC BY-SA), OMDb, fanart.tv, OpenSubtitles, Subdl, MangaDex. Animés : Fribb anime-lists, manami-project anime-offline-database (ODbL), ARM, animeapi, Kitsu, Jikan, AniList, SeaDex (releases.moe), AniSkip. Sokoul n'est pas approuvé par ces services.",
         ).text(),
-        Type.Meta, Palette.Secondary, Modifier.padding(start = 30.dp, end = 30.dp, bottom = 60.dp).testTag("settings-credits"),
+        Type.Meta, Palette.Secondary, Modifier.padding(start = 30.dp, end = 30.dp, bottom = 60.dp).testTag("settings-credits").settingsTarget("settings-credits", remember { FocusRequester() }),
     )
 }
 
@@ -508,3 +668,6 @@ private fun positionText(p: SubtitlePosition) = when (p) {
     SubtitlePosition.LOW -> L("Bottom", "En bas")
     SubtitlePosition.HIGH -> L("Raised", "Plus haut")
 }.text()
+
+/** One source card as a Settings row: its id (the card's), its name and its state in a few words. */
+data class SourceRowInfo(val id: String, val title: String, val value: String, val ready: Boolean = true)

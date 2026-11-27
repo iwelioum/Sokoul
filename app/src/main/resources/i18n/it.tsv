@@ -128,7 +128,6 @@ Bring your channels together across provider groups: sport, family, an evening s
 Browse	Esplora
 Browse by Category	Esplora per categoria
 Browse the IPTV catalogue and resume playback	Sfoglia il catalogo IPTV e riprendi la riproduzione
-Buffer	Buffer
 Calendar	Calendario
 Cancel	Annulla
 Cancelled	Annullato
@@ -351,7 +350,6 @@ Home rows	Righe della Home
 Horror	Horror
 Host link	Link dell'hosting
 Host link tools	Strumenti per link di hosting
-Hoster {1}	Hosting {1}
 If you liked this	Se ti è piaciuto
 If You Liked This Saga	Se ti è piaciuta questa saga
 In %d min	Tra %d min
@@ -568,7 +566,6 @@ Preparing recording	Preparazione della registrazione
 Preparing the selected server…	Preparazione del server scelto…
 PRESENTS	PRESENTA
 Press + on a film or series page to keep it here.	Premi + nella scheda di un film o di una serie per tenerlo qui.
-Press again to confirm	Premi di nuovo per confermare
 Press OK to enter a link	Premi OK per inserire un link
 Previous	Precedente
 Previous chapter	Capitolo precedente
@@ -724,7 +721,6 @@ Sound on	Audio attivato
 Source health	Stato della fonte
 Source preferences updated.	Preferenze della fonte aggiornate.
 Source status and playback preferences	Stato della fonte e preferenze di riproduzione
-Source {1}	Fonte {1}
 Source: %s	Fonte: %s
 Space	Spazio
 SPACE	SPAZIO
@@ -1055,7 +1051,6 @@ Link this TV	Collega questa TV
 Link this TV with your phone: a code and a QR code, nothing to type on the remote.	Collega questa TV con il telefono: un codice e un QR code, niente da digitare con il telecomando.
 No Sokoul server address yet.	Ancora nessun indirizzo del server Sokoul.
 Not connected	Non connesso
-On the PC that runs it, the address is 127.0.0.1:25570. Elsewhere, use that PC's address on your Wi-Fi, shown in the server's window.	Sul PC che lo esegue, l'indirizzo è 127.0.0.1:25570. Altrove, usa l'indirizzo di quel PC sul Wi-Fi, mostrato nella finestra del server.
 On your phone, scan the QR code, or open {1}	Sul telefono, scansiona il QR code oppure apri {1}
 Owner of the server	Proprietario del server
 Passphrase	Passphrase
@@ -1074,7 +1069,6 @@ The passphrase needs at least 12 characters.	La passphrase deve avere almeno 12 
 The server is busy. Try again in a minute.	Il server è occupato. Riprova tra un minuto.
 The Sokoul server does not answer. Check that it is running and that this device is on the same network.	Il server Sokoul non risponde. Verifica che sia avviato e che questo dispositivo sia sulla stessa rete.
 The Sokoul server had a problem. Try again.	Il server Sokoul ha avuto un problema. Riprova.
-The Sokoul server is a small program on your home PC that keeps your account, your profiles and where you stopped, so every TV, tablet and PC shares them.	Il server Sokoul è un piccolo programma sul PC di casa che conserva il tuo account, i tuoi profili e dove ti eri fermato, così ogni TV, tablet e PC li condivide.
 The Sokoul server refused. Try again.	Il server Sokoul ha rifiutato. Riprova.
 The Sokoul server refuses this device. On the server's PC, allow devices of the home network.	Il server Sokoul rifiuta questo dispositivo. Sul PC del server, consenti i dispositivi della rete di casa.
 This address does not answer like a Sokoul server.	Questo indirizzo non risponde come un server Sokoul.
@@ -1090,3 +1084,43 @@ Used yesterday	Usato ieri
 Used {1} days ago	Usato {1} giorni fa
 Wrong name or passphrase.	Nome o passphrase errati.
 Your profiles and where you stopped follow you on every TV, tablet and PC of the house.	I tuoi profili e dove ti eri fermato ti seguono su ogni TV, tablet e PC di casa.
+"Continue watching" and resume points of this profile are erased. This cannot be undone.	«Continua a guardare» e i punti di ripresa di questo profilo verranno cancellati. Non si può annullare.
+1 season	1 stagione
+A setting, e.g. subtitles	Un’impostazione, ad es. sottotitoli
+Accent, menu, home rows, subtitle style and screensaver go back to their defaults.	Accento, menu, righe della home, stile dei sottotitoli e salvaschermo tornano ai valori predefiniti.
+Anime hosters, in order	Hoster anime, in ordine
+Anime sources, in order	Fonti anime, in ordine
+Arrows to move · tap to put down	Frecce per spostare · tocca per posare
+Arrows to move, cross to remove · tap to put down	Frecce per spostare, croce per togliere · tocca per posare
+Audio and subtitle languages, and how subtitles look.	Lingue audio e dei sottotitoli, e l’aspetto dei sottotitoli.
+Erase	Cancella
+Forget	Dimentica
+In this order	In quest’ordine
+Link this device with your phone: a code and a QR code, nothing else to type.	Collega questo dispositivo al telefono: un codice e un codice QR, nient’altro da digitare.
+Movie and series hosters, in order	Hoster di film e serie, in ordine
+Movie and series sources, in order	Fonti di film e serie, in ordine
+No setting matches “{1}”. Try another word, such as “subtitles”, “quality” or “language”.	Nessuna impostazione corrisponde a «{1}». Prova un’altra parola, come «sottotitoli», «qualità» o «lingua».
+No TV subscription on this device yet. Add one in Content sources.	Ancora nessun abbonamento TV su questo dispositivo. Aggiungine uno in Fonti dei contenuti.
+None	Nessuno
+Playback stability	Stabilità della riproduzione
+Posters, pages and searches are fetched again as you browse. Nothing you chose is lost.	Locandine, pagine e ricerche vengono ricaricate mentre navighi. Nulla di ciò che hai scelto va perso.
+Reset	Ripristina
+Services	Servizi
+Sokoul was updated: install the new version of this app.	Sokoul è stato aggiornato: installa la nuova versione di questa app.
+Sources that failed recently are tried again first, as if new.	Le fonti che hanno fallito di recente vengono riprovate per prime, come nuove.
+Status, refresh	Stato, aggiornamento
+Subtitle background	Sfondo dei sottotitoli
+Subtitle colour	Colore dei sottotitoli
+Subtitle font	Carattere dei sottotitoli
+Subtitle position	Posizione dei sottotitoli
+Subtitle size	Dimensione dei sottotitoli
+The format applies the next time a channel opens; local recording needs MPEG-TS. The offset shifts the stored guide at once.	Il formato vale dal prossimo canale aperto; la registrazione locale richiede MPEG-TS. Lo sfasamento sposta subito la guida salvata.
+The Sokoul server keeps your account, your profiles and where you stopped, so every TV, tablet and PC shares them: your online account, or the program on the home PC.	Il server Sokoul conserva il tuo account, i tuoi profili e dove eri rimasto, così ogni TV, tablet e PC li condivide: il tuo account online o il programma sul PC di casa.
+This product uses the TMDB API but is not endorsed or certified by TMDB. Also: TheTVDB (metadata provided by TheTVDB), TVmaze (CC BY-SA), OMDb, fanart.tv, OpenSubtitles, Subdl, MangaDex. Anime: Fribb anime-lists, manami-project anime-offline-database (ODbL), ARM, animeapi, Kitsu, Jikan, AniList, SeaDex (releases.moe), AniSkip. Sokoul is not endorsed by these services.	Questo prodotto usa l’API di TMDB ma non è approvato né certificato da TMDB. Inoltre: TheTVDB (metadati forniti da TheTVDB), TVmaze (CC BY-SA), OMDb, fanart.tv, OpenSubtitles, Subdl, MangaDex. Anime: Fribb anime-lists, manami-project anime-offline-database (ODbL), ARM, animeapi, Kitsu, Jikan, AniList, SeaDex (releases.moe), AniSkip. Sokoul non è approvato da questi servizi.
+TV guide offset	Sfasamento della guida TV
+Type a word: “subtitles”, “quality”, “language”, “cache”…	Scrivi una parola: «sottotitoli», «qualità», «lingua», «cache»…
+Unlock the TV controls in Organize (parental code) to change the format and the guide offset.	Sblocca i controlli TV in Organizza (codice parentale) per cambiare il formato e lo sfasamento della guida.
+Up and down to move · OK to put down	Su e giù per spostare · OK per posare
+Up and down to move · Right to remove · OK to put down	Su e giù per spostare · Destra per togliere · OK per posare
+Your online account: the address its owner gave you (account.… ). The home PC: 127.0.0.1:25570 on that PC, or its Wi-Fi address shown in the server's window.	Il tuo account online: l’indirizzo che ti ha dato il suo proprietario (account.…). Il PC di casa: 127.0.0.1:25570 su quel PC, o il suo indirizzo Wi-Fi mostrato nella finestra del server.
+Zapping	Zapping

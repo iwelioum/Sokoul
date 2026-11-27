@@ -142,6 +142,9 @@ fun TvScreen(
         deps.notice = com.sokoul.pc.data.L("Open the TV workspace on the app window to manage downloads.", "Ouvrez l’espace TV dans l’application pour gérer les téléchargements.").text()
     },
     onSports: (() -> Unit)? = null,
+    /** A panel Settings › TV en direct asked for ("organize", "account"); closing it calls [onPanelClosed]. */
+    openPanel: String? = null,
+    onPanelClosed: () -> Unit = {},
 ) {
     val tv = deps.tv
     val scope = rememberCoroutineScope()
@@ -240,6 +243,9 @@ fun TvScreen(
         restoreProgramStart = null
     }
     var workspace by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(openPanel) { if (openPanel != null) { focusManager.clearFocus(force = true); workspace = openPanel } }
+    /** Closing a provider panel: back to Settings when Settings opened it, otherwise to the TV settings panel. */
+    fun closeProviderPanel() { if (openPanel != null) { workspace = null; onPanelClosed() } else workspace = "settings" }
     var collectionSearch by remember { mutableStateOf<String?>(null) }
     var groupPicker by remember { mutableStateOf<GroupChannelRequest?>(null) }
     var contextOkHeld by remember { mutableStateOf(false) }
@@ -635,7 +641,7 @@ fun TvScreen(
                                     route.startsWith("collection:") -> workspace = null
                                 route == "collection-picker" -> workspace = "guide-actions"
                                 // On TV the provider's controls live behind the gear: Back returns there.
-                                route in setOf("organize", "account", "movies", "series") -> workspace = "settings"
+                                route in setOf("organize", "account", "movies", "series") -> closeProviderPanel()
                                 else -> workspace = "home"
                             }
                             true
@@ -668,8 +674,8 @@ fun TvScreen(
                         onPlay = onPlayProvider, onDownload = onDownloadProvider, onClose = { workspace = "settings" })
                     "series" -> ProviderLibraryPanel(deps, com.sokoul.desktop.data.ProviderKind.Series,
                         onPlay = onPlayProvider, onDownload = onDownloadProvider, onClose = { workspace = "settings" })
-                    "account" -> ProviderAccountPanel(deps, onChanged = { revision++ }, onClose = { workspace = "settings" })
-                    "organize" -> TvOrganizationPanel(deps, onChanged = { revision++ }, onClose = { workspace = "settings" })
+                    "account" -> ProviderAccountPanel(deps, onChanged = { revision++ }, onClose = ::closeProviderPanel)
+                    "organize" -> TvOrganizationPanel(deps, onChanged = { revision++ }, onClose = ::closeProviderPanel)
                     "recordings" -> TvRecordingsPanel(deps, onPlayProvider, onClose = { workspace = null })
                     "settings" -> TvSettingsPanel(deps, onOpen = { focusManager.clearFocus(force = true); workspace = it }, onClose = { workspace = null })
                     "collection-picker" -> shown?.let { TvCollectionPicker(deps, it) { workspace = "guide-actions" } }

@@ -128,7 +128,6 @@ Bring your channels together across provider groups: sport, family, an evening s
 Browse	Entdecken
 Browse by Category	Nach Kategorie entdecken
 Browse the IPTV catalogue and resume playback	IPTV-Katalog durchsuchen und Wiedergabe fortsetzen
-Buffer	Puffer
 Calendar	Kalender
 Cancel	Abbrechen
 Cancelled	Abgebrochen
@@ -351,7 +350,6 @@ Home rows	Zeilen der Startseite
 Horror	Horror
 Host link	Hoster-Link
 Host link tools	Hoster-Link-Werkzeuge
-Hoster {1}	Hoster {1}
 If you liked this	Wenn dir das gefallen hat
 If You Liked This Saga	Wenn dir diese Saga gefallen hat
 In %d min	In %d Min.
@@ -568,7 +566,6 @@ Preparing recording	Aufnahme wird vorbereitet
 Preparing the selected server…	Ausgewählter Server wird vorbereitet …
 PRESENTS	PRÄSENTIERT
 Press + on a film or series page to keep it here.	Drücke + auf der Seite eines Films oder einer Serie, um sie hier zu behalten.
-Press again to confirm	Zum Bestätigen erneut drücken
 Press OK to enter a link	OK drücken, um einen Link einzugeben
 Previous	Zurück
 Previous chapter	Vorheriges Kapitel
@@ -724,7 +721,6 @@ Sound on	Ton an
 Source health	Zustand der Quelle
 Source preferences updated.	Quelleneinstellungen aktualisiert.
 Source status and playback preferences	Quellenstatus und Wiedergabeeinstellungen
-Source {1}	Quelle {1}
 Source: %s	Quelle: %s
 Space	Leertaste
 SPACE	LEERTASTE
@@ -1055,7 +1051,6 @@ Link this TV	Diesen Fernseher verbinden
 Link this TV with your phone: a code and a QR code, nothing to type on the remote.	Verbinde diesen Fernseher mit deinem Telefon: ein Code und ein QR-Code, nichts auf der Fernbedienung zu tippen.
 No Sokoul server address yet.	Noch keine Adresse des Sokoul-Servers.
 Not connected	Nicht verbunden
-On the PC that runs it, the address is 127.0.0.1:25570. Elsewhere, use that PC's address on your Wi-Fi, shown in the server's window.	Auf dem PC, auf dem er läuft, lautet die Adresse 127.0.0.1:25570. Anderswo nutzt du die WLAN-Adresse dieses PCs, die im Serverfenster angezeigt wird.
 On your phone, scan the QR code, or open {1}	Scanne auf deinem Telefon den QR-Code oder öffne {1}
 Owner of the server	Eigentümer des Servers
 Passphrase	Passphrase
@@ -1074,7 +1069,6 @@ The passphrase needs at least 12 characters.	Die Passphrase braucht mindestens 1
 The server is busy. Try again in a minute.	Der Server ist ausgelastet. Versuche es in einer Minute erneut.
 The Sokoul server does not answer. Check that it is running and that this device is on the same network.	Der Sokoul-Server antwortet nicht. Prüfe, ob er läuft und ob dieses Gerät im selben Netzwerk ist.
 The Sokoul server had a problem. Try again.	Der Sokoul-Server hatte ein Problem. Versuche es erneut.
-The Sokoul server is a small program on your home PC that keeps your account, your profiles and where you stopped, so every TV, tablet and PC shares them.	Der Sokoul-Server ist ein kleines Programm auf deinem PC zu Hause, das dein Konto, deine Profile und deinen Wiedergabestand speichert, damit jeder Fernseher, jedes Tablet und jeder PC sie teilt.
 The Sokoul server refused. Try again.	Der Sokoul-Server hat abgelehnt. Versuche es erneut.
 The Sokoul server refuses this device. On the server's PC, allow devices of the home network.	Der Sokoul-Server lehnt dieses Gerät ab. Erlaube auf dem Server-PC Geräte aus dem Heimnetz.
 This address does not answer like a Sokoul server.	Diese Adresse antwortet nicht wie ein Sokoul-Server.
@@ -1090,3 +1084,43 @@ Used yesterday	Gestern benutzt
 Used {1} days ago	Vor {1} Tagen benutzt
 Wrong name or passphrase.	Falscher Name oder falsche Passphrase.
 Your profiles and where you stopped follow you on every TV, tablet and PC of the house.	Deine Profile und dein Wiedergabestand begleiten dich auf jedem Fernseher, Tablet und PC im Haus.
+"Continue watching" and resume points of this profile are erased. This cannot be undone.	„Weiterschauen“ und die Fortsetzungspunkte dieses Profils werden gelöscht. Das lässt sich nicht rückgängig machen.
+1 season	1 Staffel
+A setting, e.g. subtitles	Eine Einstellung, z. B. Untertitel
+Accent, menu, home rows, subtitle style and screensaver go back to their defaults.	Akzent, Menü, Startseitenzeilen, Untertitelstil und Bildschirmschoner werden zurückgesetzt.
+Anime hosters, in order	Anime-Hoster, in dieser Reihenfolge
+Anime sources, in order	Anime-Quellen, in dieser Reihenfolge
+Arrows to move · tap to put down	Pfeile zum Verschieben · tippen zum Ablegen
+Arrows to move, cross to remove · tap to put down	Pfeile zum Verschieben, Kreuz zum Entfernen · tippen zum Ablegen
+Audio and subtitle languages, and how subtitles look.	Audio- und Untertitelsprachen und das Aussehen der Untertitel.
+Erase	Löschen
+Forget	Vergessen
+In this order	In dieser Reihenfolge
+Link this device with your phone: a code and a QR code, nothing else to type.	Verbinde dieses Gerät mit deinem Telefon: ein Code und ein QR-Code, sonst nichts einzugeben.
+Movie and series hosters, in order	Film- und Serien-Hoster, in dieser Reihenfolge
+Movie and series sources, in order	Film- und Serienquellen, in dieser Reihenfolge
+No setting matches “{1}”. Try another word, such as “subtitles”, “quality” or “language”.	Keine Einstellung passt zu „{1}“. Versuche ein anderes Wort, etwa „Untertitel“, „Qualität“ oder „Sprache“.
+No TV subscription on this device yet. Add one in Content sources.	Noch kein TV-Abo auf diesem Gerät. Füge eines unter Inhaltsquellen hinzu.
+None	Keine
+Playback stability	Wiedergabestabilität
+Posters, pages and searches are fetched again as you browse. Nothing you chose is lost.	Poster, Seiten und Suchen werden beim Stöbern neu geladen. Nichts, was du gewählt hast, geht verloren.
+Reset	Zurücksetzen
+Services	Dienste
+Sokoul was updated: install the new version of this app.	Sokoul wurde aktualisiert: Installiere die neue Version dieser App.
+Sources that failed recently are tried again first, as if new.	Quellen, die kürzlich fehlgeschlagen sind, werden wieder zuerst versucht, wie neu.
+Status, refresh	Status, Aktualisierung
+Subtitle background	Untertitelhintergrund
+Subtitle colour	Untertitelfarbe
+Subtitle font	Untertitelschrift
+Subtitle position	Untertitelposition
+Subtitle size	Untertitelgröße
+The format applies the next time a channel opens; local recording needs MPEG-TS. The offset shifts the stored guide at once.	Das Format gilt ab dem nächsten geöffneten Sender; lokale Aufnahme braucht MPEG-TS. Der Versatz verschiebt den gespeicherten Guide sofort.
+The Sokoul server keeps your account, your profiles and where you stopped, so every TV, tablet and PC shares them: your online account, or the program on the home PC.	Der Sokoul-Server speichert dein Konto, deine Profile und wo du aufgehört hast, damit jeder Fernseher, jedes Tablet und jeder PC sie teilt: dein Online-Konto oder das Programm auf dem PC zu Hause.
+This product uses the TMDB API but is not endorsed or certified by TMDB. Also: TheTVDB (metadata provided by TheTVDB), TVmaze (CC BY-SA), OMDb, fanart.tv, OpenSubtitles, Subdl, MangaDex. Anime: Fribb anime-lists, manami-project anime-offline-database (ODbL), ARM, animeapi, Kitsu, Jikan, AniList, SeaDex (releases.moe), AniSkip. Sokoul is not endorsed by these services.	Dieses Produkt verwendet die TMDB-API, wird aber von TMDB weder unterstützt noch zertifiziert. Außerdem: TheTVDB (Metadaten bereitgestellt von TheTVDB), TVmaze (CC BY-SA), OMDb, fanart.tv, OpenSubtitles, Subdl, MangaDex. Anime: Fribb anime-lists, manami-project anime-offline-database (ODbL), ARM, animeapi, Kitsu, Jikan, AniList, SeaDex (releases.moe), AniSkip. Sokoul wird von diesen Diensten nicht unterstützt.
+TV guide offset	TV-Guide-Versatz
+Type a word: “subtitles”, “quality”, “language”, “cache”…	Gib ein Wort ein: „Untertitel“, „Qualität“, „Sprache“, „Cache“…
+Unlock the TV controls in Organize (parental code) to change the format and the guide offset.	Entsperre die TV-Steuerung unter Organisieren (Jugendschutzcode), um Format und Guide-Versatz zu ändern.
+Up and down to move · OK to put down	Hoch und runter zum Verschieben · OK zum Ablegen
+Up and down to move · Right to remove · OK to put down	Hoch und runter zum Verschieben · Rechts zum Entfernen · OK zum Ablegen
+Your online account: the address its owner gave you (account.… ). The home PC: 127.0.0.1:25570 on that PC, or its Wi-Fi address shown in the server's window.	Dein Online-Konto: die Adresse, die dir sein Besitzer gegeben hat (account.…). Der PC zu Hause: 127.0.0.1:25570 auf diesem PC oder seine WLAN-Adresse, die im Serverfenster angezeigt wird.
+Zapping	Zappen

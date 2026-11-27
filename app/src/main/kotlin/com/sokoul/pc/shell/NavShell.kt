@@ -169,8 +169,10 @@ fun NavShell(
         }
     }
 
-    // The page's first element when it exists, otherwise the section's own tab: focus is never lost.
+    // The page's first element when it exists, otherwise the section's own tab: focus is never lost. A touch tablet page
+    // that asks for no focus (Settings) keeps nothing lit, the menu button included (settings-redesign touch-input).
     LaunchedEffect(active, defaultFocus) {
+        if (defaultFocus == null && com.sokoul.pc.ui.Form.tablet) return@LaunchedEffect
         if (runCatching { defaultFocus?.requestFocus() ?: error("none") }.isFailure && !homeControlsBar) {
             runCatching { requester(MENU).requestFocus() }
         }

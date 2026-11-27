@@ -13,6 +13,9 @@ object Platform {
     fun localExtractionBridge(http: okhttp3.OkHttpClient): com.sokoul.extract.HttpBridge? = null
 
     const val IS_TV = false
+
+    /** Windows exposes no single switch Java can read reliably: the PC keeps its motion (settings-redesign D8). */
+    fun reducedMotion(): Boolean = false
     @Volatile private var playerBackHandler: (() -> Unit)? = null
     private var lastPlayerBackAt = 0L
 

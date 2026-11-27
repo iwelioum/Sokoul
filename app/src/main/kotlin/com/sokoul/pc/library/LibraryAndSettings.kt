@@ -1,5 +1,6 @@
 package com.sokoul.pc.library
 
+import com.sokoul.pc.library.settings.settingsTarget
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.UnfoldMore
@@ -160,7 +161,7 @@ internal fun <T> ChoiceRow(label: String, tag: String, choices: List<T>, initial
     val isSwitch = choices.size == 2 && choices.all { it is Boolean }
     if (isSwitch) {
         com.sokoul.pc.ui.PanelOption(
-            label, Modifier.testTag(tag).semantics { stateDescription = name(value) }, requester = rowFocus, restFill = settingsRowRest(),
+            label, Modifier.testTag(tag).settingsTarget(tag, rowFocus).semantics { stateDescription = name(value) }, requester = rowFocus, restFill = settingsRowRest(), nacre = true,
             trailing = { _, focused -> SettingsSwitch(value == true, focused) },
             onClick = { value = choices.first { it != value }; onChange(value) },
         )
@@ -175,7 +176,7 @@ internal fun <T> ChoiceRow(label: String, tag: String, choices: List<T>, initial
     val density = androidx.compose.ui.platform.LocalDensity.current
     Box {
         com.sokoul.pc.ui.PanelOption(
-            label, Modifier.testTag(tag), value = name(value), requester = rowFocus, restFill = settingsRowRest(),
+            label, Modifier.testTag(tag).settingsTarget(tag, rowFocus), value = name(value), requester = rowFocus, restFill = settingsRowRest(), nacre = true,
             trailing = { ink, _ -> androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.UnfoldMore, null, Modifier.size(30.dp), tint = ink) },
             onClick = { open = true },
         )
@@ -199,7 +200,7 @@ internal fun <T> ChoiceRow(label: String, tag: String, choices: List<T>, initial
                         if (e.key == Key.Escape || e.key == Key.Back) { if (e.type == KeyEventType.KeyUp) close(); true } else false
                     }
                         .width(560.dp).heightIn(max = 720.dp)
-                        .panelEnter(com.sokoul.pc.ui.PanelEntry.Fade)
+                        .panelEnter(com.sokoul.pc.ui.PanelEntry.Pop)
                         .clip(shape).background(Color(0xFF161618))
                         .border(1.dp, androidx.compose.ui.graphics.Brush.linearGradient(
                             0f to Color(0x8CE6E9EF), 0.35f to Color(0x2EC9CCD3), 1f to Color(0x0FFFFFFF),
@@ -234,7 +235,7 @@ internal fun SettingsSwitch(on: Boolean, onLitRow: Boolean) {
         else -> Color(0x38FFFFFF)
     }
     val knob = when {
-        onLitRow && on -> Color(0xFFF8F5ED)
+        onLitRow && on -> com.sokoul.pc.theme.Nacre.Focus
         on -> Color(0xFF141416)
         else -> Color.White
     }
@@ -247,7 +248,7 @@ internal fun SettingsSwitch(on: Boolean, onLitRow: Boolean) {
 @Composable
 internal fun SettingsRow(label: String, value: String?, chevron: Boolean, requester: FocusRequester, onClick: () -> Unit, tag: String? = null) {
     com.sokoul.pc.ui.PanelOption(
-        label, if (tag != null) Modifier.testTag(tag) else Modifier, value = value, chevron = chevron,
-        requester = requester, restFill = settingsRowRest(), onClick = onClick,
+        label, (if (tag != null) Modifier.testTag(tag) else Modifier).settingsTarget(tag, requester), value = value, chevron = chevron,
+        requester = requester, restFill = settingsRowRest(), nacre = true, onClick = onClick,
     )
 }

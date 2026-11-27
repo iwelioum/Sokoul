@@ -50,6 +50,9 @@ data class AccountProblem(val code: String, val message: L, val retryAfterSecond
     fun text(): String = message.text()
 }
 
+/** The server API this app speaks (openspec/changes/resilience), sent in every request's Sokoul-Api header. */
+const val SOKOUL_API = 1
+
 sealed interface AccountResult<out T> {
     data class Ok<T>(val value: T) : AccountResult<T>
     data class Failed(val problem: AccountProblem) : AccountResult<Nothing>
@@ -142,7 +145,10 @@ class SokoulAccount(
         val health = call(Request.Builder().url("$url/health").get().build())
         if (health is Call.Failed) return AccountResult.Failed(health.problem)
         health as Call.Answer
-        val ok = health.status == 200 && runCatching { json.decodeFromString<HealthBody>(health.body).status == "ok" }.getOrDefault(false)
+        if (health.status == 426) return AccountResult.Failed(Problems.forCode("client_too_old"))
+        // "degraded" (503) is still a Sokoul server: a part is down for now, the address is right.
+        val ok = health.status in setOf(200, 503) &&
+            runCatching { json.decodeFromString<HealthBody>(health.body).status in setOf("ok", "degraded") }.getOrDefault(false)
         if (!ok) return AccountResult.Failed(if (health.status == 403) Problems.forCode("access_denied") else Problems.notSokoul)
         if (url != store.serverUrl) store.session = null
         store.serverUrl = url
@@ -315,7 +321,8 @@ class SokoulAccount(
 
     private suspend fun call(request: Request): Call = withContext(Dispatchers.IO) {
         try {
-            http.newCall(request).execute().use { resp ->
+            // Sokoul-Api: the API this app speaks; a server that no longer serves it answers 426 client_too_old.
+            http.newCall(request.newBuilder().header("Sokoul-Api", SOKOUL_API.toString()).build()).execute().use { resp ->
                 val body = resp.body?.string().orEmpty()
                 val code = if (resp.isSuccessful) null else runCatching { json.decodeFromString<ErrorAnswer>(body).error }.getOrNull()
                 Call.Answer(resp.code, body, code, resp.header("Retry-After")?.trim()?.toLongOrNull())
@@ -400,6 +407,7 @@ object Problems {
                 val minutes = ((retryAfterSeconds ?: 60L) + 59) / 60
                 L("Too many tries. Wait $minutes min, then try again.", "Trop d'essais. Attendez $minutes min, puis réessayez.")
             }
+            "client_too_old" -> L("Sokoul was updated: install the new version of this app.", "Sokoul a été mis à jour : installez la nouvelle version de cette app.")
             "weak_passphrase" -> L("The passphrase needs at least 12 characters.", "La phrase secrète doit faire au moins 12 caractères.")
             "invalid_name" -> L("Choose a name of 1 to 40 characters.", "Choisissez un nom de 1 à 40 caractères.")
             "already_set_up" -> L("This server already has its owner. Sign in instead.", "Ce serveur a déjà son propriétaire. Connectez-vous plutôt.")

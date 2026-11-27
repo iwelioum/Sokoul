@@ -35,7 +35,7 @@ enum class SettingsCategory(
 ) {
     PROFILE("profile", SettingsFamily.Profile, Icons.Filled.Person, L("Profile", "Profil"), L("Who is watching, and how Sokoul starts.", "Qui regarde, et comment Sokoul démarre."), setOf("accounts")),
     PLAYBACK("playback", SettingsFamily.Profile, Icons.Filled.PlayCircle, L("Playback", "Lecture"), L("How a title starts and which version comes first.", "Comment un titre démarre et quelle version passe en premier.")),
-    LANGUAGES("languages", SettingsFamily.Profile, Icons.Filled.Subtitles, L("Languages and subtitles", "Langues et sous-titres"), L("Subtitle languages and how they look.", "La langue des sous-titres et leur aspect."), setOf("subtitles")),
+    LANGUAGES("languages", SettingsFamily.Profile, Icons.Filled.Subtitles, L("Languages and subtitles", "Langues et sous-titres"), L("Audio and subtitle languages, and how subtitles look.", "Les langues audio et des sous-titres, et l'aspect des sous-titres."), setOf("subtitles")),
     DISPLAY("display", SettingsFamily.Profile, Icons.Filled.Monitor, L("Display", "Affichage"), L("Home rows, menu, accent colour and what moves by itself.", "Rangées de l'accueil, menu, couleur d'accent et ce qui bouge tout seul."), setOf("appearance", "home", "menu")),
     SOURCES("sources", SettingsFamily.Device, Icons.Filled.Storage, L("Content sources", "Sources de contenu"), L("What Sokoul uses to find and play your programmes, on this device.", "Ce que Sokoul utilise pour trouver et lire vos programmes, sur cet appareil.")),
     LIVE_TV("livetv", SettingsFamily.Device, Icons.Filled.LiveTv, L("Live TV", "TV en direct"), L("Channels, guide and subscription.", "Chaînes, guide et abonnement.")),
