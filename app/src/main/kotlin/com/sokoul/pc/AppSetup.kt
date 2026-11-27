@@ -115,6 +115,26 @@ fun realDeps(db: DesktopDb, player: CompletableFuture<DesktopPlayer?>, loaded: (
                 com.sokoul.sources.voirdrama.VoirDrama(
                     catalog.http, tmdb = { kind, id, language -> catalog.tmdb.namesAndImages(catalog.key(), kind, id, language) },
                 ),
+                com.sokoul.sources.wiflix.Wiflix(
+                    catalog.http, tmdb = { kind, id, language -> catalog.tmdb.namesAndImages(catalog.key(), kind, id, language) },
+                ),
+                com.sokoul.sources.swiftflow.SwiftFlow(
+                    catalog.http,
+                    apiBase = { ProviderConfig.key(db, "swiftflow_url") ?: "" },
+                    apiKey = { ProviderConfig.key(db, "swiftflow") ?: "" },
+                ),
+                com.sokoul.sources.j1f.J1F(
+                    catalog.http, tmdb = { kind, id, language -> catalog.tmdb.namesAndImages(catalog.key(), kind, id, language) },
+                ),
+                com.sokoul.sources.cpasmal.Cpasmal(
+                    catalog.http, tmdb = { kind, id, language -> catalog.tmdb.namesAndImages(catalog.key(), kind, id, language) },
+                ),
+                com.sokoul.sources.kisskh.KissKH(
+                    catalog.http, tmdb = { kind, id, language -> catalog.tmdb.namesAndImages(catalog.key(), kind, id, language) },
+                ),
+                com.sokoul.sources.omega.Omega(
+                    catalog.http, imdbId = { kind, tmdbId -> catalog.tmdb.imdbId(catalog.key(), kind, tmdbId) },
+                ),
             ).associateBy { it.name },
             allowed = sourceAccess::allows,
         ),
