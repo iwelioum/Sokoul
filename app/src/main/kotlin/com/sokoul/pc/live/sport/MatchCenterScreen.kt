@@ -1,5 +1,6 @@
 package com.sokoul.pc.live.sport
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.background
@@ -105,15 +106,20 @@ internal fun MatchCenterScreen(
         runCatching { first.requestFocus() }
     }
 
-    Box(
+    BoxWithConstraints(
         Modifier.fillMaxSize().background(Palette.Background).testTag("match-center")
             // The page is still underneath: the remote stays on this screen until Back.
             .focusProperties { exit = { FocusRequester.Cancel } }.focusGroup()
             .onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.Escape) { onClose(); true } else false },
     ) {
+        // Held upright (phone, tablet), the match goes above and the panel under it: side by side they overlapped.
+        val upright = maxHeight > maxWidth
+        val panelWidth = if (upright) maxWidth - 32.dp else minOf(860.dp, maxWidth * 0.5f)
+        val panelHeight = if (upright) maxHeight * 0.46f else minOf(900.dp, maxHeight - 32.dp)
         Column(
-            Modifier.align(Alignment.TopStart).padding(start = Metrics.PageMargin, top = 140.dp).width(720.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+            if (upright) Modifier.align(Alignment.TopStart).fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 24.dp)
+            else Modifier.align(Alignment.TopStart).padding(start = Metrics.PageMargin, top = 140.dp).width(minOf(720.dp, maxWidth * 0.45f)),
+            verticalArrangement = Arrangement.spacedBy(if (upright) 10.dp else 18.dp),
         ) {
             Label(m.league.label.uppercase(), Type.Meta.copy(fontWeight = FontWeight.Bold), Palette.Secondary, maxLines = 1)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(32.dp)) {
@@ -127,7 +133,7 @@ internal fun MatchCenterScreen(
             Label(m.title, Type.RowTitle.copy(fontSize = 48.sp), maxLines = 2)
             Label(listOfNotNull(stateLine(status, detail?.event?.clock ?: m.clock.takeUnless { hidden }, m.start), m.venue).joinToString(" · "),
                 Type.Meta, Palette.Secondary, maxLines = 1)
-            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 PillButton(L("Where to watch", "Où regarder").text(), onWhereToWatch, Modifier.testTag("match-center-where"), first)
                 if (hidden) PillButton(L("Show the score", "Afficher le score").text(), onReveal, Modifier.testTag("match-center-reveal"))
                 PillButton(
@@ -148,7 +154,10 @@ internal fun MatchCenterScreen(
                 status.inPlay -> L("Live", "En direct").text()
                 else -> L("After the match", "Après le match").text()
             },
-            null, Modifier.align(Alignment.CenterEnd).padding(end = 60.dp).testTag("match-center-panel"), width = 860.dp, height = 900.dp,
+            null,
+            (if (upright) Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp) else Modifier.align(Alignment.CenterEnd).padding(end = 60.dp))
+                .testTag("match-center-panel"),
+            width = panelWidth, height = panelHeight,
             modal = false,
         ) {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
