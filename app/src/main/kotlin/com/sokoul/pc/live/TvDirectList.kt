@@ -133,6 +133,9 @@ private fun DirectRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(22.dp),
     ) {
+        // The channel's number, as on any television: the one the remote's digits jump to.
+        if (c.number > 0) Label(c.number.toString(), Type.Meta.copy(fontWeight = FontWeight.SemiBold, fontSize = 29.sp), soft,
+            Modifier.widthIn(min = 72.dp).testTag("tv-direct-${c.id}-number"), maxLines = 1)
         Box(Modifier.size(132.dp, 74.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF0E0E10)), contentAlignment = Alignment.Center) {
             ChannelLogo(c.name, c.logo, Modifier.size(112.dp, 58.dp), guideId = c.epgKey)
         }
@@ -142,7 +145,7 @@ private fun DirectRow(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (favorite) Icon(Icons.Filled.Star, null, Modifier.size(20.dp), tint = ink)
                 Label(
-                    listOfNotNull(c.number.takeIf { it > 0 }?.toString(), TvCatalog.shortLabel(c.name).takeIf { now != null }, now?.let { remaining(it, t) }).joinToString(" · "),
+                    listOfNotNull(TvCatalog.shortLabel(c.name).takeIf { now != null }, now?.let { remaining(it, t) }).joinToString(" · "),
                     Type.Body, soft, maxLines = 1,
                 )
             }
@@ -286,6 +289,7 @@ internal fun ImmersiveLiveHeader(
     val upright = com.sokoul.pc.ui.Form.tabletPortrait || com.sokoul.pc.ui.Form.isPortrait
     val live = program != null && program.start <= now && program.end > now
     val tab = com.sokoul.pc.ui.LocalActiveTab.current
+    val revealBar = com.sokoul.pc.ui.LocalRevealBar.current
     Box(Modifier.fillMaxSize().testTag("tv-hero")) {
         Box(
             if (upright) Modifier.fillMaxSize()
@@ -311,6 +315,8 @@ internal fun ImmersiveLiveHeader(
                     ChannelLogo(channel.name, channel.logo, Modifier.size(92.dp, 44.dp), guideId = channel.epgKey)
                 }
                 // Without a programme the title below is the channel's name: said once, not twice.
+                if (channel.number > 0) Label(channel.number.toString(), Type.Meta.copy(fontWeight = FontWeight.SemiBold, fontSize = 29.sp), Palette.Secondary,
+                    Modifier.testTag("tv-hero-number"), maxLines = 1)
                 if (program != null) Label(TvCatalog.shortLabel(channel.name), Type.Meta.copy(fontWeight = FontWeight.SemiBold), Palette.OnBackground, maxLines = 1)
                 if (live) Row(
                     Modifier.clip(RoundedCornerShape(50)).background(Color(0xFFE5342B)).padding(horizontal = 12.dp, vertical = 4.dp),
@@ -334,7 +340,12 @@ internal fun ImmersiveLiveHeader(
             program?.description?.takeIf { it.isNotBlank() }?.let { Label(it, Type.Body, Palette.Secondary, maxLines = 2) }
             com.sokoul.pc.ui.PillButton(
                 L("Watch full screen", "Regarder en plein écran").text(), onWatch,
-                Modifier.padding(top = 6.dp).focusProperties { if (tab != null) up = tab }.testTag("tv-watch"), watchFocus,
+                Modifier.padding(top = 6.dp)
+                    .onPreviewKeyEvent { e ->
+                        e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown && e.key == androidx.compose.ui.input.key.Key.DirectionUp &&
+                            com.sokoul.pc.ui.upToBar(tab, revealBar)
+                    }
+                    .testTag("tv-watch"), watchFocus,
             )
         }
     }

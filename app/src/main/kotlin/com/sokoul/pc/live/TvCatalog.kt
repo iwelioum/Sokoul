@@ -101,9 +101,11 @@ class TvCatalog(
             .filter { !it.locked && !isAccountInfo(it.name) }
         val (special, plain) = all.partition { it.id == SpecialGroup.FAVORITES || it.id == SpecialGroup.ALL }
         val recent = if (recentIds().isEmpty()) emptyList() else listOf(LiveLogic.Group(RECENT, "Recent", false))
-        // Favorites, recent, everything, then the groups of the viewer's language: with hundreds of groups, they come first.
-        val (mine, others) = plain.partition { LOCAL.containsMatchIn(it.name) == Strings.isFrench() && LOCAL.containsMatchIn(it.name) }
-        return organization.visibleGroups(special.filter { it.id == SpecialGroup.FAVORITES } + recent + special.filter { it.id == SpecialGroup.ALL } + mine + others)
+        // Favorites, recent, everything, then the groups of the viewer's language: with hundreds of groups, they come
+        // first. After the saved order, which used to put them back where the provider had them.
+        val ordered = organization.visibleGroups(special.filter { it.id == SpecialGroup.FAVORITES } + recent + special.filter { it.id == SpecialGroup.ALL } + plain)
+        val (head, rest) = ordered.partition { it.id == SpecialGroup.FAVORITES || it.id == RECENT || it.id == SpecialGroup.ALL }
+        return head + GroupOrder.languageFirst(rest, Strings.language().code) { it.name }
     }
 
     fun channels(group: String?): List<Channel> {

@@ -146,7 +146,7 @@ internal fun TvGroupColumn(
         Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(Palette.Hairline))
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list,
             verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
-            stickyHeader("h:mine") { SectionTitle(L("My collections", "Mes collections").text(), collections.size.takeIf { it > 0 }) }
+            item("h:mine") { SectionTitle(L("My collections", "Mes collections").text(), collections.size.takeIf { it > 0 }) }
             items(collections, key = { it.id }) { g ->
                 GroupLine(g, g.id == selected, focusedGroup == g.id, television, Icons.Filled.Folder, { focusedGroup = g.id }, { onApply(g.id) },
                     requester = if (g.id == selected) activeGroup else null) { actions(g) }
@@ -156,7 +156,7 @@ internal fun TvGroupColumn(
                     leading = { ink -> Icon(Icons.Filled.Add, null, tint = ink, modifier = Modifier.size(28.dp)) }, onClick = onNewCollection)
             }
             if (provider.isNotEmpty()) {
-                stickyHeader("h:provider") { SectionTitle(L("Provider groups", "Groupes du fournisseur").text(), provider.size) }
+                item("h:provider") { SectionTitle(L("Provider groups", "Groupes du fournisseur").text(), provider.size) }
                 items(provider, key = { it.id }) { g ->
                     GroupLine(g, g.id == selected, focusedGroup == g.id, television, null, { focusedGroup = g.id }, { onApply(g.id) },
                         requester = if (g.id == selected) activeGroup else null) { actions(g) }

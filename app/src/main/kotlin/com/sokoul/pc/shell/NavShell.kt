@@ -164,10 +164,12 @@ fun NavShell(
     val homeNavTarget = MENU
 
     LaunchedEffect(homeNavRequested) {
-        if (homeNavRequested && !requester(homeNavTarget).focusIfPresent()) {
-            homeNavRequested = false
-        }
+        if (!homeNavRequested) return@LaunchedEffect
+        // The bar may only just be allowed to take focus: one frame for focusProperties to follow barVisible.
+        androidx.compose.runtime.withFrameNanos { }
+        if (!requester(homeNavTarget).focusIfPresent()) homeNavRequested = false
     }
+    val revealBar: () -> Unit = remember(active) { { timedBarVisible = true; homeNavRequested = true } }
 
     // The page's first element when it exists, otherwise the section's own tab: focus is never lost. A touch tablet page
     // that asks for no focus (Settings) keeps nothing lit, the menu button included (settings-redesign touch-input).
@@ -213,6 +215,7 @@ fun NavShell(
                 LocalActiveTab provides requester(homeNavTarget),
                 LocalNavBarVisible provides barVisible,
                 LocalReportHomeHeroAtTop provides reportHomeHeroAtTop,
+                com.sokoul.pc.ui.LocalRevealBar provides revealBar,
             ) { content() }
         }
         if (barDrawn || barVisible) {
