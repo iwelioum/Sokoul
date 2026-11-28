@@ -164,7 +164,7 @@ fun realDeps(db: DesktopDb, player: CompletableFuture<DesktopPlayer?>, loaded: (
     val subtitleSource = object : SubtitleSource {
         override fun available() = subtitles.available()
         override suspend fun search(request: PlayRequest) =
-            subtitles.search(request.kind, request.tmdbId, request.season, request.episode, if (Strings.isFrench()) listOf("fr", "en") else listOf("en"))
+            subtitles.search(request.kind, request.tmdbId, request.season, request.episode, com.sokoul.desktop.data.AudioIntent.subtitleSearch(prefs.audioIntent.subtitles, Strings.language().code))
         override suspend fun cues(result: SubtitleResult) = subtitles.cues(result)
     }
     val deps = AppDeps(

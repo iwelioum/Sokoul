@@ -131,6 +131,13 @@ class QualityPolicyTest {
         assertEquals("4k-remux", choose(listOf(fhd, remux), pc, DeviceCaps.Pc).first())
     }
 
+    @Test fun the_preferred_source_web_puts_the_sites_first_and_automatic_keeps_real_debrid_first() {
+        val web = v("web", VideoQuality.FHD_1080, size = null, readiness = Readiness.Likely, origin = VersionOrigin.Web)
+        val rd = v("rd", VideoQuality.FHD_1080)
+        assertEquals("rd", choose(listOf(web, rd)).first())
+        assertEquals("web", choose(listOf(rd, web), tvDefaults.copy(origin = com.sokoul.desktop.data.PreferredOrigin.Web)).first())
+    }
+
     @Test fun the_start_and_the_race_go_to_the_4k() {
         val uhdA = v("4k-a", VideoQuality.UHD_4K, size = 50 * gb)
         val uhdB = v("4k-b", VideoQuality.UHD_4K, size = 20 * gb)

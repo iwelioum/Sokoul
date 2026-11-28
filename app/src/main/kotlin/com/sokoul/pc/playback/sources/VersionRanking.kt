@@ -125,6 +125,7 @@ object VersionRanking {
     private fun originRank(v: PlayVersion, preferred: PreferredOrigin) = when (preferred) {
         PreferredOrigin.Automatic -> 0
         PreferredOrigin.Debrid -> if (v.origin == VersionOrigin.Debrid) 0 else 1
+        PreferredOrigin.Web -> if (v.origin == VersionOrigin.Web) 0 else 1
         PreferredOrigin.Iptv -> if (v.origin == VersionOrigin.Iptv) 0 else 1
     }
 

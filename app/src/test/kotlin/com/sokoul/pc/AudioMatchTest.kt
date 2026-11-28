@@ -229,6 +229,23 @@ class AudioMatchTest {
         db.close()
     }
 
+    @Test fun withoutAnyChoiceTheAudioFollowsTheInterfaceLanguage() {
+        val db = DesktopDb(Files.createTempDirectory("sokoul-audio-ui").toFile().resolve("t.db"))
+        val prefs = DesktopPrefs(db)
+        val ui = com.sokoul.pc.i18n.Strings.language().code
+        assertEquals(listOf(ui, original).distinct(), prefs.audioIntent.languages)
+        // Nothing was saved: a later language change is followed.
+        assertNull(db.setting("play.audio_languages"))
+        db.close()
+    }
+
+    @Test fun subtitlesAreSearchedInTheChosenLanguageThenTheInterfaceThenEnglish() {
+        assertEquals(listOf("es", "en"), AudioIntent.subtitleSearch("es", "fr"))
+        assertEquals(listOf("de", "en"), AudioIntent.subtitleSearch(AudioIntent.SUBTITLES_AUTO, "de"))
+        assertEquals(listOf("fr", "en"), AudioIntent.subtitleSearch(AudioIntent.SUBTITLES_OFF, "fr"))
+        assertEquals(listOf("en"), AudioIntent.subtitleSearch(AudioIntent.SUBTITLES_AUTO, "en"))
+    }
+
     @Test fun decodingKeepsOnlyLanguageCodesAndOriginal() {
         assertEquals(listOf("it", original), AudioIntent.decode(" IT, original ,xx1, it"))
         assertNull(AudioIntent.decode(""))
