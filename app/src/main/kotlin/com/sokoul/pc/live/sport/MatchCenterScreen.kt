@@ -82,6 +82,8 @@ internal fun MatchCenterScreen(
     scoreBar: Pair<Boolean, Int>? = null,
     onScoreBar: (Boolean) -> Unit = {},
     onScoreDelay: (Int) -> Unit = {},
+    /** Opens a team's page, by the provider's id for it. */
+    onTeam: (String, String) -> Unit = { _, _ -> },
 ) {
     var refresh by remember { mutableIntStateOf(0) }
     val loaded by produceState<Sourced<MatchDetail>?>(null, m.id, refresh) {
@@ -174,9 +176,18 @@ internal fun MatchCenterScreen(
                 listOf(m.home.name, m.away.name).forEach { team ->
                     val on = favourites.follows(m.league.kind, team)
                     TvActionRow(
-                        if (on) L("Following $team", "$team suivie").text() else L("Follow $team", "Suivre $team").text(),
+                        if (on) L("Following $team", "Équipe suivie : $team").text() else L("Follow $team", "Suivre $team").text(),
                         null, Modifier.testTag("match-center-follow-$team"), trailing = if (on) "✓" else null,
                     ) { onFollow(team) }
+                }
+                detail?.event?.let { e ->
+                    listOf(e.home, e.away).forEach { side ->
+                        val id = side.id ?: return@forEach
+                        TvActionRow(
+                            L("Squad and games: ${side.name}", "Effectif et matchs : ${side.name}").text(),
+                            null, Modifier.testTag("match-center-team-$id"),
+                        ) { onTeam(id, side.name) }
+                    }
                 }
                 if (loaded == null) TvPanelNotice(L("Loading the match…", "Chargement du match…").text())
                 detail?.let { d ->

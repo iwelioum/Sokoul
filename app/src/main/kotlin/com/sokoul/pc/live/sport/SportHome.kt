@@ -144,6 +144,9 @@ internal fun SportHome(
     }
     var watching by remember(profile.id) { mutableStateOf<SportMatch?>(null) }
     var choiceRevision by remember { mutableIntStateOf(0) }
+    // A team's page, over the Match Center it was opened from.
+    var teamPage by remember(profile.id) { mutableStateOf<TeamRef?>(null) }
+    val teamSheets = remember(deps) { com.sokoul.iptv.data.sport.TeamSheets(deps.smallHttp) }
     var scoreBar by remember {
         mutableStateOf(SportOnScreen.barOn(deps.db.setting(SportOnScreen.BAR_SETTING)) to
             com.sokoul.iptv.data.sport.ScoreTimeline.delay(deps.db.setting(SportOnScreen.DELAY_SETTING)))
@@ -227,7 +230,8 @@ internal fun SportHome(
                 }
             }
         }
-        opened?.takeIf { watching == null }?.let { m ->
+        teamPage?.let { TeamPanel(it, teamSheets, spoilers.enabled, onClose = { teamPage = null }) }
+        opened?.takeIf { watching == null && teamPage == null }?.let { m ->
             // The owner's channels that may show it: the guide's programmes naming a club, and the sports channels now.
             val candidates by produceState(emptyList<Pair<Channel, com.sokoul.desktop.data.Program?>>(), m.id, channels) {
                 val guide = withContext(Dispatchers.IO) {
@@ -256,6 +260,7 @@ internal fun SportHome(
                 },
                 reminded = { c -> deps.reminders.has(c.id, m.start) },
                 onRemind = { c -> deps.reminders.toggle(com.sokoul.pc.live.Reminder(c.id, c.name, m.title, m.start)) },
+                onTeam = { id, name -> teamPage = TeamRef(m.league, id, name) },
                 onClose = {
                     opened = null
                     scope.launch {
