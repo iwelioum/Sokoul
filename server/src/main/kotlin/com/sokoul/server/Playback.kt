@@ -9,6 +9,7 @@ import com.sokoul.sources.SourceResult
 import com.sokoul.sources.WebSource
 import com.sokoul.sources.animesama.AnimeSama
 import com.sokoul.sources.audioLanguageOf
+import com.sokoul.sources.catalogueDns
 import com.sokoul.sources.coflix.Coflix
 import com.sokoul.sources.fstream.FStream
 import com.sokoul.sources.hostOf
@@ -17,6 +18,12 @@ import com.sokoul.sources.hosts.HostResult
 import com.sokoul.sources.hosts.Hosts
 import com.sokoul.sources.purstream.PurStream
 import com.sokoul.sources.voirdrama.VoirDrama
+import com.sokoul.sources.wiflix.Wiflix
+import com.sokoul.sources.swiftflow.SwiftFlow
+import com.sokoul.sources.omega.Omega
+import com.sokoul.sources.cpasmal.Cpasmal
+import com.sokoul.sources.j1f.J1F
+import com.sokoul.sources.kisskh.KissKH
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -57,18 +64,43 @@ data class WorkNames(val names: TmdbClient.NamesAndImages, val anime: Boolean)
 /** The sites asked for one request, built with the caller's own TMDB lookups. */
 fun interface SourceFactory {
     fun create(lookup: suspend (kind: String, id: Int, language: String) -> TmdbClient.NamesAndImages?, anime: Boolean): List<WebSource>
+
+    fun createWithImdb(
+        lookup: suspend (kind: String, id: Int, language: String) -> TmdbClient.NamesAndImages?,
+        anime: Boolean,
+        imdbId: suspend (kind: String, id: Int) -> String?,
+    ): List<WebSource> = create(lookup, anime)
 }
 
 /** The production sites (`sources/`): PurStream, Coflix, FStream, VoirDrama, and Anime-Sama for Japanese animation. */
 class DefaultSources(private val http: OkHttpClient) : SourceFactory {
-    private val animeSama by lazy { AnimeSama(http) }
+    private val animeSama by lazy { AnimeSama(http, dns = http.dns) }
+    /** DNS-over-HTTPS for the catalogue hosts the ISP's resolver blocks (Coflix, FStream, KissKH), as the apps do. */
+    private val blockedCatalogues by lazy { catalogueDns(http) }
 
     override fun create(lookup: suspend (String, Int, String) -> TmdbClient.NamesAndImages?, anime: Boolean): List<WebSource> =
+        createWithImdb(lookup, anime) { _, _ -> null }
+
+    override fun createWithImdb(
+        lookup: suspend (String, Int, String) -> TmdbClient.NamesAndImages?,
+        anime: Boolean,
+        imdbId: suspend (String, Int) -> String?,
+    ): List<WebSource> =
         listOfNotNull(
             PurStream(http, tmdb = { kind, id -> lookup(kind, id, "fr-FR") }),
-            Coflix(http, tmdb = lookup),
-            FStream(http, tmdb = lookup),
+            Coflix(http, tmdb = lookup, dns = blockedCatalogues),
+            FStream(http, tmdb = lookup, dns = blockedCatalogues),
+            Wiflix(http, tmdb = lookup),
+            SwiftFlow(
+                http,
+                System.getenv("SOKOUL_SWIFTFLOW_BASE_URL"),
+                System.getenv("SOKOUL_SWIFTFLOW_API_KEY"),
+            ),
+            Omega(http, imdbId),
+            Cpasmal(http, tmdb = lookup),
+            J1F(http, tmdb = lookup, site = System.getenv("SOKOUL_J1F_BASE_URL") ?: J1F.DEFAULT_SITE),
             VoirDrama(http, tmdb = lookup),
+            KissKH(http, tmdb = lookup, dns = blockedCatalogues),
             if (anime) AnimeSamaSource(animeSama, lookup) else null,
         )
 }
@@ -152,7 +184,12 @@ class Playback(
                 if (kind == query.kind && id == query.tmdbId && language == "fr-FR") work.names
                 else runCatching { names(apiKey, kind, id, language).names }.getOrNull()
             }
-            val sites = sources.create(lookup, work.anime)
+            val sites = sources.createWithImdb(lookup, work.anime) { kind, id ->
+                runCatching {
+                    tmdb.get(apiKey, "$kind/$id/external_ids", emptyMap(), "en-US")
+                        .jStr("imdb_id")?.takeIf { it.startsWith("tt") }
+                }.getOrNull()
+            }
             val open = withContext(Dispatchers.IO) { sites.filter { allowed(it.name, principal.role) } }
             val list = open + listOfNotNull(debrid?.source(principal.userId, work))
             val results = coroutineScope {
@@ -206,9 +243,12 @@ class Playback(
                     ?: throw ApiError(504, "host_timeout")
                 return@run relay.register(principal.sessionId, media)
             }
+            // The operator's own player, shown as is in the web client's frame: nothing to relay, nothing fetched here.
+            if (link.format == LinkFormat.Frame) return@run StartBody(link.url, FRAME, remux = false, compatible = true)
             val media = when (link.format) {
                 LinkFormat.Hls -> ResolvedMedia(link.url, true, link.headers)
                 LinkFormat.File -> ResolvedMedia(link.url, false, link.headers)
+                LinkFormat.Frame -> throw ApiError(422, "unsupported_host")
                 LinkFormat.Embed -> {
                     val host = hostFor(link.url) ?: throw ApiError(422, "unsupported_host")
                     val embed = Hosts.embedUrl(link.url) ?: throw ApiError(422, "unsupported_host")
@@ -260,13 +300,18 @@ class Playback(
     companion object {
         /** A source skipped by the breaker: it failed several times in a row and rests for a few minutes. */
         const val PAUSED = "paused"
+        /** [StartBody.type] of a player page the web client frames as is ([LinkFormat.Frame]). */
+        const val FRAME = "frame"
         private val LANGUAGE_ORDER = listOf(AudioLanguage.VF, AudioLanguage.MULTI, AudioLanguage.VOSTFR, AudioLanguage.VO)
 
-        /** French audio first (VF, MULTI, VOSTFR, VO, then unknown), then the best picture, then direct links before player pages. */
+        /**
+         * French audio first (VF, MULTI, VOSTFR, VO, then unknown), then the best picture, then direct links before
+         * player pages, and framed players last: they bring their own controls, without Sokoul's subtitles and tracks.
+         */
         fun rank(links: List<SourceLink>): List<SourceLink> = links.withIndex().sortedWith(
             compareBy<IndexedValue<SourceLink>> { v -> v.value.language?.let { LANGUAGE_ORDER.indexOf(it) } ?: LANGUAGE_ORDER.size }
                 .thenByDescending { qualityHeight(it.value) }
-                .thenBy { if (it.value.format == LinkFormat.Embed) 1 else 0 }
+                .thenBy { when (it.value.format) { LinkFormat.Embed -> 1; LinkFormat.Frame -> 2; else -> 0 } }
                 .thenBy { it.index },
         ).map { it.value }
 

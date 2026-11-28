@@ -60,6 +60,12 @@ object Providers {
         Provider("fstream", "FStream", "streaming site", Rights.UNVERIFIED_SITE, "title names", null),
         Provider("voirdrama", "VoirDrama", "streaming site", Rights.UNVERIFIED_SITE, "title names", null),
         Provider("animesama", "AnimeSama", "streaming site", Rights.UNVERIFIED_SITE, "anime names", null),
+        Provider("cpasmal", "Cpasmal", "streaming site", Rights.UNVERIFIED_SITE, "title names", null),
+        Provider("wiflix", "Wiflix", "streaming site", Rights.UNVERIFIED_SITE, "title names", null),
+        Provider("swiftflow", "SwiftFlow", "streaming site", Rights.UNVERIFIED_SITE, "TMDB ids", null),
+        Provider("omega", "Omega", "streaming site", Rights.UNVERIFIED_SITE, "TMDB id and IMDb id", null),
+        Provider("kisskh", "KissKH", "streaming site", Rights.UNVERIFIED_SITE, "title names; the viewer's browser opens the episode in 2ivdeo.buzz's player", null),
+        Provider("j1f", "J1F", "streaming site", Rights.UNVERIFIED_SITE, "title names", null),
         Provider("streamed", "Sports streams", "streaming site", Rights.UNVERIFIED_SITE, "event ids, through the legacy backend", null),
     )
 

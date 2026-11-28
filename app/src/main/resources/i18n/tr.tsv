@@ -1158,3 +1158,16 @@ Sokoul needs these permissions from Android. Each button opens the right page; c
 Updates are required: allow installing them to go on.	Güncellemeler zorunludur: devam etmek için yüklenmelerine izin verin.
 Open again after an update	Güncellemeden sonra yeniden aç
 Without it, Android closes Sokoul to update it and leaves you on the home screen. On the page, turn on the Sokoul line.	Bu izin olmadan Android, Sokoul'u güncellemek için kapatır ve sizi ana ekranda bırakır. Sayfada Sokoul satırını açın.
+Detailed events, line-ups and statistics are not available from this score feed.	Ayrıntılı olaylar, kadrolar ve istatistikler bu skor akışında mevcut değil.
+Match Center	Maç Merkezi
+MATCH DETAILS	MAÇ DETAYLARI
+MATCH STATUS	MAÇ DURUMU
+Match status unavailable	Maç durumu kullanılamıyor
+WHERE TO WATCH	NEREDEN İZLENİR
+UEFA Champions League	UEFA Şampiyonlar Ligi
+UEFA Europa League	UEFA Avrupa Ligi
+Fresh	Güncel
+Freshness not verified	Güncellik doğrulanmadı
+Retrieved at	Alınma saati
+SCORE DATA	SKOR VERİSİ
+Stale	Eski

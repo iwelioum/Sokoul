@@ -145,14 +145,34 @@ internal object CoflixSite {
         return minOf(matches.toDouble() / maxOf(long1.size, long2.size, 1) + bonus, 0.95)
     }
 
+    /**
+     * The search box's words for [title]. Coflix's search finds nothing for a word glued to punctuation ("Dune:") and
+     * hangs or finds nothing for accented words ("Deuxième": a 504, or no card, on 2026-11-27; "Deuxieme": the film),
+     * so accents are folded and punctuation becomes spaces. Null when non-Latin letters remain (a Korean or Japanese
+     * original title): asking it would only wait.
+     */
+    fun searchText(title: String): String? {
+        val folded = Normalizer.normalize(title, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
+            .replace("\u0153", "oe").replace("\u0152", "OE").replace("\u00e6", "ae").replace("\u00c6", "AE").replace("\u00df", "ss")
+            .replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
+        return folded.takeIf { it.isNotEmpty() && it.all { c -> c.code < 128 } }
+    }
+
+    /** The title before its subtitle ("Mission: Impossible - Dead Reckoning" → "Mission"), or null when there is none. */
+    fun headOf(title: String): String? =
+        title.split(Regex("\\s*[:\u2013\u2014|]\\s*|\\s+-\\s+"), limit = 2).first().trim()
+            .takeIf { it.length >= 3 && it.length < title.trim().length }
+
     /** The server's choice among the cards for one title (`searchCoflixUncached`): kind, year, then similarity. */
     fun matches(cards: List<Card>, title: String, kind: String, year: Int?): List<Pair<Card, Double>> {
         val types = if (kind == "movie") setOf("movies") else setOf("series", "animes", "doramas")
         val scored = cards.filter { it.postType in types }.map { it to similarity(title, it.title) }.sortedByDescending { it.second }
         if (year == null) return scored.take(1).filter { it.second > 0.8 }
         val strict = scored.filter { it.first.year == year }
-        // Series cards carry no year badge: without a strict match, the cards without a year are judged by their title.
-        val dated = strict.ifEmpty { scored.filter { it.first.year == null } }
+        // A release a year off (festival vs. cinema date) is still the work; series cards carry no year badge: without
+        // a dated match, the cards without a year are judged by their title.
+        val near = strict.ifEmpty { scored.filter { c -> c.first.year?.let { kotlin.math.abs(it - year) <= 1 } == true } }
+        val dated = near.ifEmpty { scored.filter { it.first.year == null } }
         return if (kind == "movie") dated.filter { it.second >= 0.8 } else dated.take(1).filter { it.second >= 0.7 }
     }
 }
@@ -200,11 +220,17 @@ class Coflix(
         if (titles.isEmpty()) return null
         var failed = false
         var best: List<Pair<CoflixSite.Card, Double>> = emptyList()
-        for (title in titles) {
-            val html = get("${site.trimEnd('/')}/?s=" + java.net.URLEncoder.encode(normalizeQuery(title), "UTF-8"), "${site.trimEnd('/')}/")
+        // The full titles first, then (when none matched) their heads, whose wider results are judged on the full titles.
+        val queries = titles.mapNotNull(CoflixSite::searchText).distinct()
+        val heads = titles.mapNotNull(CoflixSite::headOf).mapNotNull(CoflixSite::searchText).distinct().filterNot { it in queries }.take(2)
+        for (words in queries + heads) {
+            val html = get("${site.trimEnd('/')}/?s=" + java.net.URLEncoder.encode(words, "UTF-8"), "${site.trimEnd('/')}/")
             if (html == null) { failed = true; continue }
-            val found = CoflixSite.matches(CoflixSite.cards(html, site), title, kind, year)
-            if (best.isEmpty() || (found.firstOrNull()?.second ?: 0.0) >= (best.firstOrNull()?.second ?: 0.0)) if (found.isNotEmpty()) best = found
+            val cards = CoflixSite.cards(html, site)
+            for (title in titles) {
+                val found = CoflixSite.matches(cards, title, kind, year)
+                if (found.isNotEmpty() && (best.isEmpty() || found.first().second > best.first().second)) best = found
+            }
             if ((best.firstOrNull()?.second ?: 0.0) >= 0.8) break
         }
         if (best.isEmpty() && failed) return null
@@ -215,8 +241,6 @@ class Coflix(
         pages[key] = (now() + if (chosen.isEmpty()) HOUR_MS else DAY_MS) to chosen
         return chosen.ifEmpty { null }
     }
-
-    private fun normalizeQuery(title: String) = title.replace(Regex("[\\\\/]+"), " ").replace(Regex("\\s+"), " ").trim()
 
     private suspend fun get(url: String, referer: String): String? {
         val trace = siteTrace()

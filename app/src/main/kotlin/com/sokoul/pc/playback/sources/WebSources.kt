@@ -282,6 +282,8 @@ class WebSources(
      * the local extractor), a media link only when [SourceMedia] accepts it.
      */
     private fun webLink(link: SourceLink, base: String): WebLink? = when (link.format) {
+        // A page only the web client can frame; the apps' players need the media itself.
+        LinkFormat.Frame -> null
         LinkFormat.Embed -> link.takeIf { localResolver != null && NativeEmbedResolver.supported(it.url) }
             ?.let { WebLink(it.source, it.name, it.url, it.language, false, localExtraction = true) }
         LinkFormat.Hls, LinkFormat.File -> {

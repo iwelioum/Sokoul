@@ -549,7 +549,7 @@ private fun CategoryContent(
             AppearancePane(it, hooks)
         }
         SettingsCategory.SOURCES -> SourcesPane(onCredentials, hooks)
-        SettingsCategory.LIVE_TV -> prefs?.let { LiveTvPane(it, hooks) }
+        SettingsCategory.LIVE_TV -> prefs?.let { LiveTvPane(it, profile, hooks) }
         SettingsCategory.INTERFACE_LANGUAGE -> prefs?.let { LanguagePane(it, hooks) }
         SettingsCategory.TOOLS -> ToolsPane(profile, hooks)
     }

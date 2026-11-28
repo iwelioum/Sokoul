@@ -88,7 +88,12 @@ object SettingsIndex {
         SettingsEntry(SettingsCategory.TOOLS, "about-clear-history", L("Erase this profile's watch history", "Effacer l'historique de ce profil"), Maintenance, listOf("history", "historique", "watched", "vu")),
         SettingsEntry(SettingsCategory.TOOLS, "about-reset-display", L("Reset the display settings", "Réinitialiser l'affichage"), Maintenance, listOf("reset", "réinitialiser", "défaut", "default")),
         SettingsEntry(SettingsCategory.TOOLS, "settings-credits", L("Credits", "Crédits"), aliases = listOf("about", "à propos", "licences", "licenses", "attribution")),
-    )
+    ) + com.sokoul.pc.live.sport.SportLeague.entries.map { league ->
+        SettingsEntry(
+            SettingsCategory.LIVE_TV, "sport-league-${league.name}", com.sokoul.pc.live.sport.sportLeagueText(league), L("Sport", "Sport"),
+            listOf("sport", "competition", "compétition", "football"),
+        )
+    }
 
     /** Lower case, accents and punctuation off: "Économiseur d'écran" and "economiseur d ecran" are the same words. */
     fun normalise(text: String): String =

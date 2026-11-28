@@ -17,13 +17,20 @@ object Hosts {
         Voe(fetcher),
         Vidmoly(fetcher),
         Sibnet(fetcher),
+        MailRu(fetcher),
         Uqload(fetcher),
         Veev(fetcher),
         DoodStream(fetcher),
         LuluStream(fetcher),
+        VidHide(fetcher),
+        StreamWish(fetcher),
         Vidara(fetcher),
         Fsvid(fetcher),
         Vidzy(fetcher),
+        // Claims Filemoon/Byse links only to answer Unsupported at once: its player needs a fingerprint attestation.
+        Filemoon(),
+        // French-Stream's link dispatcher: follows it to the real host and hands over to that host's extractor.
+        Trakx(fetcher),
         SeekStreaming(fetcher),
     )
 

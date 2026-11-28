@@ -49,7 +49,7 @@ are checked independently (`AccessGate.kt`, `Sessions.kt`).
 | S5 | Invites are not bound to an identity; only `/invites` checks the role; no member management, no "sign out everywhere", no password change. | Medium | code | Implemented in `manage-members`: signed Access e-mail checked on remote join, owner-only member management, password change and other-device revocation. Old unbound codes are restricted to direct loopback. Production acceptance remains pending. |
 | S6 | `/link/start` has a global cap of 50 pending links and no per-caller limit: anyone past the lock can block TV linking. | Low | code | Phase 2 |
 | S7 | Profiles and PINs are not enforced by the server; any device of an account reads every profile. | Low | code | Phase 2 |
-| S8 | `/sports/*` uses one server-wide access key to the old backend. | Low | code | Phase 3 |
+| S8 | `/sports/*` uses one server-wide access key to the old backend. | Low | code | The native configuration can disable the legacy sports upstream with `sports.legacyEnabled=false`; its default remains enabled. Open: replace the upstream and retire the shared key. |
 | S9 | No API version; server starts only at the owner's log-on (scheduled task ONLOGON). | Low | code | Phase 5 |
 | S10 | Remote video is relayed through the Cloudflare tunnel (`StreamRelay`), which Cloudflare's Service-Specific Terms (CDN section, updated 2026-09-28) reserve to paid products. Risk: tunnel limited or suspended. | High (availability) | code | **Fixed 2026-11-26**: `remote.video=false` by default, `403 remote_video_off` through the tunnel, message in the web client. Local playback for phones at home: Phase 4 |
 | A1 | The old backend `API/` runs in Docker **right now** with ports bound to `0.0.0.0` (25565, 25566, 25569, 8088): reachable by every device on the LAN. 41 npm vulnerabilities (5 critical), wide CORS, owner's Real-Debrid/Xtream keys served to every caller with the access key, a hard-coded JWT fallback secret in `API/Mainapi/utils/vipDonations.js:141`. | High | live (netstat 2026-11-26) + code | **Mitigated 2026-11-26**: block rule `SokoulLegacyLanOnly` (`tools/firewall-legacy-lan-only.ps1`) keeps ports 25565/25566/25569/8088 to 192.168.0.0/24; TV checked. Open: retire `API/` (JWT fallback secret, npm vulnerabilities) |
@@ -58,6 +58,10 @@ are checked independently (`AccessGate.kt`, `Sessions.kt`).
 | A4 | Streaming sites and hosts in `sources/`, Torrentio/Comet, served to every account by the server. Rights not established. | High (legal) | code | **Mitigated 2026-11-26** (`provider-policy`): every site and the sports streams default to owner only; the owner opens or closes each in Sources › Web sources. Open: the apps still query sites directly |
 | A5 | `cloudflareproxy/worker.js` is an open CORS proxy; not referenced by current code. | Low (not deployed, assumed) | code | Phase 1 (archive) |
 | O1 | No CI, no restore script, backups in the same folder as the key. | Medium | code | Phases 8–9 |
+
+## Native server deployment
+
+The Ktor server runs from the JVM distribution installed under `%LOCALAPPDATA%\SokoulServer\app`; its data, config and keys stay outside that app folder. Default bind is loopback; LAN mode binds `0.0.0.0` and must be protected by the configured network gate and Windows firewall. Native source adapters use the guarded HTTP client and ordinary system DNS.
 
 ## Key loans (2026-11-26)
 
@@ -103,6 +107,26 @@ locally and are git-ignored).
 - Every query filtered by the session's user id; no BOLA found (audit 2026-11-26).
 - Stream relay: signed per-session capabilities, private addresses refused at the socket (`StreamRelay.kt`).
 - Strict CSP, `nosniff`, `X-Frame-Options: DENY`, path-traversal guard (`WebFiles.kt`).
+
+## Catalogue DNS on the server (2026-11-27)
+
+- On the owner's decision, the server resolves the catalogue hosts its ISP blocks (anime-sama, coflix, french-stream,
+  kisskh) through DNS-over-HTTPS (1.1.1.1, 8.8.8.8 by IP) instead of the system resolver. Private or loopback answers
+  are refused, and the public-internet client's socket guard (`PublicSocketOnly`) still applies. Legal exposure of
+  using these sites is unchanged (A4).
+
+## Framed KissKH player (2026-11-27)
+
+- The web client frames one third-party page, `https://2ivdeo.buzz/kisskh/<id>`, for KissKH versions. `frame-src`
+  allows that origin and YouTube's only; the iframe is sandboxed (`allow-scripts allow-same-origin
+  allow-presentation`: no pop-ups, forms, top navigation or downloads) and gets `referrerpolicy="origin"`, so the
+  player sees Sokoul's origin and nothing of the path.
+- The player's `postMessage` events are read only when their source is that iframe's window and their origin is
+  `https://2ivdeo.buzz`; only numbers (position, duration) and four event names are used. A hostile message can at most
+  move the resume point of the episode being watched or skip to the next episode.
+- The server builds the address from a fixed origin and the numeric episode id; it never fetches the page. A web
+  client checks the origin again before framing. Residual risk: the operator's page itself (ads, trackers, its own
+  cookies) runs in the viewer's browser, outside Sokoul's control. Owner only by default (A4).
 
 ## Account cloud web catalogue (web-online)
 

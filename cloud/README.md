@@ -13,6 +13,7 @@ Never here: video, Real-Debrid or IPTV calls, streaming sites. Video goes from e
 | `/console/` (from `public/`) | Cloudflare Access | browsers: account, devices, keys (state only), history, members |
 | `/web/*` | Cloudflare Access **and** the Worker's own check of the Access assertion | browsers: sign-in, the page that confirms a TV code |
 | `/api/link/start`, `/api/link/poll` | none (a pending link gives nothing until confirmed) | a TV or tablet showing its code |
+| `GET /api/sports/scores` | bearer session token | the website's TV page: Ligue 1 and Ligue 2 fixtures from OpenFootball (CC0, cached 1 h), three days back to two weeks ahead, same shape as the home server's reply |
 | `/api/*` (rest) | bearer session token (SHA-256 stored, 90 days sliding, revocable) | apps and browsers; `GET /api/keys` (values) answers linked devices only, a browser sees `/api/keys/state` |
 | `/health` | none | the apps' "is this a Sokoul server" check |
 

@@ -45,6 +45,13 @@ class ServerConfigTest {
         assertTrue(c.lan)
     }
 
+    @Test fun `the legacy sports upstream can be disabled even with a base configured`() {
+        val settings = props("sports.base" to "http://127.0.0.1:25565")
+        assertEquals("http://127.0.0.1:25565", ServerConfig.from(settings).sportsBase)
+        val env = mapOf("SOKOUL_SERVER_SPORTS_LEGACY_ENABLED" to "false")
+        assertNull(ServerConfig.from(settings, env).sportsBase)
+    }
+
     @Test fun `config file comes from SOKOUL_SERVER_CONFIG, then LOCALAPPDATA on Windows, then the home folder`() {
         assertEquals(File("x/s.properties"), ServerConfig.defaultConfigFile(mapOf("SOKOUL_SERVER_CONFIG" to "x/s.properties"), "Linux", "/h"))
         assertEquals(File("C:/L/SokoulServer/server.properties"), ServerConfig.defaultConfigFile(mapOf("LOCALAPPDATA" to "C:/L"), "Windows 11", "C:/U"))

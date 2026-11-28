@@ -19,6 +19,12 @@ import java.util.concurrent.TimeUnit
  * address for them. Resolvers are reached by IP; private, loopback or link-local answers are refused; every other host
  * keeps the system resolver.
  */
+/**
+ * The resolver for the catalogue hosts some providers block ([CatalogueDns.CATALOGUE]), for callers outside this module
+ * (the server): DNS-over-HTTPS for those hosts, the system resolver for every other one.
+ */
+fun catalogueDns(http: OkHttpClient): Dns = CatalogueDns(http)
+
 internal class CatalogueDns(http: OkHttpClient, private val now: () -> Long = System::currentTimeMillis) : Dns {
     private val client = http.newBuilder().dns(Dns.SYSTEM).callTimeout(6, TimeUnit.SECONDS).build()
     private val cache = ConcurrentHashMap<String, Pair<Long, List<InetAddress>>>()
@@ -31,7 +37,7 @@ internal class CatalogueDns(http: OkHttpClient, private val now: () -> Long = Sy
             cache[hostname] = (now() + answer.second * 1000L) to answer.first
             return answer.first
         }
-        throw java.net.UnknownHostException("anime_sama_dns_unavailable")
+        throw java.net.UnknownHostException("catalogue_dns_unavailable")
     }
 
     private fun ask(resolver: String, hostname: String): Pair<List<InetAddress>, Long>? {
@@ -44,7 +50,7 @@ internal class CatalogueDns(http: OkHttpClient, private val now: () -> Long = Sy
 
     companion object {
         /** The catalogue hosts some providers block, as the server lists them (`API/Mainapi/utils/animeSamaDns.js`). */
-        val CATALOGUE = Regex("(?:[a-z0-9-]+\\.)*(?:anime-sama|coflix|french-?stream)\\.[a-z]{2,10}", RegexOption.IGNORE_CASE)
+        val CATALOGUE = Regex("(?:[a-z0-9-]+\\.)*(?:anime-sama|coflix|french-?stream|kisskh)\\.[a-z]{2,10}", RegexOption.IGNORE_CASE)
         private val RESOLVERS = listOf("https://1.1.1.1/dns-query", "https://8.8.8.8/resolve")
 
         /** Public A records of a DNS JSON answer and their shortest TTL (at least 60 s), or null when there is none. */

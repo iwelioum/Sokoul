@@ -1,0 +1,3 @@
+- [x] Account cloud schedule: `cloud/src/football.ts`, route behind the session door, unit tests in `cloud/test/football.test.ts`.
+- [ ] Home TV guide and score visibility (hide results until requested, per profile) on the web TV and Sports pages.
+- [ ] Verify account isolation and signed release delivery.

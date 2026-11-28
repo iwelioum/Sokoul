@@ -1158,3 +1158,16 @@ Sokoul needs these permissions from Android. Each button opens the right page; c
 Updates are required: allow installing them to go on.	As atualizações são obrigatórias: permita a instalação para continuar.
 Open again after an update	Reabrir após uma atualização
 Without it, Android closes Sokoul to update it and leaves you on the home screen. On the page, turn on the Sokoul line.	Sem ela, o Android fecha o Sokoul para atualizá-lo e deixa você na tela inicial. Na página, ative a linha Sokoul.
+Detailed events, line-ups and statistics are not available from this score feed.	Eventos detalhados, escalações e estatísticas não estão disponíveis neste placar.
+Match Center	Central da partida
+MATCH DETAILS	DETALHES DA PARTIDA
+MATCH STATUS	ESTADO DA PARTIDA
+Match status unavailable	Estado da partida indisponível
+WHERE TO WATCH	ONDE ASSISTIR
+UEFA Champions League	Liga dos Campeões da UEFA
+UEFA Europa League	Liga Europa da UEFA
+Fresh	Atualizado
+Freshness not verified	Atualização não confirmada
+Retrieved at	Obtido às
+SCORE DATA	DADOS DO PLACAR
+Stale	Desatualizado

@@ -395,4 +395,19 @@ class SettingsTest {
         prefs.profilePrompt = false
         assertFalse(DesktopPrefs(db).profilePrompt)
     }
+
+    @Test
+    fun sportCompetitionChoicesAreStoredPerProfileAndNeverEmpty() {
+        val prefs = DesktopPrefs(db)
+        val league1 = com.sokoul.pc.live.sport.SportLeague.Ligue1
+        val nba = com.sokoul.pc.live.sport.SportLeague.Nba
+        assertEquals(com.sokoul.pc.live.sport.SportLeague.entries.toSet(), prefs.sportLeagues("profile-a"))
+        prefs.setSportLeagues("profile-a", setOf(league1))
+        assertEquals(setOf(league1), prefs.sportLeagues("profile-a"))
+        assertEquals(com.sokoul.pc.live.sport.SportLeague.entries.toSet(), prefs.sportLeagues("profile-b"))
+        prefs.setSportLeagues("profile-a", emptySet())
+        assertEquals(setOf(league1), prefs.sportLeagues("profile-a"))
+        prefs.setSportLeagues("profile-b", setOf(nba))
+        assertEquals(setOf(nba), prefs.sportLeagues("profile-b"))
+    }
 }

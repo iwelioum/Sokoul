@@ -21,6 +21,11 @@ enum class LinkFormat {
     File,
     /** A host's player page: its media is found by host extraction (the extractor module), never opened as is. */
     Embed,
+    /**
+     * A player page its operator lets Sokoul show as is, inside the web client's frame (KissKH's player). Sokoul never
+     * fetches it: the viewer's browser opens it, and clients that cannot frame a page leave it out.
+     */
+    Frame,
 }
 
 /** One link a source found for the query. */

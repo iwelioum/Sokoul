@@ -88,10 +88,30 @@ internal fun renderPanels(out: File) {
             }
         },
     )
+    val homeTeam = com.sokoul.iptv.data.net.SportTeam("HOM", "Home FC", null, null, null)
+    val awayTeam = com.sokoul.iptv.data.net.SportTeam("AWY", "Away FC", null, null, null)
+    val matchFixtures = listOf(
+        "before" to com.sokoul.iptv.data.net.SportEvent("match-before", com.sokoul.iptv.data.net.SportLeague.Ligue1, 1_800_000_000_000L,
+            com.sokoul.iptv.data.net.MatchState.Upcoming, null, "Sokoul Stadium", homeTeam, awayTeam, emptyList()),
+        "live" to com.sokoul.iptv.data.net.SportEvent("match-live", com.sokoul.iptv.data.net.SportLeague.Ligue1, 1_800_000_000_000L,
+            com.sokoul.iptv.data.net.MatchState.Live, "37'", "Sokoul Stadium", homeTeam.copy(score = "1"), awayTeam.copy(score = "0"), emptyList()),
+        "finished" to com.sokoul.iptv.data.net.SportEvent("match-finished", com.sokoul.iptv.data.net.SportLeague.Ligue1, 1_800_000_000_000L,
+            com.sokoul.iptv.data.net.MatchState.Finished, null, "Sokoul Stadium", homeTeam.copy(score = "2"), awayTeam.copy(score = "1"), emptyList()),
+    )
+    val sportSurfaces: List<Pair<String, @Composable BoxScope.() -> Unit>> = matchFixtures.map { (state, match) ->
+        val panel: @Composable BoxScope.() -> Unit = {
+            com.sokoul.pc.ui.TvPanel(com.sokoul.pc.data.L("Match Center", "Centre du match").text(), match.title,
+                Modifier.align(Alignment.Center), width = 1000.dp, height = 820.dp) {
+                com.sokoul.pc.live.sport.MatchCenterOverview(match)
+            }
+        }
+        "match-center-$state" to panel
+    }
+
     listOf("fr", "en", "ar").forEach { language ->
         com.sokoul.pc.i18n.Strings.applyLanguage(language)
         listOf(1920 to 1080, 1280 to 720).forEach { (width, height) ->
-            surfaces.forEach { (name, panel) ->
+            (surfaces + sportSurfaces).forEach { (name, panel) ->
                 val scene = ImageComposeScene(width, height, Density(1f)) {
                     ScaledRoot { Box(Modifier.fillMaxSize()) { Backdrop(); panel() } }
                 }

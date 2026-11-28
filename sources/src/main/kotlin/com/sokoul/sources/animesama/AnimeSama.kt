@@ -212,8 +212,13 @@ internal object AnimeSamaSite {
  * The site's address: [site] when given (tests), else the one its official page (anime-sama.pw) sends to, checked and
  * kept for a day, else [DEFAULT_SITE] (2026-11-24: the address changes and was written in the code).
  */
-class AnimeSama(http: OkHttpClient, private val site: String? = null, private val now: () -> Long = System::currentTimeMillis) {
-    private val client = http.newBuilder().dns(CatalogueDns(http)).callTimeout(20, TimeUnit.SECONDS).followRedirects(true).build()
+class AnimeSama(
+    http: OkHttpClient,
+    private val site: String? = null,
+    private val now: () -> Long = System::currentTimeMillis,
+    dns: okhttp3.Dns = CatalogueDns(http),
+) {
+    private val client = http.newBuilder().dns(dns).callTimeout(20, TimeUnit.SECONDS).followRedirects(true).build()
     private val catalogues = ConcurrentHashMap<String, Pair<Long, JsonArray>>()
     private val works = ConcurrentHashMap<String, Pair<Long, JsonObject>>()
     private val searches = ConcurrentHashMap<String, Pair<Long, List<AnimeSamaSite.Result>>>()

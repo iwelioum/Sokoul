@@ -58,12 +58,12 @@ The server pauses a failing site (`CircuitBreaker`, Phase 3) and the owner can c
 | IntroDB | api.introdb.app | Intro/credit times | None | Apps |
 | TheIntroDB, SkipDB | api.theintrodb.org, api.skipdb.tv | Skip segments | Env key | Legacy |
 | ESPN scoreboard | site.api.espn.com | Live scores | None | Apps, Server |
-| Streamed (sports) | streamed.pk, embed.st via Legacy | Sports events and streams | Legacy access key | Apps, Server via Legacy |
+| Streamed (sports) | streamed.pk, embed.st via Legacy | Legacy sports events and streams; Streamed's homepage announces closure. | Legacy access key | Apps and legacy backend |
 | iptv-org | iptv-org.github.io/api | Channel logos | None | Apps |
 | YouTube | youtube.com, i.ytimg.com, youtube-nocookie.com | Trailers (yt-dlp on PC, NewPipe on TV, embed on Web) | None | Apps, Web |
 | Wikidata, Apple TV, AlloCiné | query.wikidata.org, tv.apple.com, allocine.fr | Extra trailers | None | Apps |
 | Cloudflare Access certs | `<team>.cloudflareaccess.com/cdn-cgi/access/certs` | JWT keys for the network gate and verified invitee e-mail | Team domain + audience; no management API token | Server |
-| Cloudflare / Google DNS-over-HTTPS | 1.1.1.1, 8.8.8.8 | Fallback DNS for blocked sites | None | Apps, Server |
+| Cloudflare / Google DNS-over-HTTPS | 1.1.1.1, 8.8.8.8 | Catalogue DNS for selected sites (anime-sama, coflix, french-stream, kisskh) | None | Standalone apps, and the Ktor server since 2026-11-27 (owner's decision): the ISP's resolver blocks these hosts. Other hosts keep the system resolver. |
 | Sokoul server | 127.0.0.1:25570 or LAN | Accounts, sync, vault | Session token | Apps, Web |
 | Legacy backend | 127.0.0.1:25565 / :25566 / :25569 | Unported sites, sports, debrid tools, relays, watch party | Access key | Apps |
 | AniProject backend | user-provided | Optional anime streams | — | Apps |
@@ -75,9 +75,24 @@ Used by the server (`DefaultSources`, `Playback.kt:61`) and by the apps. Rights 
 
 | Kind | Names (host) |
 | --- | --- |
-| Sites | PurStream (purstream.*), Coflix (coflix.*), FStream (french-stream.net), VoirDrama (voirdrama.to), AnimeSama (anime-sama.*, proxy.liyao.space) |
-| Embed hosts | Voe, Vidmoly, Sibnet, Uqload, DoodStream, LuluStream, Veev, Vidara, SeekStreaming, Fsvid/Vidzy |
-| Legacy-only (blocked or dead on 2026-11-25) | Cpasmal, Wiflix/Flemmix/Cinestream, Omega, J1F, SwiftFlow, KissKH, Darkiworld |
+| Sites | PurStream (purstream.*), Coflix (coflix.*), FStream (french-stream.net), Wiflix (flemmix.co, fallback flemmix.rip; same-site redirects only), Omega (off: frenchcloud.cam expired in 2026), Cpasmal (cpasmal.rip), J1F (1jour1film1126b.shop by default, configurable), SwiftFlow (configured API; off when unconfigured), VoirDrama (voirdrama.to), AnimeSama (anime-sama.*, proxy.liyao.space), KissKH (kisskh.do catalogue API; kisskh.co is a mirror) |
+
+Live audit 2026-11-27 (`:app:sitesAudit`, owner's PC, Belgian ISP): PurStream plays every title checked; VoirDrama plays through Voe, Vidmoly/voembed and Mail.ru. Coflix, FStream and KissKH were DNS-blocked by the ISP; with `CatalogueDns` on the server they are found again (Coflix and FStream play through Uqload, Voe, LuluStream, Fsvid and Vidzy; KissKH gives its framed player, and a direct HLS when its episode API accepts the request). Wiflix (search "bot shield", player tokens), Cpasmal (Cloudflare challenge, Turnstile players) and J1F (Cloudflare challenge on work pages) report `blocked`: Sokoul does not get past these gates.
+| Embed hosts | Voe, Vidmoly (voembed.net), Sibnet, Mail.ru, Uqload, DoodStream, LuluStream, Veev, Vidara, SeekStreaming, Fsvid/Vidzy, VidHide (minochinos, dingtezuni, callistanise…), StreamWish (wishonly.site), Trakx/Kokoflix (French-Stream's dispatcher to the hosts above). Never extracted (captcha, fingerprinting or anti-debug gates): Filemoon/Byse, Netu (waaw), emmmmbed, XtremeStream, Multiup, listeamed. Gone: Darkibox, Vidoza. |
+| Framed players (web client only, opened by the viewer's browser) | KissKH player (2ivdeo.buzz/kisskh/<episode id>), with its developer's permission (2026-11-27) |
+| Legacy-only (blocked or dead on 2026-11-25) | Flemmix/Cinestream, Darkiworld |
+
+Ktor's French Stream, PurStream, Wiflix, Omega, SwiftFlow, Cpasmal, J1F and Anime-Sama adapters are packaged in the native JVM server distribution. Unit tests cover parsing and request flows; production playback still needs live verification before clients stop using Legacy.
+
+| Site | Key | Timeout | Retries | Cache | Media headers | When it fails |
+| --- | --- | --- | --- | --- | --- | --- |
+| VoirDrama | none (TMDB names through the server's key) | 15 s per call | none; search by French title, then original title when Latin, then `<title> <season>`/`<title>`; at most 6 drama pages read to match the season's date (±3 days) | season page 24 h (absent: 1 h; never cached when the site could not be read) | — (`Embed` links: Vidmoly/voembed.net, Mail.ru, Voe, resolved by `hosts/`) | films and unmatched seasons are `NotFound`; refused or failed answers are `blocked`/`network`/`timeout` |
+| Mail.ru (host) | none | `PageFetcher` 10 s | none | none (signed address, `expire_at` about 2.5 h) | Referer `https://my.mail.ru/`, UA | `Removed` (404, `video_not_found`), `NotFound`, `HostChanged`: that link gives no media, the others still play |
+| Trakx / Kokoflix (FStream's dispatchers trakx.lol, kokoflix.lol; host extractor, 2026-11-27, registration pending) | none | `PageFetcher` 10 s (the redirect, then the host's own extraction) | none; the player goes to the host that claims it, or to the host its path family names | none | the host's (DoodStream, Voe…) | `Removed` (the dispatcher's "No video found"/"Video unavailable" text, 404), `Network` (its 500), `Unsupported` (a host Sokoul does not read, e.g. Filemoon, Netu): that link gives no media, the others still play |
+| VidHide (host; callistanise.com, minochinos.com, dingtezuni.com, vidhideplus.com, filelions.to…; 2026-11-27, registration pending) | none | `PageFetcher` 10 s | none | none (the `hls2` master carries the caller's network and a 36 h lifetime) | Referer/Origin = the final VidHide origin, UA | `Removed` ("no longer available", 404), `Blocked` ("embed restricted for this domain"), `NotFound`: that link gives no media, the others still play |
+| Filemoon (host; filemoon.*, bysebuho.com, n1mwq.org; 2026-11-27, registration pending) | — | no request | — | — | — | always `Unsupported`: its player needs a browser fingerprint attestation, a proof-of-work and an image check, which Sokoul does not pass |
+| PurStream | none | 12 s per call | the status page's API, then once the known API (`api.purstream.id`) when it cannot be reached | API host 5 min; work id 24 h (absent: 1 h) | Referer = the site of the day, User-Agent = a browser's (its CDN `free.finepulfe.xyz` answers 403 to curl/okhttp/Lavf agents, checked 2026-11-27) | the source is left out of the versions (`blocked`, `network`, `timeout`); the status page may only name `purstream.*` over https |
+| SwiftFlow | server (`SOKOUL_SWIFTFLOW_BASE_URL`, `SOKOUL_SWIFTFLOW_API_KEY`, https only) | 10 s | none; redirects not followed (`host_changed`) | each title's answer 1 h, absent too (partner limit 1000 req/min) | — (partner player page, `Embed`) | unconfigured = no such work, no request; a refusal is `blocked` |
 
 ## How video reaches each client
 

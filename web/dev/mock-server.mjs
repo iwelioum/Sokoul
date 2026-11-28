@@ -29,7 +29,7 @@ const TYPES = {
 const CSP = [
   "default-src 'self'", "script-src 'self'", "style-src 'self'", "img-src 'self' data: blob:", "font-src 'self'",
   "media-src 'self' blob:", "connect-src 'self'", "worker-src 'none'", "object-src 'none'", "base-uri 'none'",
-  "frame-ancestors 'none'", "form-action 'self'",
+  "frame-src https://www.youtube-nocookie.com https://2ivdeo.buzz", "frame-ancestors 'none'", "form-action 'self'",
 ].join('; ');
 
 // ---------------------------------------------------------------------------------------------------- fake catalogue

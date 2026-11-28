@@ -31,9 +31,11 @@ Common shapes:
 - Plain pages instead carry `"hls": "<url>"` or `"mp4": "<url>"` (slashes may be escaped).
 - Playback headers: `Referer: https://voe.sx/`, `Origin: https://voe.sx`.
 
-## Vidmoly (and `ansembed.net`)
+## Vidmoly (and `ansembed.net`, `voembed.net`)
 
-- Domains: `vidmoly.<tld>` (`.to`, `.org`, `.net`…); `ansembed.net` serves the same player under another name.
+- Domains: `vidmoly.<tld>` (`.to`, `.org`, `.net`…); `ansembed.net` and `voembed.net` (VoirDrama's "VIDM" reader,
+  checked 2026-11-27: same jwplayer page, `/embed-<id>.html`, media on a `vmpx.online` CDN) serve the same player under
+  another name.
 - Fetch the embed page with `Referer: https://voirdrama.to/` (the host wants a partner site as Referer), following
   script hops.
 - Media: `sources: [{file: "<url>"}]`, else a `file: "<…m3u8>"`, else any `.m3u8` address in the page. An `.mpd` (DASH)
@@ -51,6 +53,21 @@ Common shapes:
   `https://video.sibnet.ru/`) and keep the final address, without downloading the video. If that fails, the first
   address still plays.
 - Playback headers: `Referer: https://video.sibnet.ru/`, `Origin: https://video.sibnet.ru`.
+
+## Mail.ru
+
+- Domains: `my.mail.ru` and its sub-domains (`videoapi.my.mail.ru`). Files are served by numbered `cdnNN.my.mail.ru`
+  hosts.
+- Links come as `https://my.mail.ru/video/embed/<numeric id>`; their player reads the JSON document
+  `https://my.mail.ru/+/video/meta/<numeric id>`, so ask it directly. Other link shapes (permalinks
+  `/mail/<user>/video/_myvideo/<n>.html`) carry `"metaUrl": "<address>"` in the page (embed pages write
+  `"metadataUrl":"<address>"`): ask the page first, then the first such address (same host or a `mail.ru` one only).
+- The document's `videos` array lists `{"key": "720p", "url": "//cdnNN.my.mail.ru/…mp4?…&sign=…"}`, one per quality,
+  scheme-relative; take the highest number. The address is signed (`sign`, `expire_at`, `video_key` in the query):
+  it plays without the `video_key` cookie the document also sets (checked 2026-11-27), and is refused (403) once the
+  signature is stripped.
+- A gone video answers `404` with `{"error":"video_not_found"}`; the embed page itself answers `404` too.
+- Playback headers: `Referer: https://my.mail.ru/`, UA.
 
 ## Uqload
 
@@ -154,3 +171,122 @@ Common shapes:
   master still plays, but stops early.
 - Playback headers: Fsvid CDN `Referer: https://fsvid.lol/`; Vidzy `Referer: https://vidzy.org/`; both with `Origin`
   and the session cookie `vz_pe=<t>; fsv_pe=<t>`, where `<t>` is the master's `t` query value (16–128 characters).
+
+## Not supported: Netu (`waaw.to`, `waaw.ac`, `hqq.*`)
+
+- Seen 2026-11-27 behind Coflix's lecteurvideo list (`https://waaw.to/f/<id>`, which sends a framed page to
+  `/e/<id>?http_referer=…`). Served through DDoS-Guard (`__ddg*` cookies).
+- The media address comes only from `POST /player/get_md5.php`, whose JSON body carries an anti-bot proof: a reCAPTCHA
+  token (`grecaptcha.execute(…, {action: 'watch_video'})`), an Adscore browser-fingerprint signature (`adscore`), a
+  WebAssembly check counter, and a click proof (`click_hash`, `clickx`, `clicky`: "If you not a robot you should click a
+  play button"); the answer can ask for a captcha (`need_captcha`). None of this can be met without a browser and a
+  human, so Sokoul does not extract it: the link stays unplayable and another host is chosen.
+
+## Not supported: Multiup player (`1.multiup.us/e/<id>`)
+
+- Seen 2026-11-27 in French-Stream's episode lists (Breaking Bad, Stranger Things). Not a mirror list: `/e/<id>`
+  answers a JavaScript-check page (`window.location.replace('…?ch=1&js=<signed token>&sid=…')`, client-hint request
+  `accept-ch: Sec-CH-UA…`), and the checked address answers `302` to an advertising click tracker. No host list or media
+  address is exposed, so there is nothing to delegate to another extractor.
+
+## Trakx and Kokoflix (French-Stream's dispatchers)
+
+- Domains: `trakx.lol`, `kokoflix.lol`. They are not players: French-Stream lists their pages instead of the host's.
+- Shapes: `https://trakx.lol/<family>/newPlayer.php?id=<id>` (the path may carry a double slash, `newplayer.php` in
+  lower case too) and `https://kokoflix.lol/<family>_go.php?id=<id>`. The family names the host behind it, as seen on
+  2026-11-27: `voe1`, `sydney`, `osaka` → Voe; `dood`, `d00d`, `doood`, `tod`, `tokyo`, `blgwar`, `blgwar5` →
+  DoodStream; `moon2` → Filemoon; `rayze`, `viper` → Netu (no extractor).
+- Ask with a browser UA (a short UA gets 403), no Referer needed. A live link answers `302`/`303` with `Location:` the
+  host's player (`https://doply.net/e/<code>`, `https://playmogo.com/e/<code>`, a Voe throw-away name,
+  `https://bysebuho.com/e/<code>`…).
+- Gone links answer `200` with a short text (`No video found with that id`, `Video unavailable. Please try again
+  later.`, `Connection failed`), `404`, `500` with a database error, or `302` with an empty `Location`.
+- The player is then the host's own: extract it with the host that claims the address; when its name is not known
+  yet, with the host the family names. Playback headers are the host's.
+
+## VidHide (EarnVids)
+
+- Domains: `callistanise.com` (current on 2026-11-27); `minochinos.com`, `dingtezuni.com`, `vidhideplus.com` answer
+  `301` to it on any path; `filelions.to` → `vidhidepro.com` → `vidhidefast.com` are older names of the same service.
+- Links: `/embed/<id>.html`, `/embed/<id>`, `/v/<id>` (`/e/<id>` does not exist). Ask `<origin>/v/<id>` with UA and
+  `Referer: <origin>/` and follow the redirects.
+- `File is no longer available as it expired or has been deleted.`: gone. `Video embed restricted for this domain
+  <site>`: the uploader allows only some sites to embed it, whatever the Referer (checked with none, the host's own and
+  two partner sites): refused, nothing to try.
+- The player is packed. Unpacked, it holds `var links={"hls4":"/stream/…/master.m3u8","hls3":"https://…/master.txt",
+  "hls2":"https://…/hls2/…/master.m3u8?t=…&s=…&e=…&asn=…"}` and `sources:[{file:links.hls4||links.hls3||links.hls2}]`.
+  Prefer `hls2`: its segments are plain MPEG-TS on the CDN. `hls4` (same-site path) plays too, but its segments are
+  served from an image CDN as `image/png`; `hls3` is a playlist named `.txt`.
+- The `hls2` address carries the caller's network (`asn=`) and a lifetime (`e=`, 129600 s): extraction and playback
+  should leave from the same network.
+- Captions: `tracks:[{file:"https://…/<id>_fre.vtt",label:"French",kind:"captions"}, …]` (the `thumbnails` track is
+  not one); the VTT host sends `Access-Control-Allow-Origin: *`.
+- Playback headers: `Referer: <final origin>/`, `Origin: <final origin>` (the master and segments also answered 200
+  without them).
+
+## Filemoon (Byse) — not supported
+
+- Domains: `filemoon.<tld>` (`.sx`, `.to`…), `bysebuho.com` (where Trakx's `moon2` family sends), and the
+  `embed_frame_url` host `n1mwq.org`. All serve the same single-page "Byse" player.
+- `GET <origin>/api/videos/<code>/embed/details` answers public JSON (title, poster, `embed_frame_url`). The playback
+  setup is `POST <origin>/api/videos/<code>/embed/playback`, whose body is a *fingerprint attestation* (token, viewer
+  and device ids from the player's fingerprint service worker) and whose answer is encrypted (AES-GCM) with a key
+  derived from it; a proof-of-work and an image check (`/embed/captcha`, `X-Captcha-Token`) gate it. That is a browser
+  fingerprinting gate: Sokoul does not extract it, and answers `Unsupported` without a request.
+
+## listeamed.net — not supported
+
+- Seen in Coflix's lists (`https://listeamed.net/e/<code>`). Public lists name it a VidGuard mirror; its player never
+  showed. The first answer is a script page, `window.location.replace('…?ch=1&js=<signed token>&sid=…')`, a JavaScript
+  check; that address answers `302` to an advertising click URL (`click-v4.plarclck.com/click?…`), with or without the
+  `sid` cookie. A JavaScript check followed by a forced ad redirect: not extracted, no extractor claims it.
+
+## StreamWish (StreamHG, `wishonly.site`)
+
+- Coflix's "Wish" reader (lecteurvideo list, `streamwish.webp` icon); the page and its player say StreamHG, the
+  StreamWish brand. Same packed jwplayer as VidHide, but its own service: player at `/e/<id>` (`/v/<id>` answers
+  `404`; `/d/<id>` is the download page, "Downloads disabled for this file!", or "No such file=<id>" when gone).
+- The uploader limits embedding to partner sites by the Referer. With no Referer, or `https://wishonly.site/`, or
+  `https://coflix.esq/`, the page says `Video embed restricted for this domain`; with `Referer: https://lecteurvideo.com/`
+  (the page that frames the player on Coflix, so what a browser sends) the player is served. Checked 2026-11-27.
+- `File is no longer available as it expired or has been deleted.` (a 426-byte page): gone.
+- Unpacked, the player holds `var links={"hls4":"/stream/…/master.m3u8","hls2":"https://<n>.premilkyway.com/hls2/…/
+  master.m3u8?t=…&s=…&e=129600&…&asn=…","hls3":"https://<n>.<rotating>.cfd/…/master.txt"}` (key order varies) and
+  `sources:[{file:links.hls4||links.hls3||links.hls2}]`.
+- Not every master answers: on 2026-11-27 one file's `hls4` gave `200` with an empty body while its `hls2` played;
+  another's `hls2` hung 60 s (`504`) while its `hls4` played; `hls3` answered `403` ("Website Access Blocked") or `504`.
+  So ask each master in the player's order (`hls4`, `hls2`, then `hls3` if it is an `.m3u8`) and keep the first that
+  answers `#EXTM3U`.
+- `hls4` segments come from an image CDN (`*-ad-site-sign-sg.tiktokcdn.com`) as `image/png`: a 70-byte PNG header,
+  then plain MPEG-TS (sync byte at offset 70). `hls2` segments are `video/MP2T` on the same CDN as the master.
+- Playback headers: `Referer: https://wishonly.site/`, `Origin: https://wishonly.site`, UA (master, variant and
+  segment also answered `200` without them).
+
+## Not supported: emmmmbed.com (Coflix's "Vidéo HD / PAS DE PUBLICITE" reader)
+
+- Links `https://emmmmbed.com/embed/<id>?t=<signed token>` on most Coflix films. On 2026-11-27 the page is a "Vérification
+  de sécurité" form gated by a Cloudflare Turnstile widget (`challenges.cloudflare.com/turnstile/v0/api.js`,
+  `turnstile-response` posted back to the same address). A captcha: not extracted, no extractor claims it.
+
+## Not supported: XtremeStream (`lecteur1/lecteur2.xtremestream.xyz`)
+
+- Links `https://lecteur2.xtremestream.xyz/player/index.php?data=<md5>`. The page is a video.js player with no media
+  address in it: `XSFTK.boot("<id>", "<token>", player)` hands the stream to `/player/ftk/ftk_engine.js`, an obfuscated
+  engine with its own hls.js fragment loader (`fLoader`) that fetches and decodes the segments, behind an
+  "XS-ANTIDEV" anti-devtools script. Reading it would mean reverse-engineering a protection built to stop exactly
+  that: not extracted (Coflix already drops `lecteur1`).
+
+## Gone: Darkibox (`darkibox.com`)
+
+- On 2026-11-27 every path (`/embed-<id>.html`, `/<id>`, `/`) answers `301` to `https://hydracker.com/`, which answers
+  `410` with a "Fermeture définitive" (closed for good) notice: the service behind it has shut down. Nothing to extract.
+
+## Gone: Vidoza (`vidoza.net`, `videzz.net`)
+
+- On 2026-11-27 the home page says "Access restricted. The site is not currently open to visitors." and every embed
+  seen in Coflix's lists (seven, `/embed-<id>.html`) answers nginx `404`. Nothing to extract while it stays closed.
+
+## MixDrop — not checked
+
+- `mixdrop.ag` answers its home page, but no MixDrop embed turned up in Coflix or French-Stream lists for about forty
+  titles on 2026-11-27, so no extraction could be proven to play; no extractor is written for it yet.

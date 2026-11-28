@@ -39,6 +39,9 @@ file means every setting takes its default. Environment variables override the f
 | `ffmpeg.path` | `SOKOUL_SERVER_FFMPEG` | `ffmpeg` on the `PATH` | Remux for Safari; without it MKV/AC3 files are relayed as they are |
 | `sports.base` | `SOKOUL_SERVER_SPORTS_BASE` | `http://127.0.0.1:25565` | Mainapi for the Sport page |
 | `sports.accessKey` | `SOKOUL_SERVER_SPORTS_ACCESS_KEY` | unset | Mainapi access key for native sports streams |
+| `sports.legacyEnabled` | `SOKOUL_SERVER_SPORTS_LEGACY_ENABLED` | `true` | Set to `false` to disable the Mainapi sports upstream. Native default is `true`. |
+| SwiftFlow | `SOKOUL_SWIFTFLOW_BASE_URL`, `SOKOUL_SWIFTFLOW_API_KEY` | unset | Optional partner API access for the server's SwiftFlow film and series adapter. Keep the key in the server process environment. |
+| J1F | `SOKOUL_J1F_BASE_URL` | `https://1jour1film1126.shop` | Optional current WordPress site address. Requests use the normal HTTP client and return unavailable if the site blocks them. |
 | `remote.video` | `SOKOUL_SERVER_REMOTE_VIDEO` | `false` | `true`: relay video to callers that came through Cloudflare. Off by default: Cloudflare's terms reserve video on its network to paid products, and a refused call answers `403 remote_video_off` |
 
 The two `access.*` keys must be set together. Set both, or leave both unset.

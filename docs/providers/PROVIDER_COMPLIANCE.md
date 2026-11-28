@@ -19,14 +19,33 @@ What Sokoul may do with each outside service, and who decides. Source of truth f
 | `purstream` | PurStream | owner only | title names |
 | `coflix` | Coflix | owner only | title names |
 | `fstream` | FStream | owner only | title names |
+| `wiflix` | Wiflix | owner only | title names |
+| `omega` | Omega | owner only | TMDB id and IMDb id |
+| `cpasmal` | Cpasmal | owner only | title names |
+| `j1f` | J1F | owner only | title names |
+| `swiftflow` | SwiftFlow | owner only | TMDB ids |
 | `voirdrama` | VoirDrama | owner only | title names |
 | `animesama` | AnimeSama | owner only | anime names |
+| `kisskh` | KissKH | owner only | title names (server); the episode id, in the viewer's browser, to 2ivdeo.buzz |
 | `streamed` | Live sports (through the legacy backend) | owner only | event ids |
 
 The owner changes this in **Sources › Web sources** (`PUT /api/providers/{id}`): off, owner only, or all members.
 The server never queries a site for an account that may not use it, and refuses to start a version
 (`403 source_disabled`) if the site was closed after the list was made. A site added later, unknown to the
 registry, gets the same default.
+
+### KissKH's player (2026-11-27)
+
+KissKH episodes play in the player its developer publishes at `https://2ivdeo.buzz/kisskh/<episode id>`. That page
+answers only inside an iframe ("Embed Only" to a direct request). The owner reports having the developer's permission
+to embed it in Sokoul (2026-11-27); keep that permission in writing with the owner.
+
+- The server asks KissKH's catalogue (search, then the drama's episode list) for the episode id, and returns the
+  player's address as a `frame` version. It never fetches the player page, and does not imitate an iframe to read it.
+- Only the web client shows it: a sandboxed iframe (scripts and its own storage, no pop-ups, no top navigation), with
+  `referrerpolicy="origin"` so the player sees Sokoul's own address. The apps' native players leave framed versions out.
+- The player's own ads, scripts and cookies are the operator's; they run in its origin, not Sokoul's.
+- The rights to the videos themselves are not established: KissKH stays an unverified site, owner only by default.
 
 ## Attribution
 

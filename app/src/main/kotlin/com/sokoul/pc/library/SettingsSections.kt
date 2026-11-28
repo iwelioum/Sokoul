@@ -517,7 +517,7 @@ internal fun PlaybackPane(prefs: DesktopPrefs, hooks: SettingsHooks = SettingsHo
  * screens. Without a provider the page says where to add one.
  */
 @Composable
-internal fun LiveTvPane(prefs: DesktopPrefs, hooks: SettingsHooks) {
+internal fun LiveTvPane(prefs: DesktopPrefs, profile: com.sokoul.pc.data.Profile?, hooks: SettingsHooks) {
     val live = hooks.liveTv
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val provider = remember(live) { live?.hasProvider() == true }
@@ -540,6 +540,22 @@ internal fun LiveTvPane(prefs: DesktopPrefs, hooks: SettingsHooks) {
         if (provider) hooks.onTvPanel?.let { open ->
             SettingsRow(L("Organize groups and channels", "Organiser les groupes et les chaînes").text(), L("Hide, order, parental code", "Masquer, ordonner, code parental").text(),
                 true, remember { FocusRequester() }, { open("organize") }, "livetv-organize")
+        }
+    }
+    RowGroup(L("Sport", "Sport").text()) {
+        Label(
+            L("Choose the competitions shown in the Sport hub. Keep at least one selected.", "Choisissez les compétitions affichées dans le hub Sport. Gardez-en au moins une sélectionnée.").text(),
+            Type.Body, Palette.Secondary, Modifier.padding(start = com.sokoul.pc.ui.PanelMetrics.RowPad, bottom = 6.dp, end = 30.dp),
+        )
+        com.sokoul.pc.live.sport.SportLeague.entries.forEach { league ->
+            val selected = profile?.let { league in prefs.sportLeagues(it.id) } ?: true
+            ChoiceRow(com.sokoul.pc.live.sport.sportLeagueText(league).text(), "sport-league-${league.name}", ON_OFF, selected, ::onOff) { enabled ->
+                profile?.let { currentProfile ->
+                    val current = prefs.sportLeagues(currentProfile.id)
+                    if (enabled) prefs.setSportLeagues(currentProfile.id, current + league)
+                    else if (current.size > 1) prefs.setSportLeagues(currentProfile.id, current - league)
+                }
+            }
         }
     }
     if (!provider) {

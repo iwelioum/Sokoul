@@ -108,7 +108,7 @@ class Services(
     remuxer: Remuxer = Remuxer(null),
     /** Tests only: lets the relay reach a MockWebServer on loopback. */
     relayAllowPrivate: Boolean = false,
-    sportsBase: String = "http://127.0.0.1:25565",
+    sportsBase: String? = "http://127.0.0.1:25565",
     sportsKey: String? = null,
 ) {
     val accounts = Accounts(db, hasher, nowMillis)

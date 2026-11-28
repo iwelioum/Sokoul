@@ -176,6 +176,13 @@ tasks.register<JavaExec>("rdTrial") {
     args((project.findProperty("rdArgs") as String? ?: "").split(" "))
 }
 
+tasks.register<JavaExec>("sitesAudit") {
+    classpath = dev.runtimeClasspath
+    mainClass.set("com.sokoul.pc.dev.SitesAuditKt")
+    args((project.findProperty("titles") as String? ?: "").split(" ", ",").filter { it.isNotBlank() })
+    (project.findProperty("sites") as String?)?.let { systemProperty("sokoul.sites", it) }
+}
+
 tasks.register<JavaExec>("sourceAudit") {
     classpath = dev.runtimeClasspath
     mainClass.set("com.sokoul.pc.dev.SourceAuditKt")

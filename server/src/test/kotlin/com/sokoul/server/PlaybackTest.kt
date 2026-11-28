@@ -322,6 +322,35 @@ class PlaybackTest {
         assertEquals("""{"error":"host_removed"}""", r.bodyAsText())
     }
 
+    @Test fun `a framed player comes last and starts as its own page, with nothing relayed`() = testApplication {
+        val frame = "https://2ivdeo.buzz/kisskh/129692"
+        val s = TestServer(
+            tmp, tmdbBaseUrl = u("/"),
+            sources = SourceFactory { _, _ -> listOf(object : WebSource {
+                override val name = "Fake"
+                override suspend fun find(query: SourceQuery) = SourceResult.Found(listOf(
+                    link("2ivdeo.buzz", frame, AudioLanguage.VOSTFR, null, LinkFormat.Frame),
+                    link("Direct", u("/hls/master.m3u8"), AudioLanguage.VOSTFR, null, LinkFormat.Hls),
+                ))
+            }) },
+        ).also { it.install(this) }
+        val token = client.owner(s)
+        val versions = client.versions(token)
+        assertEquals(listOf("Fake · Direct", "Fake · 2ivdeo.buzz"), versions.map { it.str("label") })
+        val started = client.start(token, versions.last().str("id"))
+        assertEquals(started.bodyAsText(), HttpStatusCode.OK, started.status)
+        val body = started.json()
+        assertEquals(frame, body.str("url"))
+        assertEquals(Playback.FRAME, body.str("type"))
+        assertEquals("false", body.str("remux"))
+    }
+
+    @Test fun `the web client may frame only YouTube's and the KissKH player`() {
+        val frameSrc = WebFiles.CSP.split(';').map { it.trim() }.single { it.startsWith("frame-src ") }
+        assertEquals("frame-src https://www.youtube-nocookie.com https://2ivdeo.buzz", frameSrc)
+        assertTrue(WebFiles.CSP.contains("frame-ancestors 'none'"))
+    }
+
     @Test fun `starting and saving keys are rate limited`() = testApplication {
         val s = server().also { it.install(this) }
         val token = client.owner(s)

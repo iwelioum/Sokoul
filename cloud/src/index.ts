@@ -15,6 +15,7 @@ import * as sync from './sync';
 import { linkPage } from './page';
 import { catalogRoute } from './catalog';
 import * as updates from './updates';
+import { calendar } from './football';
 import { ApiError, Env, errorResponse, json, noContent, readJson } from './util';
 
 export default {
@@ -116,6 +117,7 @@ async function handle(request: Request, env: Env, now: number): Promise<Response
   const me = await accounts.principal(request, env, now);
   const parts = path.split('/').filter(Boolean).slice(1); // after "api"
   const [a, b] = parts.map(decodeURIComponent);
+  if (path === '/api/sports/scores' && method === 'GET') return json(await calendar(now));
 
   if (a === 'me' && parts.length === 1) {
     if (method === 'GET') return json(accounts.meBody({ id: me.userId, name: me.name, role: me.role }));

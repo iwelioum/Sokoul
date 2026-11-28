@@ -179,6 +179,17 @@ class DesktopPrefs(private val db: DesktopDb) {
         get() = db.setting(K_LAST_CHANNEL)
         set(v) = db.putSetting(K_LAST_CHANNEL, v)
 
+    /** Competitions shown in the Sport hub for one profile. At least one stays selected. */
+    fun sportLeagues(profileId: String): Set<com.sokoul.pc.live.sport.SportLeague> =
+        db.setting("$K_SPORT_LEAGUES.${profileId}")?.split(',')
+            ?.mapNotNull { name -> com.sokoul.pc.live.sport.SportLeague.entries.firstOrNull { it.name == name } }
+            ?.toSet()?.takeIf { it.isNotEmpty() }
+            ?: com.sokoul.pc.live.sport.SportLeague.entries.toSet()
+
+    fun setSportLeagues(profileId: String, value: Set<com.sokoul.pc.live.sport.SportLeague>) {
+        if (value.isNotEmpty()) db.putSetting("$K_SPORT_LEAGUES.${profileId}", value.sortedBy { it.ordinal }.joinToString(",") { it.name })
+    }
+
     /** Address of the watch party server (API/watchpartyAPI). */
     var partyServer: String
         // On the PC the server usually runs beside the app; on a TV "localhost" is the TV itself, so it starts with only the scheme.
@@ -356,6 +367,7 @@ class DesktopPrefs(private val db: DesktopDb) {
     }
     companion object {
         const val K_START_MODE = "play.start_mode"
+        private const val K_SPORT_LEAGUES = "sport.leagues"
         private const val K_LIVE_PREVIEW = "pc.live_preview"
         private const val K_VOLUME = "pc.volume"
         const val K_AUDIO_PREF = "play.audio_pref"

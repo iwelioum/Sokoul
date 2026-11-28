@@ -1,5 +1,6 @@
 // Player: the native <video> (HLS natively on Safari, hls.js elsewhere), the versions the server found, subtitles,
-// and the resume point saved through sync every 15 s, on pause and on the way out.
+// and the resume point saved through sync every 15 s, on pause and on the way out. A framed version (KissKH) is its
+// operator's own player in a sandboxed iframe: its position, end and errors come back through postMessage.
 
 import { api } from '../api.js';
 import { attachMedia } from '../media.js';
@@ -13,6 +14,8 @@ import { titleLogo } from '../hero.js';
 const SAVE_EVERY_MS = 15_000;
 const RESUME_FROM_MS = 30_000;
 const HIDE_CONTROLS_MS = 3_000;
+/** The only origin a framed version may come from and speak for (the server's Playback.FRAME links, the CSP's frame-src). */
+const FRAME_ORIGIN = 'https://2ivdeo.buzz';
 
 export async function render({ root, params, query, signal, back, go }) {
   const kind = params.kind;
@@ -71,8 +74,12 @@ export async function render({ root, params, query, signal, back, go }) {
   subtitlesButton.hidden = true;
   fullscreen.hidden = true;
   const bottom = h('div.player-bottom', titleSlot, episodeText, badges, progress, toolbar);
+  // A framed player brings its own controls: only the way back and the versions stay, at the top.
+  const frameVersions = h('button.nav-button.player-frame-versions', { type: 'button', 'aria-label': t('versions'), onClick: () => togglePanel(undefined, 'versions') }, icon('movies'));
+  frameVersions.hidden = true;
   const top = h('div.player-top',
-    h('button.nav-button.player-back', { type: 'button', 'aria-label': t('back'), onClick: () => back(kind && id ? `#/title/${kind}/${id}` : '#/home') }, icon('back')));
+    h('button.nav-button.player-back', { type: 'button', 'aria-label': t('back'), onClick: () => back(kind && id ? `#/title/${kind}/${id}` : '#/home') }, icon('back')),
+    frameVersions);
   const stage = h('div.player', video, h('div.player-shade', { 'aria-hidden': 'true' }), status, top, bottom, panel);
   root.append(stage);
   let panelKind = 'versions';
@@ -146,15 +153,22 @@ export async function render({ root, params, query, signal, back, go }) {
   let subtitleSearch = null;
   let subtitleLoading = false;
   let subtitleError = null;
+  let frame = null;
+  let frameTime = 0;
+  let frameDuration = 0;
+  let frameSavedAt = 0;
   const prefs = preferences();
 
   // --- Resume points -----------------------------------------------------------------------------------------------
+  /** Where the picture is, in seconds: the video's, or what the framed player last said. */
+  const position = () => (frame ? { at: frameTime, length: frameDuration } : { at: video.currentTime, length: video.duration });
   const save = (leaving = false) => {
-    if (!video.duration || !Number.isFinite(video.duration) || video.currentTime < 1) return;
+    const { at, length } = position();
+    if (!length || !Number.isFinite(length) || at < 1) return;
     store.saveResume({
       kind, tmdbId: id, season, episode,
-      positionMs: video.currentTime * 1000,
-      durationMs: video.duration * 1000,
+      positionMs: at * 1000,
+      durationMs: length * 1000,
       title: meta.title,
       subtitle: episodeLabel,
       image: meta.image,
@@ -245,7 +259,7 @@ export async function render({ root, params, query, signal, back, go }) {
         v.label || [v.quality, v.language].filter(Boolean).join(' · '),
         [v.quality, v.language, v.origin].filter(Boolean).filter((x) => !String(v.label || '').includes(x)).join(' · '),
         currentVersion && v.id === currentVersion.id,
-        () => { togglePanel(false); if (!currentVersion || v.id !== currentVersion.id) startVersion(v, video.currentTime * 1000); },
+        () => { togglePanel(false); if (!currentVersion || v.id !== currentVersion.id) startVersion(v, position().at * 1000); },
       )));
     const tracks = [...video.textTracks].filter((tr) => tr !== onlineTrack && (tr.kind === 'subtitles' || tr.kind === 'captions'));
     const showing = tracks.find((tr) => tr.mode === 'showing');
@@ -370,6 +384,14 @@ export async function render({ root, params, query, signal, back, go }) {
   // --- Playback ----------------------------------------------------------------------------------------------------
   function detach() {
     if (hls) { hls.destroy(); hls = null; }
+    if (frame) {
+      frame.remove();
+      frame = null;
+      frameTime = 0;
+      frameDuration = 0;
+      stage.classList.remove('is-framed');
+      frameVersions.hidden = true;
+    }
     [...video.querySelectorAll('track')].forEach((tr) => tr.remove());
     video.removeAttribute('src');
     video.load();
@@ -402,6 +424,7 @@ export async function render({ root, params, query, signal, back, go }) {
     }
     if (closed || currentVersion !== version) return;
     detach();
+    if (started.type === 'frame') return showFrame(version, started.url);
     pendingSeekMs = atMs;
     subtitles = started.subtitles || [];
     subtitles.forEach((s, i) => video.append(h('track', {
@@ -424,6 +447,67 @@ export async function render({ root, params, query, signal, back, go }) {
     versionsButton.hidden = false;
     drawBadges(version);
   }
+
+  /**
+   * The operator's player in a sandboxed iframe (scripts and its own storage; no pop-ups, no navigating Sokoul away).
+   * It cannot be told where to start, so a framed version always opens at the beginning.
+   */
+  function showFrame(version, url) {
+    let address;
+    try { address = new URL(url); } catch { return fallback(); }
+    if (address.origin !== FRAME_ORIGIN) return fallback();
+    address.searchParams.set('autoplay', 'true');
+    video.hidden = true;
+    transport.hidden = true;
+    progress.hidden = true;
+    frame = h('iframe.player-frame', {
+      title: version.label || t('versions'),
+      sandbox: 'allow-scripts allow-same-origin allow-presentation',
+      allow: 'autoplay; fullscreen; encrypted-media; picture-in-picture',
+      allowfullscreen: true,
+      // The page sends no referrer; this player is authorised for Sokoul's own address, so this frame says it.
+      referrerpolicy: 'origin',
+      src: address.href,
+    });
+    frame.addEventListener('load', () => { if (frame && currentVersion === version) status.hidden = true; }, { once: true });
+    stage.prepend(frame);
+    stage.classList.add('is-framed');
+    frameVersions.hidden = versions.length < 2;
+    drawBadges(version);
+  }
+
+  /** The framed player's events: `time` and `watching-log` carry the position, `complete` the end, `error` a failure. */
+  const onMessage = (event) => {
+    if (!frame || event.source !== frame.contentWindow || event.origin !== FRAME_ORIGIN) return;
+    let data = event.data;
+    if (typeof data === 'string') {
+      try { data = JSON.parse(data); } catch { return; }
+    }
+    if (!data || typeof data !== 'object') return;
+    const seconds = (value) => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null);
+    const at = seconds(data.currentTime ?? data.time ?? data.position);
+    const length = seconds(data.duration);
+    if (at != null) frameTime = at;
+    if (length) frameDuration = length;
+    if (data.type === 'watching-log' || (data.channel === 'kisskh' && data.event === 'time')) {
+      fallback = null; // it plays: a later error is shown, not skipped to the next version
+      status.hidden = true;
+      if (Date.now() - frameSavedAt >= SAVE_EVERY_MS) {
+        frameSavedAt = Date.now();
+        save();
+      }
+      return;
+    }
+    if (data.channel !== 'kisskh') return;
+    if (data.event === 'complete') {
+      if (frameDuration) frameTime = frameDuration;
+      save();
+      if (nextHref && prefs.autoplayNext) go(nextHref, true);
+    } else if (data.event === 'error') {
+      (fallback || fail)();
+    }
+  };
+  window.addEventListener('message', onMessage);
 
   /** The version's badges (SourceLine): the language and the origin outlined, the sharpness filled. */
   function drawBadges(version) {
@@ -503,6 +587,7 @@ export async function render({ root, params, query, signal, back, go }) {
     window.removeEventListener('pagehide', onPageHide);
     document.removeEventListener('visibilitychange', onVisibility);
     document.removeEventListener('keydown', onKey);
+    window.removeEventListener('message', onMessage);
     detach();
     document.body.classList.remove('is-playing');
   }

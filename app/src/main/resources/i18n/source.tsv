@@ -176,6 +176,7 @@ Browse	Explorer
 Browse by Category	Explorer par catégorie
 Browse the IPTV catalogue and resume playback	Parcourir le catalogue IPTV et reprendre la lecture
 Built-in key	Clé intégrée
+Bundesliga	Bundesliga
 Calendar	Calendrier
 Cancel	Annuler
 Cancelled	Annulé
@@ -224,6 +225,7 @@ Choose another group	Choisir un autre groupe
 Choose Another Version	Choisir une autre version
 Choose Channels and enter a name or number, or explore Programmes.	Choisissez Chaînes et saisissez un nom ou numéro, ou explorez Programmes.
 Choose folder…	Choisir un dossier…
+Choose the competitions shown in the Sport hub. Keep at least one selected.	Choisissez les compétitions affichées dans le hub Sport. Gardez-en au moins une sélectionnée.
 Classics	Les classiques
 Clear	Vider
 CLEAR	EFFACER
@@ -285,6 +287,7 @@ delayed %d min	en différé de %d min
 Delete	Supprimer
 Delete collection	Supprimer la collection
 Delete “{1}”?	Supprimer « {1} » ?
+Detailed events, line-ups and statistics are not available from this score feed.	Les événements, compositions et statistiques détaillés ne sont pas fournis par ce flux de scores.
 Details	Détails
 DETAILS	DÉTAILS
 Devices	Appareils
@@ -408,6 +411,8 @@ Fragile stream. Try %s?	Flux fragile. Essayer %s ?
 French	Français
 French (VF)	Français (VF)
 French and English subtitles for everything you watch	Des sous-titres en français et en anglais pour tout ce que vous regardez
+Fresh	À jour
+Freshness not verified	Fraîcheur non confirmée
 From the youngest to the oldest, everyone follows.	Des petits aux grands, tout le monde suit.
 From your guide, in your channels' order	D'après votre guide, dans l'ordre de vos chaînes
 Full guide duration	Durée complète du guide
@@ -492,6 +497,7 @@ Kick-off 	Coup d'envoi
 Kids profile: off	Profil enfant : non
 Kids profile: on	Profil enfant : oui
 Korea	Corée
+LaLiga	LaLiga
 Language	Langue
 Language not stated	Langue non précisée
 Languages	Langues
@@ -512,6 +518,7 @@ LESS	RÉDUIRE
 Library	Bibliothèque
 Light Hearted	Esprit léger
 Light novels	Light novels
+Ligue 1	Ligue 1
 Like my device	Comme mon appareil
 Link entered	Lien saisi
 Link this device with your phone, or sign in with your name and passphrase.	Reliez cet appareil avec votre téléphone, ou connectez-vous avec votre nom et votre phrase secrète.
@@ -553,6 +560,10 @@ Manhua from China	Manhua chinois
 Manhwa from Korea	Manhwa coréens
 Many titles, and no genre took over.	Beaucoup de titres, et aucun genre n'a pris le dessus.
 Marathon runner	Marathonien
+Match Center	Centre du match
+MATCH DETAILS	DÉTAILS DU MATCH
+MATCH STATUS	ÉTAT DU MATCH
+Match status unavailable	Statut du match indisponible
 MB/s	Mo/s
 Measuring the stream	Mesure du flux
 Menu	Menu
@@ -589,6 +600,7 @@ My series	Mes séries
 My TV	Mon espace TV
 Name	Nom
 Name your collection	Nommez votre collection
+NBA	NBA
 NEW	NOUVEAUTÉS
 New chapters every week or month	De nouveaux chapitres chaque semaine ou chaque mois
 New code	Nouveau code
@@ -787,10 +799,10 @@ Popular Films	Films populaires
 Popular Series	Séries populaires
 Position	Position
 Posters, pages and searches are fetched again as you browse. Nothing you chose is lost.	Affiches, pages et recherches seront rechargées en naviguant. Rien de ce que vous avez choisi n'est perdu.
-Postponed	Reporté
 Prefer quality up to	Préférer une qualité jusqu'à
 Prefer size up to	Préférer une taille jusqu'à
 Preferred source	Source préférée
+Premier League	Premier League
 Premium: {1} days left	Premium : encore {1} jours
 Preparing recording	Préparation de l’enregistrement
 Preparing the selected server…	Préparation du serveur choisi…
@@ -897,6 +909,7 @@ Results	Résultats
 Resume	Reprendre
 Resume chapter {1}	Reprendre le chapitre {1}
 Resumed at {1}	Repris à {1}
+Retrieved at	Récupéré à
 Retry	Réessayer
 Retry the {1} dead links	Réessayer les {1} liens morts
 Return on budget	Rentabilité
@@ -929,6 +942,7 @@ Scheduling…	Planification…
 Sci-fi	Science-fiction
 Science fiction	Science-fiction
 Science Fiction	Science-fiction
+SCORE DATA	DONNÉES DES SCORES
 Screensaver	Économiseur d'écran
 Search	Rechercher
 Search a group	Rechercher un groupe
@@ -953,6 +967,7 @@ Select all	Tout sélectionner
 Select channels	Sélectionner des chaînes
 SELECTION	SÉLECTION
 Send	Envoyer
+Serie A	Serie A
 Series	Séries
 Series lover	Amateur de séries
 Series That Twist Your Mind	Séries qui retournent le cerveau
@@ -1026,11 +1041,13 @@ Speak	Dicter
 Speed	Vitesse
 Spin again	Relancer
 Spinning…	Ça tourne…
+Sport	Sport
 Sports	Sport
 Sports and games	Sports et jeux
 Sports channels	Chaînes sportives
 Sports channels on air	Chaînes sport en direct
 Stable	Stable
+Stale	Ancienne
 Standard	Standard
 Starring	Avec
 Start	Commencer
@@ -1236,6 +1253,8 @@ TV Show	Série TV
 Type a word: “subtitles”, “quality”, “language”, “cache”…	Tapez un mot : « sous-titres », « qualité », « langue », « cache »…
 Type it again	Tapez-le une seconde fois
 Type with your remote	Saisissez avec la télécommande
+UEFA Champions League	Ligue des champions
+UEFA Europa League	Ligue Europa
 Unable to load this page. Try refreshing.	Impossible de charger cette page. Réessayez avec Actualiser.
 Unavailable	Indisponible
 Unavailable for now, the daily limit may be reached	Indisponible pour l'instant, la limite du jour est peut-être atteinte
@@ -1306,6 +1325,7 @@ What Sokoul uses to find and play your programmes, on this device.	Ce que Sokoul
 What's Next	Et ensuite
 Where else a title can be watched	Où regarder un titre ailleurs
 Where to watch	Où regarder
+WHERE TO WATCH	OÙ REGARDER
 Which version	Quelle version
 White	Blanc
 Who is watching	Qui regarde

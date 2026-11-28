@@ -41,8 +41,17 @@ import java.time.format.DateTimeFormatter
 
 @Serializable data class SportTeam(val abbr: String, val name: String, val color: Long?, val logo: String?, val score: String?)
 
+@Serializable enum class SportDataFreshness { Unknown, Fresh, Stale }
+
+@Serializable data class SportProvenance(
+    val providerId: String,
+    val externalEventId: String,
+    val fetchedAt: Long,
+    val freshness: SportDataFreshness,
+)
+
 /** One match: who, when, where, how it stands, and who shows it. */
-@Serializable data class SportMatch(
+@Serializable data class SportEvent(
     val id: String,
     val league: SportLeague,
     val start: Long,
@@ -55,6 +64,7 @@ import java.time.format.DateTimeFormatter
     val broadcasts: List<String>,
     /** The broadcasters are the league's usual ones in France, not named for this match. */
     val usualBroadcasts: Boolean = false,
+    val provenance: List<SportProvenance> = emptyList(),
 ) {
     val title get() = "${home.name} – ${away.name}"
     val scored get() = state == MatchState.Live || state == MatchState.Finished
@@ -68,12 +78,12 @@ object SportScoresParse {
     private fun JsonObject.obj(k: String) = this[k] as? JsonObject
     private fun JsonObject.arr(k: String) = (this[k] as? JsonArray).orEmpty()
 
-    fun matches(body: String, league: SportLeague): List<SportMatch> = runCatching {
+    fun matches(body: String, league: SportLeague, fetchedAt: Long = System.currentTimeMillis()): List<SportEvent> = runCatching {
         val root = json.parseToJsonElement(body) as JsonObject
-        root.arr("events").mapNotNull { e -> (e as? JsonObject)?.let { match(it, league) } }
+        root.arr("events").mapNotNull { e -> (e as? JsonObject)?.let { match(it, league, fetchedAt) } }
     }.getOrDefault(emptyList())
 
-    private fun match(e: JsonObject, league: SportLeague): SportMatch? {
+    private fun match(e: JsonObject, league: SportLeague, fetchedAt: Long): SportEvent? {
         val c = e.arr("competitions").firstOrNull() as? JsonObject ?: return null
         val start = e.str("date")?.let { parseDate(it) } ?: return null
         val type = c.obj("status")?.obj("type")
@@ -87,8 +97,9 @@ object SportScoresParse {
         val home = teams.firstOrNull { it.str("homeAway") == "home" } ?: teams.getOrNull(0) ?: return null
         val away = teams.firstOrNull { it.str("homeAway") == "away" } ?: teams.getOrNull(1) ?: return null
         val clock = if (state == MatchState.Live) (c.obj("status")?.str("displayClock")?.takeIf { it.isNotBlank() && it != "0'" && it != "0:00" } ?: type?.str("shortDetail")) else null
-        return SportMatch(
-            id = e.str("id") ?: return null,
+        val id = e.str("id") ?: return null
+        return SportEvent(
+            id = id,
             league = league,
             start = start,
             state = state,
@@ -97,6 +108,7 @@ object SportScoresParse {
             home = team(home) ?: return null,
             away = team(away) ?: return null,
             broadcasts = c.arr("broadcasts").flatMap { b -> (b as? JsonObject)?.arr("names").orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull } }.distinct(),
+            provenance = listOf(SportProvenance("espn", id, fetchedAt, SportDataFreshness.Unknown)),
         )
     }
 
@@ -117,9 +129,9 @@ object SportScoresParse {
 
 /** The matches of the followed leagues from yesterday to the day after tomorrow, kept a minute. */
 class SportScores(private val http: OkHttpClient) {
-    @Volatile private var kept: Pair<Long, List<SportMatch>>? = null
+    @Volatile private var kept: Pair<Long, List<SportEvent>>? = null
 
-    suspend fun matches(force: Boolean = false, now: Long = System.currentTimeMillis()): List<SportMatch> {
+    suspend fun matches(force: Boolean = false, now: Long = System.currentTimeMillis()): List<SportEvent> {
         kept?.takeIf { !force && now - it.first < KEEP_MS }?.let { return it.second }
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
@@ -133,7 +145,7 @@ class SportScores(private val http: OkHttpClient) {
                         try {
                             val url = "https://site.api.espn.com/apis/site/v2/sports/${league.path}/scoreboard?dates=$day&region=fr&lang=fr"
                             http.newCall(Request.Builder().url(url).header("User-Agent", "Mozilla/5.0").build()).await().use { r ->
-                                if (r.isSuccessful) SportScoresParse.matches(r.body.string(), league).map { m ->
+                                if (r.isSuccessful) SportScoresParse.matches(r.body.string(), league, now).map { m ->
                                     // No broadcaster named for France: the league's usual French channels.
                                     if (m.broadcasts.isEmpty()) m.copy(broadcasts = league.frenchChannels, usualBroadcasts = true) else m
                                 } else emptyList()

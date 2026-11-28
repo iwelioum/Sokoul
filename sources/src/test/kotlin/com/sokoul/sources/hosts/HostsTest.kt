@@ -14,6 +14,9 @@ class HostsTest {
         assertEquals("Voe", hostOf("https://voeunblock3.com/e/abc"))
         assertEquals("Vidmoly", hostOf("https://vidmoly.to/embed-abc.html"))
         assertEquals("Vidmoly", hostOf("https://www.ansembed.net/embed-abc.html"))
+        assertEquals("Vidmoly", hostOf("https://voembed.net/embed-abc.html"))
+        assertEquals("Mail.ru", hostOf("https://my.mail.ru/video/embed/1000000000000000001"))
+        assertEquals("Mail.ru", hostOf("https://videoapi.my.mail.ru/videos/embed/mail/someone/_myvideo/1.html"))
         assertEquals("Sibnet", hostOf("https://video.sibnet.ru/shell.php?videoid=1"))
         assertEquals("Uqload", hostOf("https://uqload.cx/embed-abc.html"))
         assertEquals("Uqload", hostOf("https://www.uqload.bz/abc.html"))
@@ -35,6 +38,7 @@ class HostsTest {
     @Test fun unknownAndUnsafeLinksHaveNoHost() {
         assertNull(hostOf("https://example.com/e/abc"))
         assertNull(hostOf("https://notvoe.example/e/abc"))
+        assertNull(hostOf("https://e.mail.ru/inbox/"))
         assertNull(hostOf("ftp://voe.sx/e/abc"))
         assertNull(hostOf("https://user:pw@voe.sx/e/abc"))
         assertNull(hostOf("https://93.184.216.34/e/abc"))

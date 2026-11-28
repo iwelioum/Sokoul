@@ -4,7 +4,8 @@ import com.sokoul.credentials.IptvValue
 import com.sokoul.credentials.ServiceCheck
 import com.sokoul.iptv.data.net.XtreamAuth
 import com.sokoul.iptv.data.net.XtreamClient
-import com.sokoul.iptv.data.net.SportMatch
+import com.sokoul.iptv.data.net.SportEvent
+import com.sokoul.iptv.data.net.SportProvenance
 import com.sokoul.iptv.data.net.await
 import com.sokoul.iptv.parser.M3uParser
 import com.sokoul.iptv.parser.XtreamParse
@@ -40,10 +41,11 @@ import java.util.concurrent.TimeUnit
 @Serializable data class SportScoreBody(
     val title: String, val league: String, val start: Long, val state: String, val clock: String?,
     val homeScore: String?, val awayScore: String?, val broadcasters: List<String>, val usualBroadcasts: Boolean,
+    val provenance: List<SportProvenance>,
 )
 
-fun SportMatch.webScore() = SportScoreBody(
-    title, league.label, start, state.name, clock, home.score, away.score, broadcasts, usualBroadcasts,
+fun SportEvent.webScore() = SportScoreBody(
+    title, league.label, start, state.name, clock, home.score, away.score, broadcasts, usualBroadcasts, provenance,
 )
 
 /** Only catalogue entries obtained with the caller's vaulted IPTV credentials can be opened. */
