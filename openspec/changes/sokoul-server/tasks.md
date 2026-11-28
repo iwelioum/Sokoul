@@ -136,16 +136,21 @@ Written 2026-11-25 from the behaviour the callers need, with new tests.
   when needed), stopped after 30 min idle. Check: `PlaybackTest` 13/13 including a real ffmpeg remux of an MKV with
   AC3. Still to do: the iPhone check, and AC3 inside HLS sources (relayed as is).
 - [ ] 8.3 IPTV lease (D6). Check: two devices, the second one is told and can take over.
-- [ ] 8.4 Watch party over WebSocket.
+- [x] 8.4 Watch party over WebSocket.
+  2026-11-28: `WatchParties` on the native server (`/api/party/create|join` with a session, then
+  `/api/party/<id>/socket` with the room token), same events as the Socket.IO server. The apps use the account's
+  server; the "server address" field and socket.io-client are gone. Checks: `WatchPartyTest` (server, 3) and
+  `WatchPartyServerTest` (two app clients against the server started in the test: create, join by code, chat,
+  play/pause, next episode, leave).
 
 ## 9. Lot 8 · Switch-over and removal
 
-- [ ] 9.1 Apps point to the new server; the old routes are no longer called (`git grep "/api/"` in the apps).
+- [x] 9.1 Apps point to the new server; the old routes are no longer called (`git grep "/api/"` in the apps).
   2026-11-28: the PC app no longer asks the legacy backend. The web sites (`WebSources`) and Anime-Sama
   (`AnimeSamaSource`) are read by the app itself; the host-link tool unlocks with the user's own Real-Debrid key;
   the Streamed sport (closed upstream) was removed from the app, the server and the web client; the "Sokoul server"
-  source card, its onboarding sheet, guide and `mainapi_url`/`mainapi` keys are gone. Left: the watch party still
-  defaults to the legacy server on 25566 (8.4).
+  source card, its onboarding sheet, guide and `mainapi_url`/`mainapi` keys are gone; the watch party runs on the
+  native server (8.4).
 - [ ] 9.2 Delete `API/`, `docs/third-party/MOVIX-LICENSE` and the upstream row and derived-code section of
   `docs/third-party/README.md`.
 - [ ] 9.3 Update README, `docs/architecture.md`, `docs/building.md` and `docs/configuration.md`.

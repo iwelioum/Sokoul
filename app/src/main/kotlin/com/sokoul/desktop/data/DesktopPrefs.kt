@@ -200,12 +200,6 @@ class DesktopPrefs(private val db: DesktopDb) {
         if (value.isNotEmpty()) db.putSetting("$K_SPORT_LEAGUES.${profileId}", value.sortedBy { it.ordinal }.joinToString(",") { it.name })
     }
 
-    /** Address of the watch party server (API/watchpartyAPI). */
-    var partyServer: String
-        // On the PC the server usually runs beside the app; on a TV "localhost" is the TV itself, so it starts with only the scheme.
-        get() = db.setting(K_PARTY_SERVER) ?: if (com.sokoul.pc.Platform.IS_TV) "http://" else "http://localhost:25566"
-        set(v) = db.putSetting(K_PARTY_SERVER, v.ifBlank { null })
-
     /** The name shown to the others in a watch party. */
     var partyNickname: String
         get() = db.setting(K_PARTY_NICK) ?: com.sokoul.pc.data.Profiles.defaultName().take(24)
@@ -407,7 +401,6 @@ class DesktopPrefs(private val db: DesktopDb) {
         const val K_RAIL_HIDDEN = "ui.rail_hidden"
         const val K_HOME_ROWS = "ui.home_rows"
         const val K_SCREENSAVER = "pc.screensaver_minutes"
-        const val K_PARTY_SERVER = "party.server"
         const val K_PARTY_NICK = "party.nickname"
         const val K_AUTONEXT = "play.autonext"
         const val K_BUFFER = "play.cache"

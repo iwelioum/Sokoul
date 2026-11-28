@@ -71,21 +71,12 @@ fun WatchPartyPanel(party: WatchParty, prefs: DesktopPrefs, current: PartyMedia?
         when (val s = party.state) {
             is PartyState.In -> InRoom(party, s, first, scope)
             else -> {
-                var server by remember { mutableStateOf(prefs.partyServer) }
                 var nickname by remember { mutableStateOf(prefs.partyNickname) }
                 var code by remember { mutableStateOf("") }
                 var createMode by remember { mutableStateOf("classic") }
-                Field(L("Server", "Serveur").text(), server, "party-server", first) { server = it }
-                Field(L("Your name", "Votre nom").text(), nickname, "party-nickname") { nickname = it }
-                if (com.sokoul.pc.Platform.IS_TV) {
-                    Label(
-                        L("The address of the computer running the watch party server, for instance http://192.168.0.20:25566", "L'adresse de l'ordinateur qui fait tourner le serveur watch party, par exemple http://192.168.0.20:25566").text(),
-                        Type.Body, Palette.Secondary,
-                    )
-                }
-                val ready = server.trim().removePrefix("http://").removePrefix("https://").isNotBlank() && nickname.isNotBlank() && s !is PartyState.Connecting
+                Field(L("Your name", "Votre nom").text(), nickname, "party-nickname", first) { nickname = it }
+                val ready = nickname.isNotBlank() && s !is PartyState.Connecting
                 fun remember() {
-                    prefs.partyServer = server.trim()
                     prefs.partyNickname = nickname.trim()
                 }
                 if (current != null) {
@@ -96,7 +87,7 @@ fun WatchPartyPanel(party: WatchParty, prefs: DesktopPrefs, current: PartyMedia?
                     PillButton(L("Start a watch party", "Lancer une watch party").text(), {
                         if (ready) {
                             remember()
-                            scope.launch { party.create(server.trim(), nickname.trim(), current, positionSec(), createMode) }
+                            scope.launch { party.create(nickname.trim(), current, positionSec(), createMode) }
                         }
                     }, Modifier.testTag("party-create"))
                 }
@@ -106,7 +97,7 @@ fun WatchPartyPanel(party: WatchParty, prefs: DesktopPrefs, current: PartyMedia?
                     PillButton(L("Join", "Rejoindre").text(), {
                         if (ready && code.length >= 4) {
                             remember()
-                            scope.launch { party.join(server.trim(), code, nickname.trim()) }
+                            scope.launch { party.join(code, nickname.trim()) }
                         }
                     }, Modifier.testTag("party-join"))
                 }

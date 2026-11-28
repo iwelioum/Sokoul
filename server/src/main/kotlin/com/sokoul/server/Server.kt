@@ -167,6 +167,7 @@ class Services(
     val subtitles = WebSubtitles(serviceHttp, { userId, service -> keyFor(userId, service) }, nowMillis)
     val live = LiveTv(upstreamHttp, { userId -> keyFor(userId, "iptv") }, relay, nowMillis, relayAllowPrivate)
     val sportScores = SportScores(serviceHttp.newBuilder().callTimeout(8, TimeUnit.SECONDS).build())
+    val parties = WatchParties(nowMillis)
 }
 
 private val log = LoggerFactory.getLogger("com.sokoul.server.Server")
@@ -191,6 +192,11 @@ fun Application.module(
         json(Json { encodeDefaults = true; explicitNulls = false; ignoreUnknownKeys = true })
     }
 
+    install(io.ktor.server.websocket.WebSockets) {
+        pingPeriodMillis = 20_000
+        timeoutMillis = 45_000
+        maxFrameSize = WatchParties.MAX_FRAME.toLong()
+    }
     install(CallLogging) {
         level = Level.INFO
         logger = LoggerFactory.getLogger("com.sokoul.server.Calls")
@@ -297,7 +303,9 @@ fun Application.module(
                 catalogRoutes(services)
                 playRoutes(services)
                 liveRoutes(services)
+                partyRoutes(services)
             }
+            partySocket(services)
             // The player cannot send a token: the stream id is the capability, bound to its session (StreamRelay).
             get("/stream/{id}/{rest...}") {
                 services.relay.serve(call, call.parameters["id"].orEmpty(), call.parameters.getAll("rest").orEmpty())

@@ -178,8 +178,6 @@ dependencies {
     implementation(libs.sqlite.jdbc)
     implementation(libs.tvprovider)
     implementation(libs.kxml2) { exclude(group = "xmlpull") }
-    // Android ships org.json itself.
-    implementation(libs.socketio.client) { exclude(group = "org.json", module = "json") }
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.exoplayer.hls)
     implementation(libs.media3.exoplayer.dash)

@@ -85,10 +85,12 @@ dependencies {
     implementation(libs.sqlite.jdbc)
     implementation(libs.kxml2)
     // Watch party: the Socket.IO server of API/watchpartyAPI.
-    implementation(libs.socketio.client)
 
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
+    // The watch party is checked against the real native server, started inside the test.
+    testImplementation(project(":server"))
+    testImplementation(libs.ktor.server.netty)
     testImplementation(libs.compose.ui.test)
 }
 

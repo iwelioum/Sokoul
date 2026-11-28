@@ -426,7 +426,7 @@ random 256-bit capability bound to the session that started it.
 - Only addresses the server resolved itself are fetched. Playlists (recognised by `#EXTM3U` or their type) are
   rewritten so every segment, variant, key and map address becomes `/api/stream/<id>/u/<ciphertext>/<nonce>` (AES-256-GCM
   with the stream's own key). IPTV URLs and provider credentials stay on the server. Ordinary relays reach public
-  addresses only. The sports bridge is restricted to the trusted Mainapi relay endpoint and refuses redirects.
+  addresses only.
 - Upstream requests carry the extractor's headers (Referer, User-Agent…) and the player's `Range`, nothing of the caller.
 - Segments disguised as images (a PNG/JPEG/GIF before the TS) are unwrapped.
 - Remux: with ffmpeg (`ffmpeg.path` / `SOKOUL_SERVER_FFMPEG`, else `ffmpeg` on PATH; `ffprobe` beside it), a file
@@ -435,6 +435,23 @@ random 256-bit capability bound to the session that started it.
   192 kb/s otherwise. The playlist grows while ffmpeg works (`EVENT`): the player can seek only within what is done.
   ffmpeg reads http(s) only, and stops and its folder is deleted after 30 minutes without a request (or when the
   stream expires, or the server stops).
+
+### Watch party
+
+Several signed-in viewers watch one title together, each with their own sources: only the title travels
+(`sokoul:<kind>:<tmdbId>:<season>:<episode>`), never a stream address.
+
+- `POST /api/party/create` with `{"nickname", "media": {"src", "title", "poster"?, "mediaType", "mediaId",
+  "seasonNumber"?, "episodeNumber"?, "position"}, "syncMode": "classic"|"pro"}` and `POST /api/party/join` with
+  `{"roomCode", "nickname"}` need a session. Both answer `{"roomId", "roomCode", "token"}`.
+- `GET /api/party/<roomId>/socket` (WebSocket) with the room token in `Sokoul-Party-Token`. Each frame is
+  `{"event", "data"}`, with the events of the former Socket.IO server: `room:info`, `room:participants`,
+  `room:playback`, `playback:state`, `playback:schedule` (Sync Pro), `sync:modeChanged`, `sync:probeResult`,
+  `media:updated`, `room:chat`, `error`; and from a viewer `chat:message`, `playback:update`, `sync:setMode`,
+  `sync:probe`, `media:change`. Only the host moves the playback, changes the title or the sync mode; the oldest
+  viewer becomes host when the host leaves.
+- Rooms live in memory: 100 at most, 3 per account, 2–20 viewers, 100 chat messages kept. An empty room goes after 5
+  minutes, any room after 12 hours.
 
 ### Limits
 

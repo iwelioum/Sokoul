@@ -5,12 +5,18 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import com.sokoul.pc.account.AccountResult
+import com.sokoul.pc.account.SokoulAccount
 import com.sokoul.pc.playback.session.PlayRequest
-import io.socket.client.IO
-import io.socket.client.Socket
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -20,16 +26,16 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
-import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import org.json.JSONObject
+import okhttp3.Response
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
 import kotlin.math.abs
 
 /*
  * Watch party: several people watch the same title together, each with their own source, kept on the
- * same moment through the Socket.IO server of API/watchpartyAPI (rooms, invitation code, chat, play/pause/seek).
+ * same moment through the account's Sokoul server (rooms, invitation code, chat, play/pause/seek; WatchParties there).
  */
 
 /** What everyone watches. Each viewer opens it with their own sources: only the title travels. */
@@ -102,8 +108,11 @@ sealed interface PartyState {
     data class Failed(val message: String) : PartyState
 }
 
-/** One watch party at a time: the REST calls to create or join, then the room's socket. */
-class WatchParty(private val http: OkHttpClient) {
+/**
+ * One watch party at a time: create or join with this device's account session, then the room's socket. The room
+ * token is the socket's only credential; a dropped socket is reopened a few times while the room is joined.
+ */
+class WatchParty(private val http: OkHttpClient, private val account: () -> SokoulAccount?) {
     private val sync = PartySyncEngine()
     private val pendingProbes = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private val probeSequence = java.util.concurrent.atomic.AtomicLong()
@@ -116,19 +125,23 @@ class WatchParty(private val http: OkHttpClient) {
         private set
     var media by mutableStateOf<PartyMedia?>(null)
         private set
-    /** The room's playback, newest first; the player follows it. */
     var remote by mutableStateOf<PartyPlayback?>(null)
         private set
     val participants = mutableStateListOf<String>()
     val messages = mutableStateListOf<PartyMessage>()
-    private var socket: Socket? = null
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Volatile private var socket: WebSocket? = null
+    @Volatile private var connected = false
+    /** Bumped on every new room or leave: callbacks of an older socket are ignored. */
+    private val generation = java.util.concurrent.atomic.AtomicInteger()
+    private var retry: Job? = null
 
     /** Called when the room's title changes, so the app can open it. */
     var onMedia: (PartyMedia) -> Unit = {}
 
     val active: Boolean get() = state is PartyState.In
 
-    suspend fun create(server: String, nickname: String, what: PartyMedia, positionSec: Double, mode: String = "classic"): Boolean {
+    suspend fun create(nickname: String, what: PartyMedia, positionSec: Double, mode: String = "classic"): Boolean {
         val body = buildJsonObject {
             put("nickname", nickname)
             put("maxParticipants", 10)
@@ -136,7 +149,7 @@ class WatchParty(private val http: OkHttpClient) {
             put("media", buildJsonObject {
                 put("src", what.src)
                 put("title", what.title)
-                what.image?.let { put("poster", it) }
+                what.image?.takeIf { it.startsWith("https://") }?.let { put("poster", it) }
                 put("mediaType", what.kind)
                 put("mediaId", what.tmdbId.toString())
                 what.season?.let { put("seasonNumber", it) }
@@ -144,100 +157,127 @@ class WatchParty(private val http: OkHttpClient) {
                 put("position", positionSec)
             })
         }
-        val answer = post(server, "api/watchparty/create", body) ?: return false
+        val answer = post("/api/party/create", body) ?: return false
         media = what
-        return connect(server, answer, nickname, host = true)
+        return connect(answer, nickname, host = true)
     }
 
-    suspend fun join(server: String, code: String, nickname: String): Boolean {
+    suspend fun join(code: String, nickname: String): Boolean {
         val body = buildJsonObject {
             put("roomCode", code.trim().uppercase())
             put("nickname", nickname)
         }
-        val answer = post(server, "api/watchparty/join", body) ?: return false
-        return connect(server, answer, nickname, host = false)
+        val answer = post("/api/party/join", body) ?: return false
+        return connect(answer, nickname, host = false)
     }
 
-    private suspend fun post(server: String, path: String, body: JsonObject): JsonObject? = withContext(Dispatchers.IO) {
+    private suspend fun post(path: String, body: JsonObject): JsonObject? {
         set { state = PartyState.Connecting }
-        val url = server.trimEnd('/') + "/" + path
-        runCatching {
-            http.newCall(Request.Builder().url(url).post(body.toString().toRequestBody("application/json".toMediaType())).build()).execute().use { res ->
-                val o = json.parseToJsonElement(res.body?.string().orEmpty()).jsonObject
-                if (!res.isSuccessful || (o["success"] as? JsonPrimitive)?.booleanOrNull != true) {
-                    set { state = PartyState.Failed((o["message"] as? JsonPrimitive)?.contentOrNull ?: "HTTP ${res.code}") }
-                    null
-                } else {
-                    o
-                }
-            }
-        }.getOrElse {
-            set { state = PartyState.Failed(it.javaClass.simpleName) }
-            null
+        val sokoul = account()
+        if (sokoul?.server == null) {
+            set { state = PartyState.Failed(NO_ACCOUNT.text()) }
+            return null
+        }
+        return when (val r = sokoul.postWithSession(path, body.toString())) {
+            is AccountResult.Ok -> runCatching { json.parseToJsonElement(r.value).jsonObject }.getOrNull()
+                ?: null.also { set { state = PartyState.Failed(com.sokoul.pc.data.L("Unexpected answer", "Réponse inattendue").text()) } }
+            is AccountResult.Failed -> null.also { set { state = PartyState.Failed(r.problem.message.text()) } }
         }
     }
 
-    private fun connect(server: String, answer: JsonObject, nickname: String, host: Boolean): Boolean {
+    private fun connect(answer: JsonObject, nickname: String, host: Boolean): Boolean {
         val roomId = (answer["roomId"] as? JsonPrimitive)?.contentOrNull ?: return false
         val token = (answer["token"] as? JsonPrimitive)?.contentOrNull ?: return false
         val code = (answer["roomCode"] as? JsonPrimitive)?.contentOrNull.orEmpty()
-        socket?.off()
-        socket?.disconnect()
+        val server = account()?.server ?: return false
+        close()
         pendingProbes.clear()
         sync.reset()
-        set { remote = null; syncMode = "classic"; syncSupported = false }
-        val options = IO.Options.builder()
-            .setQuery("roomId=${enc(roomId)}&nickname=${enc(nickname)}&token=${enc(token)}")
-            .setTransports(arrayOf("websocket"))
-            .setReconnection(true)
-            .build()
-        val s = IO.socket(server.trimEnd('/') + "/watchparty", options)
-        s.on(Socket.EVENT_CONNECT) { set { state = PartyState.In(code, host) } }
-        s.on(Socket.EVENT_CONNECT_ERROR) { set { if (state !is PartyState.In) state = PartyState.Failed("connect") } }
-        s.on("error") { args -> set { state = PartyState.Failed(obj(args)?.get("message")?.let { (it as? JsonPrimitive)?.contentOrNull } ?: "error") } }
-        s.on("room:info") { args -> obj(args)?.let(::roomInfo) }
-        s.on("room:participants") { args ->
-            val list = (args.firstOrNull() as? org.json.JSONArray)?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.optString("nickname") } }.orEmpty()
-            set {
+        set { remote = null; syncMode = "classic"; syncSupported = false; participants.clear(); messages.clear() }
+        val room = Room(server, roomId, token, nickname, code, host, generation.incrementAndGet())
+        open(room, attempt = 0)
+        return true
+    }
+
+    private data class Room(val server: String, val id: String, val token: String, val nickname: String, val code: String, val host: Boolean, val generation: Int)
+
+    private fun open(room: Room, attempt: Int) {
+        val url = room.server.trimEnd('/') + "/api/party/" + enc(room.id) + "/socket?nickname=" + enc(room.nickname)
+        val request = runCatching {
+            Request.Builder().url(url).header("Sokoul-Party-Token", room.token)
+                .header("Sokoul-Api", com.sokoul.pc.account.SOKOUL_API.toString()).header("Sokoul-Client", com.sokoul.pc.Platform.clientName()).build()
+        }.getOrElse { set { state = PartyState.Failed("connect") }; return }
+        socket = http.newBuilder().pingInterval(20, java.util.concurrent.TimeUnit.SECONDS).build().newWebSocket(request, object : WebSocketListener() {
+            private fun current() = generation.get() == room.generation
+            override fun onOpen(webSocket: WebSocket, response: Response) {
+                if (!current()) return webSocket.cancel()
+                connected = true
+                set { state = PartyState.In(room.code, room.host) }
+            }
+            override fun onMessage(webSocket: WebSocket, text: String) {
+                if (!current()) return
+                val o = runCatching { json.parseToJsonElement(text).jsonObject }.getOrNull() ?: return
+                val event = (o["event"] as? JsonPrimitive)?.contentOrNull ?: return
+                set { receive(event, o["data"]) }
+            }
+            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) = dropped(room, attempt, refused = code == 1008)
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) = dropped(room, attempt, refused = false)
+        })
+    }
+
+    /** A refused socket ends the party; a dropped one is reopened, up to [RECONNECTS] times in a row. */
+    private fun dropped(room: Room, attempt: Int, refused: Boolean) {
+        if (generation.get() != room.generation) return
+        val wasIn = connected
+        connected = false
+        if (refused || attempt >= RECONNECTS) {
+            set { if (state !is PartyState.Failed) state = PartyState.Failed(if (wasIn) "disconnected" else "connect") }
+            return
+        }
+        retry = scope.launch {
+            delay(1_000L * (attempt + 1))
+            if (generation.get() == room.generation) open(room, if (wasIn) 0 else attempt + 1)
+        }
+    }
+
+    private fun receive(event: String, data: JsonElement?) {
+        val o = data as? JsonObject
+        when (event) {
+            "error" -> state = PartyState.Failed(o?.let { text(it, "message") } ?: "error")
+            "room:info" -> o?.let(::roomInfo)
+            "room:participants" -> {
+                val list = (data as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let { p -> text(p, "nickname") } }
                 participants.clear()
                 participants.addAll(list)
             }
-        }
-        s.on("room:playback") { args -> obj(args)?.let(::playback) }
-        s.on("playback:state") { args -> obj(args)?.let(::playback) }
-        s.on("sync:modeChanged") { args -> obj(args)?.let { o -> updateMode(text(o, "mode")) } }
-        s.on("sync:probeResult") { args -> obj(args)?.let { o ->
-            val id = text(o, "probeId") ?: return@let
-            val sent = pendingProbes.remove(id) ?: return@let
-            val received = number(o, "serverReceivedAt") ?: return@let
-            val serverSent = number(o, "serverSentAt") ?: return@let
-            sync.probe(sent, received, serverSent, System.currentTimeMillis())
-        } }
-        s.on("playback:schedule") { args -> obj(args)?.let { o ->
-            val action = text(o, "action") ?: return@let
-            val position = (o["position"] as? JsonPrimitive)?.doubleOrNull ?: return@let
-            val scheduled = number(o, "scheduledAt") ?: return@let
-            val serverNow = number(o, "serverNow") ?: return@let
-            sync.schedule(action, position, scheduled, serverNow, System.currentTimeMillis())
-        } }
-        s.on("media:updated") { args -> obj(args)?.let(PartyMedia::fromServer)?.let(::mediaChanged) }
-        s.on("room:chat") { args ->
-            obj(args)?.let { o ->
-                val text = (o["text"] as? JsonPrimitive)?.contentOrNull ?: return@let
-                val msg = PartyMessage(
-                    (o["id"] as? JsonPrimitive)?.contentOrNull ?: text.hashCode().toString(),
-                    (o["senderNickname"] as? JsonPrimitive)?.contentOrNull.orEmpty(), text,
-                    (o["type"] as? JsonPrimitive)?.contentOrNull == "system",
-                )
-                set {
-                    if (messages.none { it.id == msg.id }) messages += msg
-                    while (messages.size > MAX_MESSAGES) messages.removeAt(0)
-                }
+            "room:playback", "playback:state" -> o?.let(::playback)
+            "sync:modeChanged" -> o?.let { updateMode(text(it, "mode")) }
+            "sync:probeResult" -> o?.let {
+                val id = text(it, "probeId") ?: return
+                val sent = pendingProbes.remove(id) ?: return
+                val received = number(it, "serverReceivedAt") ?: return
+                val serverSent = number(it, "serverSentAt") ?: return
+                sync.probe(sent, received, serverSent, System.currentTimeMillis())
+            }
+            "playback:schedule" -> o?.let {
+                val action = text(it, "action") ?: return
+                val position = (it["position"] as? JsonPrimitive)?.doubleOrNull ?: return
+                val scheduled = number(it, "scheduledAt") ?: return
+                val serverNow = number(it, "serverNow") ?: return
+                sync.schedule(action, position, scheduled, serverNow, System.currentTimeMillis())
+            }
+            "media:updated" -> o?.let(PartyMedia::fromServer)?.let(::mediaChanged)
+            "room:chat" -> o?.let {
+                val text = text(it, "text") ?: return
+                val msg = PartyMessage(text(it, "id") ?: text.hashCode().toString(), text(it, "senderNickname").orEmpty(), text, text(it, "type") == "system")
+                if (messages.none { m -> m.id == msg.id }) messages += msg
+                while (messages.size > MAX_MESSAGES) messages.removeAt(0)
             }
         }
-        socket = s
-        s.connect()
-        return true
+    }
+
+    private fun emit(event: String, data: JsonObject) {
+        if (connected) socket?.send(buildJsonObject { put("event", event); put("data", data) }.toString())
     }
 
     private fun roomInfo(o: JsonObject) {
@@ -267,22 +307,20 @@ class WatchParty(private val http: OkHttpClient) {
 
     /** Mode changes are acknowledged by room info/events; guests and older servers cannot expose this control. */
     fun setSyncMode(mode: String): Boolean {
-        val connection = socket ?: return false
-        if ((state as? PartyState.In)?.host != true || !syncSupported || !connection.connected() || mode !in setOf("classic", "pro")) return false
-        connection.emit("sync:setMode", JSONObject().put("mode", mode))
+        if ((state as? PartyState.In)?.host != true || !syncSupported || !connected || mode !in setOf("classic", "pro")) return false
+        emit("sync:setMode", buildJsonObject { put("mode", mode) })
         return true
     }
 
     /** Called by the player effect; old servers may ignore probes without affecting classic playback. */
     fun probeClock() {
-        val active = socket ?: return
-        if (!active.connected()) return
+        if (!connected) return
         val now = System.currentTimeMillis()
         pendingProbes.entries.removeAll { now - it.value > 10_000 }
         if (pendingProbes.size >= 8) return
         val id = probeSequence.incrementAndGet().toString()
         pendingProbes[id] = now
-        active.emit("sync:probe", JSONObject().put("probeId", id).put("clientSentAt", now))
+        emit("sync:probe", buildJsonObject { put("probeId", id); put("clientSentAt", now) })
     }
 
     fun follow(localPlaying: Boolean, localSec: Double, nowMs: Long): SyncAction = sync.tick(localPlaying, localSec, nowMs)
@@ -293,7 +331,7 @@ class WatchParty(private val http: OkHttpClient) {
 
     /** Tells the room what this viewer did. The server ignores it from a guest without control. */
     fun tell(playing: Boolean, positionSec: Double, reason: String) {
-        socket?.emit("playback:update", JSONObject().put("isPlaying", playing).put("position", positionSec).put("reason", reason))
+        emit("playback:update", buildJsonObject { put("isPlaying", playing); put("position", positionSec); put("reason", reason) })
     }
 
     /** The host moved to another title (next episode, another film): everyone follows. */
@@ -302,21 +340,27 @@ class WatchParty(private val http: OkHttpClient) {
         sync.resetMedia()
         remote = null
         media = what
-        socket?.emit(
-            "media:change",
-            JSONObject().put("src", what.src).put("title", what.title).put("poster", what.image).put("mediaType", what.kind)
-                .put("mediaId", what.tmdbId.toString()).put("seasonNumber", what.season).put("episodeNumber", what.episode),
-        )
+        emit("media:change", buildJsonObject {
+            put("src", what.src); put("title", what.title); what.image?.takeIf { it.startsWith("https://") }?.let { put("poster", it) }
+            put("mediaType", what.kind); put("mediaId", what.tmdbId.toString())
+            what.season?.let { put("seasonNumber", it) }; what.episode?.let { put("episodeNumber", it) }
+        })
     }
 
     fun say(text: String) {
-        if (text.isNotBlank()) socket?.emit("chat:message", JSONObject().put("text", text.take(MAX_CHAT)))
+        if (text.isNotBlank()) emit("chat:message", buildJsonObject { put("text", text.take(MAX_CHAT)) })
+    }
+
+    private fun close() {
+        generation.incrementAndGet()
+        retry?.cancel()
+        connected = false
+        socket?.close(1000, null)
+        socket = null
     }
 
     fun leave() {
-        socket?.off()
-        socket?.disconnect()
-        socket = null
+        close()
         pendingProbes.clear()
         sync.reset()
         syncMode = "classic"
@@ -328,17 +372,16 @@ class WatchParty(private val http: OkHttpClient) {
         messages.clear()
     }
 
-    private fun obj(args: Array<out Any?>): JsonObject? =
-        (args.firstOrNull() as? JSONObject)?.let { runCatching { json.parseToJsonElement(it.toString()).jsonObject }.getOrNull() }
-
     // The name of the charset, not the Charset: the second form only exists from Android 13, and the TV app aims at Android 8.
     private fun enc(s: String) = java.net.URLEncoder.encode(s, "UTF-8")
 
-    /** Socket callbacks come on the socket's own thread: state changes go through a snapshot. */
+    /** Socket callbacks come on OkHttp's thread: state changes go through a snapshot. */
     private inline fun set(crossinline block: () -> Unit) = Snapshot.withMutableSnapshot { block() }
 
     private companion object {
         const val MAX_MESSAGES = 60
         const val MAX_CHAT = 500
+        const val RECONNECTS = 5
+        val NO_ACCOUNT = com.sokoul.pc.data.L("Sign in to your Sokoul account to watch together.", "Connectez-vous à votre compte Sokoul pour regarder ensemble.")
     }
 }

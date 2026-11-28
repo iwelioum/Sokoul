@@ -243,7 +243,7 @@ class AppDeps(
     var notice by androidx.compose.runtime.mutableStateOf<String?>(null)
 
     /** The watch party in progress, if any. When the room changes title, the player opens it. */
-    val party = com.sokoul.pc.party.WatchParty(smallHttp).also { p ->
+    val party = com.sokoul.pc.party.WatchParty(smallHttp) { account }.also { p ->
         p.onMedia = { m ->
             // Already on that title (the guest joined from its player): nothing to open.
             val now = playback.request
