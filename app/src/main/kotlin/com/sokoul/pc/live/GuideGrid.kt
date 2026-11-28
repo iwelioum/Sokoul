@@ -147,6 +147,7 @@ fun GuideGrid(
     val size = guideSizes(level)
     val focusManager = LocalFocusManager.current
     val activeTab = LocalActiveTab.current
+    val revealBar = com.sokoul.pc.ui.LocalRevealBar.current
     val hoverAllowed = LocalHoverFocus.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var has by remember { mutableStateOf(false) }
@@ -317,6 +318,8 @@ fun GuideGrid(
                         val tab = upTarget ?: activeTab
                         if (tab == null) {
                             focusManager.moveWithArrow(e)
+                        } else if (upTarget == null && revealBar != null) {
+                            com.sokoul.pc.ui.upToBar(tab, revealBar)
                         } else {
                             scope.launch {
                                 androidx.compose.runtime.withFrameNanos { }
@@ -640,14 +643,15 @@ private fun DrawScope.drawChannelCell(
     val textLeft = left + boxW + 14 * d
     val width = (columnEnd - textLeft - 12 * d).toInt().coerceAtLeast(1)
     val nameColor = Palette.OnBackground.copy(alpha = alpha)
+    // A short row has no line for the number: it goes before the name ("12  TF1"), never left out.
     val name = measurer.measure(
-        TvCatalog.shortLabel(c.name),
+        if (target.row < 70f && c.number > 0) "${c.number}  ${TvCatalog.shortLabel(c.name)}" else TvCatalog.shortLabel(c.name),
         Type.Body.copy(fontSize = (if (target.row < 70f) 18 else 20).sp, fontWeight = FontWeight.SemiBold, lineHeight = 24.sp, color = nameColor),
         maxLines = if (target.row < 70f) 1 else 2,
         overflow = TextOverflow.Ellipsis,
         constraints = Constraints(maxWidth = width),
     )
-    val number = measurer.measure((if (favorite) "★ " else "") + c.number.toString(), Type.Body.copy(fontSize = 16.sp, color = Palette.Secondary.copy(alpha = alpha)), maxLines = 1)
+    val number = measurer.measure((if (favorite) "★ " else "") + c.number.takeIf { it > 0 }?.toString().orEmpty(), Type.Body.copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Palette.Secondary.copy(alpha = alpha)), maxLines = 1)
     val total = name.size.height + (if (target.row < 70f) 0 else number.size.height)
     val y = top + (height - total) / 2
     if (target.row >= 70f) drawText(number, topLeft = Offset(textLeft, y))

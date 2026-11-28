@@ -8,11 +8,13 @@ It builds the TV/tablet APK with the private keys, signs the update with ~/.soko
 on the home server (%LOCALAPPDATA%\SokoulServer\updates) and in the account cloud (cloud\updates, then deploy).
 Every release is required: devices below it install it before anything else. -Optional only offers it.
 -NoDeploy stops before the account cloud's deploy.
+The unit tests run first and a failure publishes nothing; -SkipTests is for a release whose tests were just run.
 #>
 param(
     [string]$Notes = '',
     [switch]$Optional,
-    [switch]$NoDeploy
+    [switch]$NoDeploy,
+    [switch]$SkipTests
 )
 $ErrorActionPreference = 'Stop'
 
@@ -38,11 +40,19 @@ $code = $parts[0] * 10000 + $parts[1] * 100 + $parts[2]
 
 # The version must be higher than the one devices already have, or none of them would take it.
 $cloudFolder = Join-Path $root 'cloud\updates\tv'
-$published = Join-Path $cloudFolder 'manifest.signed'
-if (Test-Path $published) {
+# cloud\updates is not in git: a worktree has none, so the home server's copy is read too.
+foreach ($published in @((Join-Path $cloudFolder 'manifest.signed'), (Join-Path $env:LOCALAPPDATA 'SokoulServer\updates\tv\manifest.signed'))) {
+    if (-not (Test-Path $published)) { continue }
     $text = [IO.File]::ReadAllText($published)
     $current = ($text.Substring($text.IndexOf("`n") + 1) | ConvertFrom-Json).versionCode
     if ($code -le $current) { throw "Version $version ($code) is not above the published one ($current): raise sokoul.version" }
+}
+
+# What goes to every device is tested first: a release once shipped the 4K regression the tests would have caught.
+if (-not $SkipTests) {
+    Write-Output "Testing before the release..."
+    $tested = Invoke-Tool (Join-Path $root 'gradlew.bat') @('-p', $root, ':core:test', ':sources:test', ':app:test', '--console=plain', '-q')
+    if ($tested[-1] -ne 0) { $tested | Select-Object -SkipLast 1 | Select-Object -Last 30; throw "Tests failed: nothing was built or published" }
 }
 
 Write-Output "Building Sokoul $version ($code)..."

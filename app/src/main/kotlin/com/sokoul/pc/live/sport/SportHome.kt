@@ -1,5 +1,7 @@
 package com.sokoul.pc.live.sport
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -7,7 +9,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
@@ -85,7 +85,6 @@ internal fun SportHome(
     onLive: (LiveChannel, List<LiveChannel>) -> Unit,
 ) {
     val profile = deps.profiles.current
-    val selectedLeagues = remember(deps.db, profile.id) { com.sokoul.desktop.data.DesktopPrefs(deps.db).sportLeagues(profile.id) }
     val scores = remember(deps) { SportScores(deps.smallHttp) }
     val source = remember(deps) {
         SportsSources(deps.smallHttp,
@@ -94,9 +93,22 @@ internal fun SportHome(
     }
     var refresh by remember { mutableIntStateOf(0) }
     var updatedAt by remember { mutableStateOf<Long?>(null) }
-    val matches by produceState<List<SportEvent>?>(null, refresh, profile.id) {
+    // The competitions this profile follows, chosen in the page's list.
+    val followedKey = "sport.leagues.${profile.id}"
+    var followed by remember(profile.id) { mutableStateOf(SportLeague.followed(deps.db.setting(followedKey))) }
+    var choosing by remember(profile.id) { mutableStateOf(false) }
+    val chooseFocus = remember { FocusRequester() }
+    // Formula 1 has no two sides: it is followed apart from the leagues, with its own row.
+    val f1Key = "sport.f1.${profile.id}"
+    var f1 by remember(profile.id) { mutableStateOf(deps.db.setting(f1Key) == "1") }
+    val formula1 = remember(deps) { com.sokoul.iptv.data.sport.Formula1(deps.smallHttp) }
+    var f1Opened by remember(profile.id) { mutableStateOf<String?>(null) }
+    val weekend by produceState<com.sokoul.iptv.data.sport.F1Weekend?>(null, refresh, profile.id, f1) {
+        value = if (profile.kids || !f1) null else formula1.weekends(force = refresh > 0).firstOrNull()
+    }
+    val matches by produceState<List<SportMatch>?>(null, refresh, profile.id, followed) {
         if (profile.kids) { value = emptyList(); return@produceState }
-        value = scores.matches(force = refresh > 0)
+        value = scores.matches(force = refresh > 0, leagues = followed)
         updatedAt = System.currentTimeMillis()
     }
     val channels by produceState(emptyList<SportChannel>(), profile.id, refresh) {
@@ -119,16 +131,36 @@ internal fun SportHome(
     }
     var kind by remember(profile.id) { mutableStateOf<SportKind?>(null) }
     var league by remember(profile.id) { mutableStateOf<SportLeague?>(null) }
-    var opened by remember(profile.id) { mutableStateOf<SportEvent?>(null) }
+    var opened by remember(profile.id) { mutableStateOf<SportMatch?>(null) }
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val tab = LocalActiveTab.current
+    // The Sports Center (openspec sports-center): match details through the provider engine, spoiler-free mode and the
+    // owner's own match↔channel associations, per profile.
+    val engine = remember(deps) { com.sokoul.iptv.data.sport.SportProviderEngine(listOf(com.sokoul.iptv.data.sport.EspnSummaryProvider(deps.smallHttp))) }
+    val choices = remember(deps) { ManualChannelChoice(deps.db::setting, deps.db::putSetting) }
+    var spoilers by remember(profile.id) {
+        mutableStateOf(com.sokoul.iptv.data.sport.SpoilerPolicy.of(deps.db.setting(com.sokoul.iptv.data.sport.SpoilerPolicy.key(profile.id))))
+    }
+    var watching by remember(profile.id) { mutableStateOf<SportMatch?>(null) }
+    var choiceRevision by remember { mutableIntStateOf(0) }
+    // A team's page, over the Match Center it was opened from.
+    var teamPage by remember(profile.id) { mutableStateOf<TeamRef?>(null) }
+    val teamSheets = remember(deps) { com.sokoul.iptv.data.sport.TeamSheets(deps.smallHttp) }
+    var scoreBar by remember {
+        mutableStateOf(SportOnScreen.barOn(deps.db.setting(SportOnScreen.BAR_SETTING)) to
+            com.sokoul.iptv.data.sport.ScoreTimeline.delay(deps.db.setting(SportOnScreen.DELAY_SETTING)))
+    }
+    // The followed teams, kept per profile: their matches get a row of their own.
+    var favourites by remember(profile.id) {
+        mutableStateOf(com.sokoul.iptv.data.sport.FavouriteTeams.of(deps.db.setting(com.sokoul.iptv.data.sport.FavouriteTeams.setting(profile.id))))
+    }
 
     val all = matches.orEmpty()
-    val shown = all.filter { it.league in selectedLeagues && (kind == null || it.league.kind == kind) && (league == null || it.league == league) }
+    val shown = all.filter { (kind == null || it.league.kind == kind) && (league == null || it.league == league) }
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now(zone)
-    fun day(m: SportEvent) = Instant.ofEpochMilli(m.start).atZone(zone).toLocalDate()
+    fun day(m: SportMatch) = Instant.ofEpochMilli(m.start).atZone(zone).toLocalDate()
     val live = shown.filter { it.state == MatchState.Live }.sortedBy { it.league.ordinal }
     val tonight = shown.filter { it.state == MatchState.Upcoming && day(it) == today }.sortedBy { it.start }
     val tomorrow = shown.filter { it.state == MatchState.Upcoming && day(it) == today.plusDays(1) }.sortedBy { it.start }
@@ -136,7 +168,10 @@ internal fun SportHome(
     // The hero: what is being played, else what starts next, else what has just ended.
     val heroes = (live + tonight + tomorrow + results).distinctBy { it.id }.take(HERO_COUNT)
 
-    val openMatch: (SportEvent) -> Unit = { opened = it }
+    // The card a match was opened from, so that Back returns the focus to it.
+    var returnTo by remember { mutableStateOf<String?>(null) }
+    val returnFocus = remember { FocusRequester() }
+    val openMatch: (SportMatch) -> Unit = { returnTo = it.id; opened = it }
     val playChannel: (Channel) -> Unit = { channel ->
         scope.launch {
             // A channel found in the guide may be outside the provider's "sport" groups: it then plays on its own.
@@ -148,23 +183,30 @@ internal fun SportHome(
         }
     }
 
+    CompositionLocalProvider(LocalSportSpoilers provides { match: SportMatch -> spoilers.hides(match.id, match.scored) }) {
     Box(Modifier.fillMaxSize().background(Palette.Background).testTag("sports-screen")) {
         LazyColumn(Modifier.fillMaxSize().testTag("sports-events"), state = list, contentPadding = PaddingValues(bottom = 96.dp)) {
             when {
                 profile.kids -> item("kids") { Notice(L("Choose an adult profile to browse these external sports sources.", "Choisissez un profil adulte pour consulter ces sources sportives externes.").text()) }
                 matches == null -> item("loading") { Notice(L("Loading sports…", "Chargement du sport…").text()) }
                 else -> {
-                    if (heroes.isNotEmpty()) item("hero") { MatchHero(heroes, first, onWatch = openMatch) }
+                    if (heroes.isNotEmpty()) item("hero") { MatchHero(heroes, first, onWatch = { returnTo = null; opened = it }) }
                     else item("none") { Notice(L("No events are listed right now.", "Aucune rencontre n’est annoncée pour le moment.").text(), top = 160.dp) }
                     item("filters") {
                         FilterRow(kind, league, updatedAt, Modifier.focusProperties { if (tab != null && heroes.isEmpty()) up = tab },
                             onKind = { kind = it; league = null }, onLeague = { league = null }, onRefresh = { refresh++ },
+                            rugby = followed.any { it.kind == SportKind.Rugby }, chooseFocus = chooseFocus, onChoose = { choosing = true },
                             firstRequester = if (heroes.isEmpty()) first else null)
                     }
-                    if (live.isNotEmpty()) item("live") { MatchRow(L("Live", "En direct").text(), "live", live, openMatch) }
-                    if (tonight.isNotEmpty()) item("tonight") { MatchRow(L("Today", "Aujourd'hui").text(), "today", tonight, openMatch) }
-                    if (results.isNotEmpty()) item("results") { MatchRow(L("Results", "Résultats").text(), "results", results, openMatch) }
-                    if (tomorrow.isNotEmpty()) item("tomorrow") { MatchRow(L("Tomorrow", "Demain").text(), "tomorrow", tomorrow, openMatch) }
+                    val mine = favourites.matches(shown)
+                    if (mine.isNotEmpty()) item("mine") { MatchRow(L("Your teams", "Vos équipes").text(), "mine", mine, returnTo, returnFocus, { returnTo = "mine:" + it.id; opened = it }, mark = "mine:") }
+                    if (live.isNotEmpty()) item("live") { MatchRow(L("Live", "En direct").text(), "live", live, returnTo, returnFocus, openMatch) }
+                    if (tonight.isNotEmpty()) item("tonight") { MatchRow(L("Today", "Aujourd'hui").text(), "today", tonight, returnTo, returnFocus, openMatch) }
+                    if (results.isNotEmpty()) item("results") { MatchRow(L("Results", "Résultats").text(), "results", results, returnTo, returnFocus, openMatch) }
+                    if (tomorrow.isNotEmpty()) item("tomorrow") { MatchRow(L("Tomorrow", "Demain").text(), "tomorrow", tomorrow, returnTo, returnFocus, openMatch) }
+                    weekend?.takeIf { kind == null && league == null }?.let { w ->
+                        item("formula1") { Formula1Row(w, spoilers, returnTo, returnFocus) { returnTo = it.id; f1Opened = it.id } }
+                    }
                     if (onAir.isNotEmpty()) item("on-air") {
                         CardRow(L("On your channels now", "Sur vos chaînes maintenant").text(), onAir, key = { "${it.first.id}:${it.second.start}" }, testTag = "row-sport-on-air") { _, (c, p) ->
                             ChannelCard(SportChannel(c, LiveLogic.NowNext(p, null))) { playChannel(c) }
@@ -175,7 +217,7 @@ internal fun SportHome(
                             ChannelCard(c) { playChannel(c.channel) }
                         }
                     }
-                    val leagues = SportLeague.entries.filter { l -> l in selectedLeagues && all.any { it.league == l } }
+                    val leagues = SportLeague.entries.filter { l -> all.any { it.league == l } }
                     if (leagues.isNotEmpty() && league == null) item("competitions") {
                         CardRow(L("Competitions", "Compétitions").text(), leagues, key = { it.name }, testTag = "row-competitions") { _, l ->
                             CompetitionTile(l, all.filter { it.league == l }) {
@@ -188,11 +230,76 @@ internal fun SportHome(
                 }
             }
         }
-        opened?.let { m ->
-            MatchCenter(deps, m, source, channels, onClose = { opened = null }, onChannel = { opened = null; playChannel(it) }) { id, stream, title ->
+        teamPage?.let { TeamPanel(it, teamSheets, spoilers.enabled, onClose = { teamPage = null }) }
+        opened?.takeIf { watching == null && teamPage == null }?.let { m ->
+            // The owner's channels that may show it: the guide's programmes naming a club, and the sports channels now.
+            val candidates by produceState(emptyList<Pair<Channel, com.sokoul.desktop.data.Program?>>(), m.id, channels) {
+                val guide = withContext(Dispatchers.IO) {
+                    runCatching { SportGuideMatch.find(m) { word, from, until -> deps.tv.searchTv(word, true, 0, from, until).hits } }.getOrDefault(emptyList())
+                }
+                value = guide.map { (c, p) -> c to p } + channels.map { it.channel to it.nowNext?.now }
+            }
+            val chosen = remember(m.id, choiceRevision) { choices.chosen(profile.id, m) }
+            MatchCenterScreen(
+                m, engine, spoilers, candidates, chosen,
+                onReveal = { spoilers = spoilers.reveal(m.id) },
+                onSpoilerFree = { on ->
+                    spoilers = spoilers.copy(enabled = on)
+                    deps.db.putSetting(com.sokoul.iptv.data.sport.SpoilerPolicy.key(profile.id), if (on) "1" else null)
+                },
+                onChooseChannel = { c -> choices.choose(profile.id, m, c.id); choiceRevision++ },
+                onChannel = { opened = null; SportOnScreen.followed = SportOnScreen.Followed(m, it.id); playChannel(it) },
+                scoreBar = scoreBar,
+                onScoreBar = { on -> scoreBar = on to scoreBar.second; deps.db.putSetting(SportOnScreen.BAR_SETTING, if (on) null else "0") },
+                onScoreDelay = { s -> scoreBar = scoreBar.first to s; deps.db.putSetting(SportOnScreen.DELAY_SETTING, s.toString()) },
+                onWhereToWatch = { watching = m },
+                favourites = favourites,
+                onFollow = { team ->
+                    favourites = favourites.toggled(m.league.kind, team)
+                    deps.db.putSetting(com.sokoul.iptv.data.sport.FavouriteTeams.setting(profile.id), favourites.encode().ifEmpty { null })
+                },
+                reminded = { c -> deps.reminders.has(c.id, m.start) },
+                onRemind = { c -> deps.reminders.toggle(com.sokoul.pc.live.Reminder(c.id, c.name, m.title, m.start)) },
+                onTeam = { id, name -> teamPage = TeamRef(m.league, id, name) },
+                onClose = {
+                    opened = null
+                    scope.launch {
+                        androidx.compose.runtime.withFrameNanos { }
+                        // Back on the card it was opened from, else on the hero.
+                        runCatching { (if (returnTo != null) returnFocus else first).requestFocus() }
+                    }
+                },
+            )
+        }
+        val w = weekend
+        w?.sessions?.firstOrNull { it.id == f1Opened }?.let { s ->
+            Formula1Panel(w, s, spoilers, onReveal = { spoilers = spoilers.reveal(s.id) }, onClose = {
+                f1Opened = null
+                scope.launch {
+                    androidx.compose.runtime.withFrameNanos { }
+                    runCatching { returnFocus.requestFocus() }
+                }
+            })
+        }
+        if (choosing) LeagueChooser(followed, f1 = f1, onF1 = { f1 = !f1; deps.db.putSetting(f1Key, if (f1) "1" else null) }, onToggle = { l ->
+            followed = SportLeague.toggled(followed, l)
+            deps.db.putSetting(followedKey, followed.joinToString(",") { it.name })
+            // A filter on what is no longer followed would show an empty page.
+            if (league != null && league !in followed) league = null
+            if (kind != null && followed.none { it.kind == kind }) kind = null
+        }, onClose = {
+            choosing = false
+            scope.launch {
+                androidx.compose.runtime.withFrameNanos { }
+                runCatching { chooseFocus.requestFocus() }
+            }
+        })
+        watching?.let { m ->
+            WhereToWatch(deps, m, source, channels, onClose = { watching = null }, onChannel = { watching = null; opened = null; SportOnScreen.followed = SportOnScreen.Followed(m, it.id); playChannel(it) }) { id, stream, title ->
                 onPlay(id, stream, title, m.home.logo) { deps.profiles.current.id == profile.id && !deps.profiles.current.kids }
             }
         }
+    }
     }
 }
 
@@ -203,7 +310,7 @@ private fun Notice(text: String, top: Dp = 140.dp) {
 
 /** The match in the hero: its clubs' colours on a slant, the crests large, the score, how it stands, and Watch. */
 @Composable
-private fun MatchHero(matches: List<SportEvent>, first: FocusRequester, onWatch: (SportEvent) -> Unit) {
+private fun MatchHero(matches: List<SportMatch>, first: FocusRequester, onWatch: (SportMatch) -> Unit) {
     var index by remember(matches.map { it.id }) { mutableIntStateOf(0) }
     var focused by remember { mutableStateOf(false) }
     // Another match every eight seconds, but never under the viewer's eyes: focus on the hero stops it.
@@ -237,8 +344,8 @@ private fun MatchHero(matches: List<SportEvent>, first: FocusRequester, onWatch:
                 Label(m.league.label.uppercase(), Type.RowTitle.copy(fontWeight = FontWeight.Black, letterSpacing = 1.sp), maxLines = 1)
                 StatusPill(m)
             }
-            TeamLine(m.home, m.scored)
-            TeamLine(m.away, m.scored)
+            TeamLine(m.home, m.showsScore())
+            TeamLine(m.away, m.showsScore())
             Label(listOfNotNull(startLine(m), m.venue).joinToString(" · "), Type.Meta, Palette.Secondary, maxLines = 1)
             m.broadcasts.takeIf { it.isNotEmpty() }?.let { Label(broadcastLine(m), Type.Body, Palette.Secondary, maxLines = 1) }
             Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -264,7 +371,7 @@ private fun TeamLine(team: SportTeam, scored: Boolean) {
 
 /** "● LIVE · 5'", "20:45", "Sun. 15:00" or "Full time", in a dark capsule; red only for live. */
 @Composable
-private fun StatusPill(m: SportEvent, small: Boolean = false) {
+private fun StatusPill(m: SportMatch, small: Boolean = false) {
     val text = statusText(m)
     Row(
         Modifier.clip(RoundedCornerShape(50)).background(Color(0xB3000000)).padding(horizontal = if (small) 14.dp else 18.dp, vertical = if (small) 6.dp else 8.dp),
@@ -275,10 +382,10 @@ private fun StatusPill(m: SportEvent, small: Boolean = false) {
     }
 }
 
-internal fun statusText(m: SportEvent, now: Long = System.currentTimeMillis()): String = when (m.state) {
+internal fun statusText(m: SportMatch, now: Long = System.currentTimeMillis()): String = when (m.state) {
     MatchState.Live -> L("LIVE", "EN DIRECT").text() + (m.clock?.let { " · $it" } ?: "")
     MatchState.Finished -> L("Full time", "Terminé").text()
-    MatchState.Off -> L("Match status unavailable", "Statut du match indisponible").text()
+    MatchState.Off -> L("Postponed", "Reporté").text()
     MatchState.Upcoming -> {
         val at = Instant.ofEpochMilli(m.start).atZone(ZoneId.systemDefault())
         val time = at.format(DateTimeFormatter.ofPattern("HH:mm"))
@@ -287,17 +394,36 @@ internal fun statusText(m: SportEvent, now: Long = System.currentTimeMillis()): 
     }
 }
 
-private fun broadcastLine(m: SportEvent): String =
+/** The competitions to follow: OK adds or removes one; Back closes. */
+@Composable
+private fun LeagueChooser(followed: List<SportLeague>, f1: Boolean, onF1: () -> Unit, onToggle: (SportLeague) -> Unit, onClose: () -> Unit) {
+    Box(
+        Modifier.fillMaxSize().background(Color(0xB3000000))
+            .onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.Escape) { onClose(); true } else false },
+        contentAlignment = Alignment.Center,
+    ) {
+        com.sokoul.pc.ui.TvPanel(L("Competitions", "Compétitions").text(), null, Modifier.testTag("sports-chooser"), width = 720.dp, height = 960.dp) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SportLeague.entries.forEach { l ->
+                    com.sokoul.pc.ui.TvActionRow(l.label, null, Modifier.testTag("sports-follow-${l.name}"), trailing = if (l in followed) "✓" else null) { onToggle(l) }
+                }
+                com.sokoul.pc.ui.TvActionRow("Formule 1", null, Modifier.testTag("sports-follow-formula1"), trailing = if (f1) "✓" else null) { onF1() }
+            }
+        }
+    }
+}
+
+private fun broadcastLine(m: SportMatch): String =
     (if (m.usualBroadcasts) L("Usually on ", "Habituellement sur ") else L("On ", "Diffusé sur ")).text() + m.broadcasts.joinToString(", ")
 
-private fun startLine(m: SportEvent): String? = when (m.state) {
-    MatchState.Upcoming, MatchState.Live -> (if (m.league.kind == SportKind.Football) L("Kick-off ", "Coup d'envoi ") else L("Tip-off ", "Début ")).text() + Instant.ofEpochMilli(m.start).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))
+private fun startLine(m: SportMatch): String? = when (m.state) {
+    MatchState.Upcoming, MatchState.Live -> (if (m.league.kind != SportKind.Basketball) L("Kick-off ", "Coup d'envoi ") else L("Tip-off ", "Début ")).text() + Instant.ofEpochMilli(m.start).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))
     else -> null
 }
 
 /** The two colours on a slant with the crests large on the right; black on the left, where the text is. */
 @Composable
-private fun HeroArt(m: SportEvent, modifier: Modifier) {
+private fun HeroArt(m: SportMatch, modifier: Modifier) {
     Box(modifier) {
         val home = teamColor(m.home)
         val away = teamColor(m.away)
@@ -344,6 +470,7 @@ private fun teamColor(t: SportTeam): Color {
 private fun FilterRow(
     kind: SportKind?, league: SportLeague?, updatedAt: Long?, modifier: Modifier,
     onKind: (SportKind?) -> Unit, onLeague: () -> Unit, onRefresh: () -> Unit, firstRequester: FocusRequester?,
+    rugby: Boolean, chooseFocus: FocusRequester, onChoose: () -> Unit,
 ) {
     Row(
         modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = Metrics.PageMargin, end = Metrics.PageMargin, top = 28.dp, bottom = 8.dp),
@@ -353,8 +480,10 @@ private fun FilterRow(
             requester = firstRequester ?: remember { FocusRequester() }) { onKind(null) }
         PanelChip(L("Football", "Football").text(), Modifier.testTag("sports-category-football"), selected = kind == SportKind.Football) { onKind(SportKind.Football) }
         PanelChip(L("Basketball", "Basket").text(), Modifier.testTag("sports-category-basket"), selected = kind == SportKind.Basketball) { onKind(SportKind.Basketball) }
+        if (rugby) PanelChip("Rugby", Modifier.testTag("sports-category-rugby"), selected = kind == SportKind.Rugby) { onKind(SportKind.Rugby) }
         if (league != null) PanelChip("${league.label}  ✕", Modifier.testTag("sports-league"), selected = true) { onLeague() }
         Spacer(Modifier.width(18.dp))
+        PanelChip(L("Competitions", "Compétitions").text(), Modifier.testTag("sports-choose"), requester = chooseFocus) { onChoose() }
         PanelChip(L("Refresh", "Actualiser").text(), Modifier.testTag("sports-refresh"), icon = androidx.compose.material.icons.Icons.Filled.Refresh) { onRefresh() }
         updatedAt?.let {
             Label(L("Updated at ", "Mis à jour à ").text() + Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm")), Type.Body, Palette.Secondary, maxLines = 1)
@@ -363,18 +492,25 @@ private fun FilterRow(
 }
 
 @Composable
-private fun MatchRow(title: String, id: String, matches: List<SportEvent>, onOpen: (SportEvent) -> Unit) {
-    CardRow(title, matches, key = { it.id }, testTag = "row-sport-$id") { i, m -> MatchCard(m, "match-$id-$i") { onOpen(m) } }
+private fun MatchRow(
+    title: String, id: String, matches: List<SportMatch>, returnTo: String?, returnFocus: FocusRequester, onOpen: (SportMatch) -> Unit,
+    /** Sets a row's cards apart when a match also shows in another row. */
+    mark: String = "",
+) {
+    CardRow(title, matches, key = { it.id }, testTag = "row-sport-$id") { i, m ->
+        val own = remember { FocusRequester() }
+        MatchCard(m, "match-$id-$i", if (mark + m.id == returnTo) returnFocus else own) { onOpen(m) }
+    }
 }
 
 /** A match: the colours and crests in 16:9, how it stands above left, the score above right; its name and place under it. */
 @Composable
-private fun MatchCard(m: SportEvent, tag: String, onClick: () -> Unit) {
+private fun MatchCard(m: SportMatch, tag: String, requester: FocusRequester, onClick: () -> Unit) {
     Column(Modifier.width(CARD_W), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        FocusCard(CARD_W, CARD_H, { onClick() }, tag = tag) {
+        FocusCard(CARD_W, CARD_H, { onClick() }, tag = tag, requester = requester) {
             CardArt(m)
             Box(Modifier.align(Alignment.TopStart).padding(14.dp)) { StatusPill(m, small = true) }
-            if (m.scored) Box(Modifier.align(Alignment.TopEnd).padding(14.dp).clip(RoundedCornerShape(50)).background(Color(0xB3000000)).padding(horizontal = 14.dp, vertical = 6.dp)) {
+            if (m.showsScore()) Box(Modifier.align(Alignment.TopEnd).padding(14.dp).clip(RoundedCornerShape(50)).background(Color(0xB3000000)).padding(horizontal = 14.dp, vertical = 6.dp)) {
                 Label("${m.home.score ?: "–"} – ${m.away.score ?: "–"}", Type.Body.copy(fontWeight = FontWeight.Bold), maxLines = 1)
             }
         }
@@ -385,7 +521,7 @@ private fun MatchCard(m: SportEvent, tag: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun CardArt(m: SportEvent) {
+private fun CardArt(m: SportMatch) {
     val home = teamColor(m.home)
     val away = teamColor(m.away)
     Canvas(Modifier.fillMaxSize()) {
@@ -432,7 +568,7 @@ private fun ChannelCard(c: SportChannel, onClick: () -> Unit) {
 
 /** A competition: its name large, the crests of its clubs playing these days, how many matches. Opens it as a filter. */
 @Composable
-private fun CompetitionTile(league: SportLeague, matches: List<SportEvent>, onClick: () -> Unit) {
+private fun CompetitionTile(league: SportLeague, matches: List<SportMatch>, onClick: () -> Unit) {
     FocusCard(CARD_W, COMP_H, { onClick() }, tag = "competition-${league.name}") {
         Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF2C2C2E), Color(0xFF121214)), Offset.Zero, Offset(900f, 500f))))
         Row(Modifier.align(Alignment.TopStart).padding(18.dp), horizontalArrangement = Arrangement.spacedBy((-14).dp)) {
@@ -452,7 +588,7 @@ private fun CompetitionTile(league: SportLeague, matches: List<SportEvent>, onCl
 internal fun sportKey(s: String): String = Normalizer.normalize(s, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase().replace(Regex("[^a-z0-9+]+"), " ").trim()
 
 /** The Sokoul server's event for this match: both clubs named in its title (a significant word of each). */
-internal fun sokoulEvent(m: SportEvent, events: List<SportsEvent>): SportsEvent? {
+internal fun sokoulEvent(m: SportMatch, events: List<SportsEvent>): SportsEvent? {
     fun words(t: SportTeam) = (sportKey(t.name).split(' ') + sportKey(t.abbr)).filter { it.length >= 3 && it !in COMMON }.toSet()
     val home = words(m.home)
     val away = words(m.away)
@@ -463,7 +599,7 @@ internal fun sokoulEvent(m: SportEvent, events: List<SportsEvent>): SportsEvent?
 }
 
 /** The provider's channels that show the match: their name carries a broadcaster's ("beIN Sports" in "beIN SPORTS 1 HD"). */
-internal fun broadcasterChannels(m: SportEvent, channels: List<SportChannel>): List<SportChannel> {
+internal fun broadcasterChannels(m: SportMatch, channels: List<SportChannel>): List<SportChannel> {
     val names = m.broadcasts.map(::sportKey).filter { it.isNotEmpty() }
     if (names.isEmpty()) return emptyList()
     return channels.filter { c -> val k = sportKey(c.channel.name); names.any { k.contains(it) } }
@@ -471,70 +607,11 @@ internal fun broadcasterChannels(m: SportEvent, channels: List<SportChannel>): L
 
 private val COMMON = setOf("fc", "afc", "the", "club", "sporting", "united", "city", "real", "stade", "olympique")
 
-internal enum class MatchCenterPhase { Upcoming, Live, Finished, Unavailable }
-
-internal fun matchCenterPhase(match: SportEvent): MatchCenterPhase = when (match.state) {
-    MatchState.Upcoming -> MatchCenterPhase.Upcoming
-    MatchState.Live -> MatchCenterPhase.Live
-    MatchState.Finished -> MatchCenterPhase.Finished
-    MatchState.Off -> MatchCenterPhase.Unavailable
-}
-
-@Composable
-internal fun MatchCenterOverview(match: SportEvent) {
-    Column(Modifier.fillMaxWidth().testTag("sport-match-center-overview"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TvSectionLabel(L("MATCH STATUS", "ÉTAT DU MATCH").text())
-        when (matchCenterPhase(match)) {
-            MatchCenterPhase.Upcoming -> {
-                Label(L("Upcoming", "À venir").text(), Type.Body.copy(fontWeight = FontWeight.Bold), maxLines = 1)
-                startLine(match)?.let { Label(it, Type.Meta, Palette.Secondary, maxLines = 1) }
-            }
-            MatchCenterPhase.Live -> {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    StatusPill(match)
-                    Label("${match.home.score ?: "–"} – ${match.away.score ?: "–"}", Type.RowTitle.copy(fontWeight = FontWeight.Bold), maxLines = 1)
-                }
-            }
-            MatchCenterPhase.Finished -> {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    Label(statusText(match), Type.Body.copy(fontWeight = FontWeight.Bold), maxLines = 1)
-                    Label("${match.home.score ?: "–"} – ${match.away.score ?: "–"}", Type.RowTitle.copy(fontWeight = FontWeight.Bold), maxLines = 1)
-                }
-            }
-            MatchCenterPhase.Unavailable -> TvPanelNotice(L("Match status unavailable", "Statut du match indisponible").text())
-        }
-        match.venue?.takeIf(String::isNotBlank)?.let { Label(it, Type.Meta, Palette.Secondary, maxLines = 1) }
-        TvSectionLabel(L("MATCH DETAILS", "DÉTAILS DU MATCH").text(), Modifier.padding(top = 12.dp))
-        TvPanelNotice(L("Detailed events, line-ups and statistics are not available from this score feed.", "Les événements, compositions et statistiques détaillés ne sont pas fournis par ce flux de scores.").text())
-        if (match.provenance.isNotEmpty()) {
-            TvSectionLabel(L("SCORE DATA", "DONNÉES DES SCORES").text(), Modifier.padding(top = 12.dp))
-            match.provenance.forEach { source ->
-                val provider = when (source.providerId.lowercase()) {
-                    "espn" -> "ESPN"
-                    "football-data" -> "football-data.org"
-                    else -> source.providerId
-                }
-                val retrieved = Instant.ofEpochMilli(source.fetchedAt).atZone(ZoneId.systemDefault())
-                    .format(DateTimeFormatter.ofPattern("HH:mm"))
-                Label("$provider · ${L("Retrieved at", "Récupéré à").text()} $retrieved", Type.Meta, Palette.Secondary, maxLines = 1)
-                Label(
-                    when (source.freshness) {
-                        SportDataFreshness.Fresh -> L("Fresh", "À jour").text()
-                        SportDataFreshness.Stale -> L("Stale", "Ancienne").text()
-                        SportDataFreshness.Unknown -> L("Freshness not verified", "Fraîcheur non confirmée").text()
-                    },
-                    Type.Meta, Palette.Secondary, maxLines = 1,
-                )
-            }
-        }
-    }
-}
-
 /** "Where to watch" (Figma "V2 · Sport · TV · match"): the match on the left, the Sokoul servers and the channels on the right. */
 @Composable
-private fun MatchCenter(
+private fun WhereToWatch(
     deps: AppDeps,
-    m: SportEvent,
+    m: SportMatch,
     source: SportsSources,
     channels: List<SportChannel>,
     onClose: () -> Unit,
@@ -569,7 +646,10 @@ private fun MatchCenter(
             .distinctBy { (c, _) -> TvCatalog.shortLabel(c.name).replace(Regex("""\s*[\[(].*?[\])]"""), "").trim().lowercase() }
     }
     val tvChannels = remember(m.id, channels) { broadcasterChannels(m, channels) }
-    MatchCenterBackBoundary(onClose) {
+    Box(
+        Modifier.fillMaxSize().testTag("sports-event-details")
+            .onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.Escape) { onClose(); true } else false },
+    ) {
         HeroArt(m, Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Color(0x99000000)))
         // Upright (tablet portrait): the match on top, the panel under it, both full width.
@@ -585,7 +665,7 @@ private fun MatchCenter(
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(36.dp)) {
                 Art(m.home.logo, Modifier.size(150.dp), scale = ContentScale.Fit, placeholder = Color.Transparent)
-                if (m.scored) Label("${m.home.score ?: "–"} – ${m.away.score ?: "–"}", Type.RowTitle.copy(fontSize = 110.sp, fontWeight = FontWeight.Black), maxLines = 1)
+                if (m.showsScore()) Label("${m.home.score ?: "–"} – ${m.away.score ?: "–"}", Type.RowTitle.copy(fontSize = 110.sp, fontWeight = FontWeight.Black), maxLines = 1)
                 Art(m.away.logo, Modifier.size(150.dp), scale = ContentScale.Fit, placeholder = Color.Transparent)
             }
             Label(m.title, Type.RowTitle.copy(fontSize = 46.sp), maxLines = 2)
@@ -595,12 +675,10 @@ private fun MatchCenter(
             else m.broadcasts.takeIf { it.isNotEmpty() }?.let { Label(broadcastLine(m), Type.Body, Palette.Secondary, maxLines = 1) }
         }
         TvPanel(
-            L("Match Center", "Centre du match").text(), m.title,
-            (if (upright) Modifier.align(Alignment.BottomCenter).padding(bottom = 90.dp) else Modifier.align(Alignment.CenterEnd).padding(end = 60.dp)).testTag("sport-match-center-panel"),
+            L("Where to watch", "Où regarder").text(), m.title,
+            (if (upright) Modifier.align(Alignment.BottomCenter).padding(bottom = 90.dp) else Modifier.align(Alignment.CenterEnd).padding(end = 60.dp)).testTag("sport-where"),
             width = if (upright) 1000.dp else 860.dp, height = if (upright) 820.dp else 900.dp,
         ) {
-            MatchCenterOverview(m)
-            TvSectionLabel(L("WHERE TO WATCH", "OÙ REGARDER").text(), Modifier.padding(top = 18.dp))
             TvSectionLabel(L("ON YOUR CHANNELS", "SUR VOS CHAÎNES").text())
             val guide = inGuide
             when {
@@ -640,18 +718,6 @@ private fun MatchCenter(
 
         }
     }
-}
-
-@Composable
-internal fun MatchCenterBackBoundary(onClose: () -> Unit, content: @Composable BoxScope.() -> Unit) {
-    val backFocus = remember { FocusRequester() }
-    LaunchedEffect(backFocus) { runCatching { backFocus.requestFocus() } }
-    Box(
-        Modifier.fillMaxSize().focusRequester(backFocus).focusable()
-            .onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.Escape) { onClose(); true } else false }
-            .testTag("sports-match-center"),
-        content = content,
-    )
 }
 
 private val HERO_HEIGHT = 940.dp

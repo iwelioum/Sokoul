@@ -1,0 +1,20 @@
+{
+ "header": {
+  "id": "401810001",
+  "competitions": [{
+   "id": "401810001",
+   "date": "2026-11-27T03:30Z",
+   "status": {"displayClock": "0.0", "type": {"state": "post", "name": "STATUS_FINAL", "completed": true, "shortDetail": "Final"}},
+   "competitors": [
+    {"id": "13", "homeAway": "home", "score": "112", "team": {"id": "13", "displayName": "Los Angeles Lakers", "shortDisplayName": "Lakers", "abbreviation": "LAL"}},
+    {"id": "9", "homeAway": "away", "score": "104", "team": {"id": "9", "displayName": "Golden State Warriors", "shortDisplayName": "Warriors", "abbreviation": "GS"}}
+   ]
+  }]
+ },
+ "boxscore": {
+  "teams": [
+   {"team": {"id": "9"}, "statistics": [{"name": "fieldGoalPct", "displayValue": "44.1", "label": "Field Goal %"}, {"name": "totalRebounds", "displayValue": "41", "label": "Rebounds"}]},
+   {"team": {"id": "13"}, "statistics": [{"name": "fieldGoalPct", "displayValue": "48.9", "label": "Field Goal %"}, {"name": "totalRebounds", "displayValue": "47", "label": "Rebounds"}]}
+  ]
+ }
+}

@@ -42,6 +42,9 @@ class ServiceCheckTest {
             "opensubtitles" to { p, h -> p == "/api/v1/infos/formats" && h("Api-Key") == key && h("User-Agent") != null },
             "subdl" to { p, _ -> p.startsWith("/api/v1/subtitles?api_key=") && "tmdb_id=27205" in p },
             "tvmaze" to { p, _ -> p.startsWith("/singlesearch/shows?q=lupin") },
+            "footballdata" to { p, h -> p == "/v4/matches" && h("X-Auth-Token") == key },
+            "apifootball" to { p, h -> p == "/status" && h("x-apisports-key") == key },
+            "scorebat" to { p, _ -> p == "/video-api/v3/feed/?token=k3y%26with%3Dodd%2Fchars" },
         )
         for ((service, ok) in expect) {
             server.enqueue(MockResponse().setResponseCode(200))
@@ -55,6 +58,13 @@ class ServiceCheckTest {
         val login = server.takeRequest()
         assertEquals("/v4/login", login.path)
         assertEquals("a\"b", Json.parseToJsonElement(login.body.readUtf8()).jsonObject.getValue("apikey").jsonPrimitive.content)
+    }
+
+    @Test fun `API-Football's errors in a 200 answer refuse the key`() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"errors":{"token":"Missing application key"},"response":[]}"""))
+        assertEquals(Verdict.Refused, check().key("apifootball", "abcd1234").verdict)
+        server.enqueue(MockResponse().setBody("""{"errors":[],"response":{"account":{}}}"""))
+        assertEquals(Verdict.Accepted, check().key("apifootball", "abcd1234").verdict)
     }
 
     @Test fun `answers become verdicts`() = runBlocking {

@@ -1001,7 +1001,7 @@ class PlaybackSession(
             // The best picture first: the first answers were often the 1080p already in the account, and the 4K found a
             // moment later was never waited for. The search gets a little longer, unless a 4K in the account is there.
             // The best this screen shows: a 1080p set waits for a 1080p in the account, a 4K one for a 4K.
-            val top = if (caps.decodes4k) com.sokoul.iptv.domain.VideoQuality.UHD_4K else com.sokoul.iptv.domain.VideoQuality.FHD_1080
+            val top = com.sokoul.pc.playback.sources.QualityPolicy.bestReachable(caps, playbackPrefs)
             val heldTop = { u: SearchUpdate ->
                 u.versions.any { it.readiness == Readiness.Ready && it.origin == VersionOrigin.Debrid && it.rejected == null && it.quality == top && wanted(it) }
             }

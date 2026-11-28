@@ -115,6 +115,26 @@ fun realDeps(db: DesktopDb, player: CompletableFuture<DesktopPlayer?>, loaded: (
                 com.sokoul.sources.voirdrama.VoirDrama(
                     catalog.http, tmdb = { kind, id, language -> catalog.tmdb.namesAndImages(catalog.key(), kind, id, language) },
                 ),
+                com.sokoul.sources.wiflix.Wiflix(
+                    catalog.http, tmdb = { kind, id, language -> catalog.tmdb.namesAndImages(catalog.key(), kind, id, language) },
+                ),
+                com.sokoul.sources.swiftflow.SwiftFlow(
+                    catalog.http,
+                    baseUrl = { ProviderConfig.key(db, "swiftflow_url") },
+                    apiKey = { ProviderConfig.key(db, "swiftflow") },
+                ),
+                com.sokoul.sources.j1f.J1F(
+                    catalog.http, tmdb = { kind, id, language -> catalog.tmdb.namesAndImages(catalog.key(), kind, id, language) },
+                ),
+                com.sokoul.sources.cpasmal.Cpasmal(
+                    catalog.http, tmdb = { kind, id, language -> catalog.tmdb.namesAndImages(catalog.key(), kind, id, language) },
+                ),
+                com.sokoul.sources.kisskh.KissKH(
+                    catalog.http, tmdb = { kind, id, language -> catalog.tmdb.namesAndImages(catalog.key(), kind, id, language) },
+                ),
+                com.sokoul.sources.omega.Omega(
+                    catalog.http, imdbId = { kind, tmdbId -> catalog.tmdb.imdbId(catalog.key(), kind, tmdbId) },
+                ),
             ).associateBy { it.name },
             allowed = sourceAccess::allows,
         ),
@@ -144,7 +164,7 @@ fun realDeps(db: DesktopDb, player: CompletableFuture<DesktopPlayer?>, loaded: (
     val subtitleSource = object : SubtitleSource {
         override fun available() = subtitles.available()
         override suspend fun search(request: PlayRequest) =
-            subtitles.search(request.kind, request.tmdbId, request.season, request.episode, if (Strings.isFrench()) listOf("fr", "en") else listOf("en"))
+            subtitles.search(request.kind, request.tmdbId, request.season, request.episode, com.sokoul.desktop.data.AudioIntent.subtitleSearch(prefs.audioIntent.subtitles, Strings.language().code))
         override suspend fun cues(result: SubtitleResult) = subtitles.cues(result)
     }
     val deps = AppDeps(

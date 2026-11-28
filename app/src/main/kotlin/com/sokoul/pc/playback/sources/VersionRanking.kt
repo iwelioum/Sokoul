@@ -28,7 +28,7 @@ object VersionRanking {
     }
 
     fun overLimits(v: PlayVersion, prefs: PlaybackPrefs): Boolean =
-        (v.sizeBytes ?: 0) > prefs.maxSize.bytes || qualityValue(v.quality) > prefs.maxQuality.height
+        QualityPolicy.aboveSizeLimit(v, prefs) || QualityPolicy.aboveQualityLimit(v, prefs)
 
     /** How wanted what one hears is, lower first. A MULTI file holds the French and the original track: it is as good as whichever of the two is wanted most. */
     fun heard(v: PlayVersion, prefs: PlaybackPrefs, frenchSystem: Boolean, fact: SourceFact? = null, workLanguage: String? = null): Int =
@@ -68,7 +68,7 @@ object VersionRanking {
             // The wanted language first: a VF above the size or quality limits still comes before a VOSTFR within them.
             .thenBy(heard)
             .thenBy(foreignDub)
-            .thenBy { if (overLimits(it, prefs)) 1 else 0 }
+            .thenBy { if (QualityPolicy.aboveQualityLimit(it, prefs)) 1 else 0 }
             .thenBy { originRank(it, prefs.origin) }
             // Anime, at the same language: a file that says it is the episode, then one that cannot be read, then a doubtful one.
             .thenBy { it.confidence }
@@ -90,14 +90,16 @@ object VersionRanking {
         // The viewer's choice "best quality first": the sharpest first, then the richest picture, whatever the screen.
         val byPicture = if (prefs.bestQualityFirst) {
             // Only the sharpness here: at the same sharpness what is ready goes first, then the picture this screen shows.
-            compareBy<PlayVersion> { qualityRank(SourceRules.usefulQuality(it.quality, caps)) }
+            compareBy<PlayVersion> { QualityPolicy.usefulSharpness(it, caps) }
         } else if (caps.hdr10 || caps.dolbyVision) {
-            compareBy<PlayVersion> { if (SourceRules.pictureRank(it.hdr, caps) > 2) 1 else 0 }
-                .thenBy { qualityRank(SourceRules.usefulQuality(it.quality, caps)) }
-                .thenBy { SourceRules.pictureRank(it.hdr, caps) }
+            compareBy<PlayVersion> { if (QualityPolicy.pictureRank(it.hdr, caps) > 2) 1 else 0 }
+                .thenBy { QualityPolicy.usefulSharpness(it, caps) }
+                .thenBy { QualityPolicy.pictureRank(it.hdr, caps) }
         } else {
-            compareBy<PlayVersion> { if (it.hdr == null) 0 else hdrRank(it.hdr) }.thenBy { qualityRank(SourceRules.usefulQuality(it.quality, caps)) }
+            compareBy<PlayVersion> { QualityPolicy.sdrFirstRank(it.hdr) }.thenBy { QualityPolicy.usefulSharpness(it, caps) }
         }
+        // The size limit only orders versions of the same sharpness, after the picture (QualityPolicy.aboveSizeLimit).
+        val bySize = compareBy<PlayVersion> { if (QualityPolicy.aboveSizeLimit(it, prefs)) 1 else 0 }
         // At the same language and picture, the release the SeaDex community keeps comes first.
         val rest = compareBy<PlayVersion> { if (it.community) 0 else 1 }
             .thenBy(::exact)
@@ -111,11 +113,11 @@ object VersionRanking {
         // Best quality first: the sharpest, then at that sharpness what is ready (a 4K not in the cache cost 17 s before
         // the 4K in the account played, Google TV Streamer, 2026-11-23), then SDR before HDR10 on an SDR set and Dolby
         // Vision only where it plays.
-        val byFormat = compareBy<PlayVersion> { SourceRules.pictureRank(it.hdr, caps) }
+        val byFormat = compareBy<PlayVersion> { QualityPolicy.pictureRank(it.hdr, caps) }
         val order = when {
-            readyFirst -> base.then(byReady).then(byPicture)
-            prefs.bestQualityFirst -> base.then(byPicture).then(byReady).then(byFormat)
-            else -> base.then(byPicture).then(byReady)
+            readyFirst -> base.then(byReady).then(byPicture).then(bySize)
+            prefs.bestQualityFirst -> base.then(byPicture).then(byReady).then(bySize).then(byFormat)
+            else -> base.then(byPicture).then(byReady).then(bySize)
         }.then(rest)
         return versions.sortedWith(order)
     }
@@ -123,6 +125,7 @@ object VersionRanking {
     private fun originRank(v: PlayVersion, preferred: PreferredOrigin) = when (preferred) {
         PreferredOrigin.Automatic -> 0
         PreferredOrigin.Debrid -> if (v.origin == VersionOrigin.Debrid) 0 else 1
+        PreferredOrigin.Web -> if (v.origin == VersionOrigin.Web) 0 else 1
         PreferredOrigin.Iptv -> if (v.origin == VersionOrigin.Iptv) 0 else 1
     }
 
@@ -140,27 +143,8 @@ object VersionRanking {
         Readiness.NotCached -> 7
     }
 
-    private fun qualityRank(q: VideoQuality?) = when (q) {
-        VideoQuality.UHD_4K -> 0
-        VideoQuality.FHD_1080 -> 1
-        VideoQuality.HD_720, null -> 2
-        VideoQuality.SD -> 3
-    }
-
-    private fun qualityValue(q: VideoQuality?) = when (q) {
-        VideoQuality.UHD_4K -> 2160
-        VideoQuality.FHD_1080 -> 1080
-        VideoQuality.HD_720, null -> 720
-        VideoQuality.SD -> 480
-    }
-
-    private fun hdrRank(h: HdrFormat) = when (h) {
-        HdrFormat.HDR10 -> 1
-        HdrFormat.DOLBY_VISION -> 2
-    }
-
     /** True when [a] shows a sharper picture than [b]. */
-    fun sharper(a: PlayVersion, b: PlayVersion) = qualityRank(a.quality) < qualityRank(b.quality)
+    fun sharper(a: PlayVersion, b: PlayVersion) = QualityPolicy.sharper(a, b)
 }
 
 /** A version to try, and whether to wait for its download if it is not ready. */

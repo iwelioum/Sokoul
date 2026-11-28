@@ -47,6 +47,8 @@ fun TvPanel(
     @Suppress("UNUSED_PARAMETER") footer: String? = null,
     /** A button on the title's line, at the panel's end edge ("Refresh" in the versions panel). */
     action: (@Composable () -> Unit)? = null,
+    /** False for a panel that is part of a page (the Match Center): it neither takes the focus nor keeps it. */
+    modal: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val tv = com.sokoul.pc.Platform.IS_TV
@@ -54,7 +56,7 @@ fun TvPanel(
     // whatever is behind (the navigation bar). Until something inside holds focus, keep asking for it.
     val inside = remember { FocusRequester() }
     var holds by remember { mutableStateOf(false) }
-    if (tv) androidx.compose.runtime.LaunchedEffect(Unit) {
+    if (tv && modal) androidx.compose.runtime.LaunchedEffect(Unit) {
         repeat(8) {
             kotlinx.coroutines.delay(90)
             if (holds) return@LaunchedEffect
@@ -67,7 +69,7 @@ fun TvPanel(
             .panelEnter()
             .onFocusChanged { holds = it.hasFocus }
             .focusRequester(inside)
-            .focusProperties { exit = { FocusRequester.Cancel } }.focusGroup()
+            .focusProperties { if (modal) exit = { FocusRequester.Cancel } }.focusGroup()
             .glassSurface(RoundedCornerShape(Corners.Modal), Corners.Modal),
     ) {
         if (action == null) PanelHeader(title, subtitle)

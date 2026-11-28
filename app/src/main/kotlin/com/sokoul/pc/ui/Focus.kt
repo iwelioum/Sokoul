@@ -63,6 +63,19 @@ object FocusSource {
 /** The active section's tab, where Up from the top of a page leads. */
 val LocalActiveTab = androidx.compose.runtime.staticCompositionLocalOf<FocusRequester?> { null }
 
+/**
+ * Brings the navigation bar back and puts focus on its menu button. On the TV the bar hides itself and cannot take focus
+ * while hidden, so asking [LocalActiveTab] for focus then did nothing: Up from the TV page went nowhere.
+ */
+val LocalRevealBar = androidx.compose.runtime.staticCompositionLocalOf<(() -> Unit)?> { null }
+
+/** Up to the bar: through [reveal] when the shell gives it, else straight to [tab]. */
+fun upToBar(tab: FocusRequester?, reveal: (() -> Unit)?): Boolean {
+    FocusSource.lastWasMouse = false
+    if (reveal != null) { reveal(); return true }
+    return tab != null && runCatching { tab.requestFocus() }.isSuccess
+}
+
 /** Moves focus for an arrow key. Returns false when nothing lies that way, so a parent can react (e.g. open the menu). */
 fun FocusManager.moveWithArrow(event: KeyEvent): Boolean {
     if (event.type != KeyEventType.KeyDown) return false

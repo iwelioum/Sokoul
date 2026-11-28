@@ -75,6 +75,25 @@ internal fun sourceAddonLabel(host: String?): String? = when {
 internal fun audioLanguagesLabel(codes: List<String>): String? =
     codes.distinct().map { languageName(it.lowercase()) }.takeIf { it.isNotEmpty() }?.joinToString(" · ")
 
+/**
+ * Where a version comes from, exactly, as the viewer reads it at rest: "Wiflix · uqload.cx", "Real-Debrid · Torrentio",
+ * "IPTV". It showed only under focus, and on the TV the search service was hidden.
+ */
+internal fun versionProvenance(version: PlayVersion): String = when (version.origin) {
+    VersionOrigin.Web -> sourceName(version.name).split(" · ").take(2).joinToString(" · ").ifBlank { sourceOriginLabel(version.origin) }
+    VersionOrigin.Debrid -> listOfNotNull(sourceOriginLabel(version.origin), sourceAddonLabel(version.providerHost)).joinToString(" · ")
+    VersionOrigin.Iptv -> sourceOriginLabel(version.origin)
+}
+
+/**
+ * Back inside a panel that has its own step back (the dead links, the excluded versions): the player asks it first.
+ * One player is open at a time, so one handler is enough.
+ */
+internal object PanelBack {
+    @Volatile var handler: (() -> Boolean)? = null
+    fun consume(): Boolean = handler?.invoke() == true
+}
+
 internal fun isAccountReady(version: PlayVersion): Boolean =
     version.origin == VersionOrigin.Debrid && version.readiness == Readiness.Ready && version.rejected == null
 
@@ -146,7 +165,7 @@ internal fun SourceBrowserContent(
     languageOf: (PlayVersion) -> AudioLanguage? = { it.language },
     verified: (PlayVersion) -> Boolean = { false },
     wanted: (PlayVersion) -> Boolean = { true },
-    stateOf: (PlayVersion) -> String = { sourceOriginLabel(it.origin) },
+    stateOf: (PlayVersion) -> String = { "" },
     onRefresh: () -> Unit = {}, onChoose: (PlayVersion) -> Unit = {},
     dead: (PlayVersion) -> Boolean = { false }, onRetryDead: () -> Unit = {},
 ) {
@@ -173,8 +192,16 @@ internal fun SourceBrowserContent(
     val counts = remember(inOrigin, languages, wantedOf) {
         VersionsView.entries.associateWith { v -> inOrigin.count { v.keeps(languages[it], wantedOf[it] == true, it.quality) } }
     }
-    // "For you" when something is in the wanted languages; a film only found in English opens on all of them.
-    val view = chosenView ?: if ((counts[VersionsView.ForYou] ?: 0) > 0) VersionsView.ForYou else VersionsView.All
+    // "For you" when something is in the wanted languages; a film only found in English opens on all of them. Decided
+    // once versions are there, then kept: switching by itself while results came in moved the list under the focus.
+    val computed = if ((counts[VersionsView.ForYou] ?: 0) > 0) VersionsView.ForYou else VersionsView.All
+    var settledView by remember(searchRevision) { mutableStateOf<VersionsView?>(null) }
+    LaunchedEffect(computed, versions.isNotEmpty()) { if (settledView == null && versions.isNotEmpty()) settledView = computed }
+    val view = chosenView ?: settledView ?: computed
+    DisposableEffect(aside) {
+        PanelBack.handler = if (aside) ({ excludedView = false; deadView = false; true }) else null
+        onDispose { PanelBack.handler = null }
+    }
     val shown = remember(inOrigin, versions, view, excludedView, deadView, deadKeys, languages, wantedOf) {
         when {
             deadView -> versions.filter { it.key in deadKeys }
@@ -199,13 +226,15 @@ internal fun SourceBrowserContent(
         }
     }
     val outside = if (aside) 0 else inOrigin.size - shown.size
-    val first = remember { FocusRequester() }
+    // One requester per segment, made once: made inside the loop only for the segments shown, they moved from one
+    // segment to another as segments appeared with the results.
+    val segments = remember { VersionsView.entries.associateWith { FocusRequester() } }
     val playing = remember { FocusRequester() }
     val state = rememberLazyListState()
-    // Focus starts on the version playing, else on the first segment.
+    // Focus starts on the version playing, else on the selected segment.
     LaunchedEffect(Unit) {
         withFrameNanos { }; withFrameNanos { }
-        if (!playing.focusIfPresent()) runCatching { first.requestFocus() }
+        if (!playing.focusIfPresent()) runCatching { segments.getValue(view).requestFocus() }
     }
     LaunchedEffect(searchRevision, view, excludedView, deadView, origin) { state.scrollToItem(0) }
     TvPanel(
@@ -234,14 +263,12 @@ internal fun SourceBrowserContent(
                     .horizontalScroll(rememberScrollState()).padding(6.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                var firstShown = true
                 VersionsView.entries.forEach { item ->
                     val count = counts[item] ?: 0
                     if (count == 0 && item != view && item != VersionsView.UltraHd && item != VersionsView.All) return@forEach
                     val tag = if (item == VersionsView.UltraHd) "versions-quality-4k" else "versions-language-${item.name.lowercase()}"
                     PanelChip("${item.label()} · $count", Modifier.testTag(tag), selected = item == view,
-                        requester = if (firstShown) first else remember(item) { FocusRequester() }) { chosenView = item }
-                    firstShown = false
+                        requester = segments.getValue(item)) { chosenView = item }
                 }
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = PanelMetrics.RowPad, vertical = 4.dp),
@@ -326,16 +353,15 @@ private fun VersionRow(
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Label(spokenLanguages(version, heard), com.sokoul.pc.theme.PanelType.Option, ink, Modifier.testTag("version-$index-audio"), maxLines = 1)
-            // The TV shows no search service names (Comet, Torrentio): they mean nothing from the sofa.
-            val addon = if (com.sokoul.pc.Platform.IS_TV) null else sourceAddonLabel(version.providerHost)
             val evidence = when {
                 version.rejected != null -> com.sokoul.pc.playback.session.doubtText(version.rejected)
                 heard == null -> L("audio not identified", "audio non identifié").text()
                 verified -> L("audio verified", "audio vérifié").text()
                 else -> null
             }
-            Label(listOfNotNull(sizeLabel(version.sizeBytes), state, addon, evidence, "SeaDex".takeIf { version.community }).joinToString(" · "),
-                com.sokoul.pc.theme.PanelType.Callout, soft, maxLines = 1)
+            // Where it comes from, always: the source and its host, or Real-Debrid and its search service.
+            Label(listOfNotNull(versionProvenance(version), sizeLabel(version.sizeBytes), state.takeIf { it.isNotBlank() }, evidence, "SeaDex".takeIf { version.community }).joinToString(" · "),
+                com.sokoul.pc.theme.PanelType.Callout, soft, Modifier.testTag("version-$index-source"), maxLines = 1)
             // The file's own name only where the eye already is: under focus.
             if (focused) Label(sourceName(version.name), com.sokoul.pc.theme.PanelType.Caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), soft, maxLines = 1)
         }

@@ -144,6 +144,7 @@ internal fun bufferLabel(b: BufferProfile) = tr(
 internal fun originLabel(o: PreferredOrigin) = when (o) {
     PreferredOrigin.Automatic -> tr(Text.PrefAutomatic)
     PreferredOrigin.Debrid -> tr(Text.SourceRealDebrid)
+    PreferredOrigin.Web -> tr(Text.SourceWeb)
     PreferredOrigin.Iptv -> tr(Text.SourceIptv)
 }
 

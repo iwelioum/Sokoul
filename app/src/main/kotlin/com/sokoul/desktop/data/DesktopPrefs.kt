@@ -76,6 +76,16 @@ data class AudioIntent(
         fun decode(raw: String?): List<String>? = raw?.split(',')?.map { it.trim().lowercase() }
             ?.filter { it == ORIGINAL || Regex("[a-z]{2}").matches(it) }?.distinct()?.takeIf { it.isNotEmpty() }
 
+        /**
+         * The languages to ask subtitle services for: the chosen one, else the interface's, then English as the last
+         * resort. It was French and English, or English alone, whatever language had been chosen.
+         */
+        fun subtitleSearch(subtitles: String, interfaceLanguage: String): List<String> {
+            val chosen = subtitles.lowercase().takeIf { Regex("[a-z]{2}").matches(it) }
+            val ui = interfaceLanguage.lowercase().take(2).takeIf { Regex("[a-z]{2}").matches(it) }
+            return listOfNotNull(chosen ?: ui, "en").distinct()
+        }
+
         /** The intent an earlier preference meant ([AudioPreference] and [SubtitlePreference]), for the migration. */
         fun fromLegacy(audio: AudioPreference, subtitles: SubtitlePreference, systemLanguage: String): AudioIntent {
             val system = systemLanguage.lowercase().take(2).ifBlank { "en" }
@@ -95,7 +105,7 @@ data class AudioIntent(
 }
 enum class MaxQuality(val height: Int) { P720(720), P1080(1080), P2160(2160) }
 enum class MaxSize(val bytes: Long) { G10(10_000_000_000L), G25(25_000_000_000L), G50(50_000_000_000L), None(Long.MAX_VALUE) }
-enum class PreferredOrigin { Automatic, Debrid, Iptv }
+enum class PreferredOrigin { Automatic, Debrid, Web, Iptv }
 
 /** What the player's logic reads from the settings when it starts a title. */
 data class PlaybackPrefs(
@@ -106,7 +116,7 @@ data class PlaybackPrefs(
     val maxSize: MaxSize = MaxSize.G25,
     val origin: PreferredOrigin = PreferredOrigin.Automatic,
     /** The languages wanted, in order; [audio] and [subtitles] only remain to read older settings. */
-    val intent: AudioIntent = AudioIntent.fromLegacy(audio, subtitles, java.util.Locale.getDefault().language),
+    val intent: AudioIntent = AudioIntent.fromLegacy(audio, subtitles, com.sokoul.pc.i18n.Strings.language().code),
     /** The sharpest picture first (4K, HDR and Dolby Vision included) instead of SDR first on a PC. */
     val bestQualityFirst: Boolean = false,
 )
@@ -296,13 +306,18 @@ class DesktopPrefs(private val db: DesktopDb) {
         set(v) = db.putSetting(K_ORIGIN, v.name)
 
     /**
-     * The audio wanted, in any language. Read from its own settings; the first time, built from the earlier VF/VO/VOSTFR
-     * choice and saved, the earlier keys being left as they were.
+     * The audio wanted, in any language. Read from its own settings once the viewer has chosen; until then, built each
+     * time from the earlier VF/VO/VOSTFR choice and the interface language, so changing the language changes it.
+     * Saved at first read, it stayed French after the interface was switched to English.
      */
     var audioIntent: AudioIntent
         get() {
-            val languages = AudioIntent.decode(db.setting(K_AUDIO_LANGUAGES))
-                ?: return AudioIntent.fromLegacy(audioPreference, subtitlePreference, com.sokoul.pc.i18n.Strings.language().code).also { audioIntent = it }
+            val languages = AudioIntent.decode(db.setting(K_AUDIO_LANGUAGES)) ?: run {
+                val legacy = AudioIntent.fromLegacy(audioPreference, subtitlePreference, com.sokoul.pc.i18n.Strings.language().code)
+                // An earlier explicit choice is migrated once and kept; no choice at all follows the interface language.
+                if (db.setting(K_AUDIO_PREF) != null || db.setting(K_SUB_PREF) != null) audioIntent = legacy
+                return legacy
+            }
             return AudioIntent(languages, enum(K_AUDIO_FALLBACK, AudioFallback.EngineDefault), db.setting(K_SUBTITLE_MODE) ?: AudioIntent.SUBTITLES_AUTO)
         }
         set(v) {

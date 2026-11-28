@@ -6,7 +6,7 @@ import com.sokoul.pc.live.TvCatalog
 import com.sokoul.pc.live.sport.MatchState
 import com.sokoul.pc.live.sport.SportGuideMatch
 import com.sokoul.pc.live.sport.SportLeague
-import com.sokoul.pc.live.sport.SportEvent
+import com.sokoul.pc.live.sport.SportMatch
 import com.sokoul.pc.live.sport.SportTeam
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,7 +17,7 @@ import org.junit.Test
 class SportGuideMatchTest {
     private val kickoff = 1_000_000_000_000L
     private fun team(abbr: String, name: String) = SportTeam(abbr, name, null, null, null)
-    private val om = SportEvent("1", SportLeague.Ligue1, kickoff, MatchState.Upcoming, null, null, team("OLM", "Marseille"), team("MNS", "Le Mans"), emptyList())
+    private val om = SportMatch("1", SportLeague.Ligue1, kickoff, MatchState.Upcoming, null, null, team("OLM", "Marseille"), team("MNS", "Le Mans"), emptyList())
     private fun channel(id: String) = Channel(1, id, 1, "FR| $id", null, "c", null, id.lowercase(), null, null, null, 0)
 
     @Test

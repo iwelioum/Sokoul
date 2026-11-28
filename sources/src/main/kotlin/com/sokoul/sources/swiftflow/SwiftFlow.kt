@@ -33,17 +33,21 @@ import java.util.concurrent.TimeUnit
  */
 class SwiftFlow(
     http: OkHttpClient,
-    baseUrl: String?,
-    apiKey: String?,
+    /** Read at each search, so a base address or key changed in the settings applies without a restart. */
+    private val baseUrl: () -> String?,
+    private val apiKey: () -> String?,
     private val now: () -> Long = System::currentTimeMillis,
 ) : WebSource {
+    constructor(http: OkHttpClient, baseUrl: String?, apiKey: String?, now: () -> Long = System::currentTimeMillis) :
+        this(http, { baseUrl }, { apiKey }, now)
+
     override val name = "SwiftFlow"
     private val client = http.newBuilder().callTimeout(10, TimeUnit.SECONDS).followRedirects(false).followSslRedirects(false).build()
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
     /** https only (the key travels in the query), or a local test server. */
-    private val base = baseUrl?.trim()?.trimEnd('/')?.takeIf { it.isNotEmpty() }?.toHttpUrlOrNull()
+    private val base get() = baseUrl()?.trim()?.trimEnd('/')?.takeIf { it.isNotEmpty() }?.toHttpUrlOrNull()
         ?.takeIf { it.scheme == "https" || (it.scheme == "http" && it.host in LOCAL_HOSTS) }
-    private val key = apiKey?.trim()?.takeIf(String::isNotEmpty)
+    private val key get() = apiKey()?.trim()?.takeIf(String::isNotEmpty)
     /** Route → its catalogue data, or null when SwiftFlow has no such title; with the time it expires. */
     private val answers = ConcurrentHashMap<String, Pair<Long, JsonObject?>>()
 

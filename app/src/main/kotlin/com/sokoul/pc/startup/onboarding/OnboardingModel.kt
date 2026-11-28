@@ -367,6 +367,9 @@ class OnboardingModel(
             AdvancedKey("watchmode", "Watchmode", Copy.benefitWhere),
             AdvancedKey("motn", "Movie of the Night", Copy.benefitWhere),
             AdvancedKey("tastedive", "TasteDive", Copy.benefitSimilar),
+            AdvancedKey("footballdata", "football-data.org", com.sokoul.pc.data.L("Football tables and fixtures", "Classements et calendriers de football")),
+            AdvancedKey("apifootball", "API-Football", com.sokoul.pc.data.L("Football line-ups and statistics", "Compositions et statistiques de football")),
+            AdvancedKey("scorebat", "ScoreBat", com.sokoul.pc.data.L("Match highlights", "Résumés de matchs")),
         )
 
         /** "my.server.tv:8080" → "http://my.server.tv:8080". Null when it cannot be an address. */

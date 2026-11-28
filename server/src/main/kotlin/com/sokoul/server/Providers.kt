@@ -55,6 +55,9 @@ object Providers {
         Provider("anilist", "AniList", "anime", Rights.LICENSED_API, "anime titles searched", "https://docs.anilist.co/guide/terms-of-use"),
         Provider("mangadex", "MangaDex", "manga", Rights.LICENSED_API, "manga ids", "https://api.mangadex.org/docs/"),
         Provider("espn", "ESPN scores", "sports", Rights.LICENSED_API, "nothing personal", null),
+        Provider("footballdata", "football-data.org", "sports", Rights.LICENSED_API, "competition and match ids, with the user's token", "https://www.football-data.org/client/register"),
+        Provider("apifootball", "API-Football", "sports", Rights.LICENSED_API, "match ids, with the user's key", "https://www.api-football.com"),
+        Provider("scorebat", "ScoreBat", "sports", Rights.LICENSED_API, "the user's token", "https://www.scorebat.com/video-api/"),
         Provider("purstream", "PurStream", "streaming site", Rights.UNVERIFIED_SITE, "title names", null),
         Provider("coflix", "Coflix", "streaming site", Rights.UNVERIFIED_SITE, "title names", null),
         Provider("fstream", "FStream", "streaming site", Rights.UNVERIFIED_SITE, "title names", null),
@@ -85,6 +88,9 @@ object Providers {
             under("anilist.co") -> "anilist"
             under("mangadex.org") || under("mangadex.network") -> "mangadex"
             under("espn.com") -> "espn"
+            under("football-data.org") -> "footballdata"
+            under("api-sports.io") -> "apifootball"
+            under("scorebat.com") -> "scorebat"
             else -> null
         }
     }

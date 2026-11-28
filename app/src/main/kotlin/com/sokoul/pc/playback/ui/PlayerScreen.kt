@@ -398,7 +398,7 @@ fun PlayerScreen(
     val currentBackAction = rememberUpdatedState<() -> Unit>(newValue = {
         when {
             stillAsk != null -> { stillAsk = null; onClose() }
-            menu != PlayerMenu.None -> closePanel()
+            menu != PlayerMenu.None -> if (!PanelBack.consume()) closePanel()
             seekTarget != null -> seekTarget = null
             failure != null -> onClose()
             remoteLive && !controls -> onClose()
@@ -593,7 +593,7 @@ fun PlayerScreen(
                             true
                         }
                         NavAction.ClosePanel -> {
-                            if (phase is Phase.Choosing) onClose() else closePanel()
+                            if (PanelBack.consume()) Unit else if (phase is Phase.Choosing) onClose() else closePanel()
                             true
                         }
                         NavAction.SeekerLeft, NavAction.SeekerRight -> {

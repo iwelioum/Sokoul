@@ -14,7 +14,7 @@ class SportScoresTest {
 
     @Test
     fun aScoreboardBecomesMatchesWithTeamsScoresAndBroadcasters() {
-        val matches = SportScoresParse.matches(body, SportLeague.Ligue1, fetchedAt = 1_800_000_000_000L)
+        val matches = SportScoresParse.matches(body, SportLeague.Ligue1)
         assertEquals(3, matches.size)
         val marseille = matches.first { it.home.abbr == "OLM" }
         assertEquals(MatchState.Finished, marseille.state)
@@ -23,10 +23,6 @@ class SportScoresTest {
         assertEquals("MNS", marseille.away.abbr)
         assertEquals(listOf("beIn Sports"), marseille.broadcasts)
         assertNotNull(marseille.home.logo)
-        assertEquals("espn", marseille.provenance.single().providerId)
-        assertEquals(marseille.id, marseille.provenance.single().externalEventId)
-        assertEquals(1_800_000_000_000L, marseille.provenance.single().fetchedAt)
-        assertEquals(com.sokoul.pc.live.sport.SportDataFreshness.Unknown, marseille.provenance.single().freshness)
         // "ffffff" becomes an opaque colour.
         assertEquals(0xFFFFFFFF, marseille.home.color)
         assertTrue(marseille.venue!!.startsWith("Stade V"))
@@ -45,7 +41,7 @@ class SportScoresTest {
 
     private fun team(abbr: String, name: String) = com.sokoul.pc.live.sport.SportTeam(abbr, name, null, null, null)
     private fun match(home: com.sokoul.pc.live.sport.SportTeam, away: com.sokoul.pc.live.sport.SportTeam) =
-        com.sokoul.pc.live.sport.SportEvent("1", SportLeague.Ligue1, 0, MatchState.Upcoming, null, null, home, away, listOf("beIn Sports"))
+        com.sokoul.pc.live.sport.SportMatch("1", SportLeague.Ligue1, 0, MatchState.Upcoming, null, null, home, away, listOf("beIn Sports"))
 
     @Test
     fun aMatchFindsItsSokoulServerEventByBothClubs() {

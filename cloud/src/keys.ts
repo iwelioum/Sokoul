@@ -5,7 +5,7 @@
 import { ApiError, Env, b64, fromB64, randomBytes } from './util';
 
 /** The PC server's Vault.SERVICES (ServiceCheck.SERVICES minus tvmaze, plus iptv). */
-export const SERVICES = new Set(['tmdb', 'realdebrid', 'omdb', 'fanart', 'tvdb', 'watchmode', 'tastedive', 'motn', 'opensubtitles', 'subdl', 'iptv']);
+export const SERVICES = new Set(['tmdb', 'realdebrid', 'omdb', 'fanart', 'tvdb', 'watchmode', 'tastedive', 'motn', 'opensubtitles', 'subdl', 'footballdata', 'apifootball', 'scorebat', 'iptv']);
 const MAX_KEY = 256;
 const MAX_IPTV = 2048;
 

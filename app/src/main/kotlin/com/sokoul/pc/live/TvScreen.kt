@@ -155,6 +155,7 @@ fun TvScreen(
     val watchFocus = remember { FocusRequester() }
     val television = Platform.IS_TV && !com.sokoul.pc.ui.Form.tablet && !com.sokoul.pc.ui.Form.isPhone
     val activeTab = com.sokoul.pc.ui.LocalActiveTab.current
+    val revealBar = com.sokoul.pc.ui.LocalRevealBar.current
     var addReturn by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     var revision by remember { mutableStateOf(0) }
     val personalRevision by deps.personalTv.revision.collectAsState()
@@ -450,8 +451,9 @@ fun TvScreen(
                                 runCatching { firstRow.requestFocus() }; true
                             }
                             e.key == Key.DirectionUp && activeTab != null -> {
-                                val target = if (shown != null && (Platform.IS_TV || level == GuideLevel.Guide)) watchFocus else activeTab
-                                runCatching { target.requestFocus() }; true
+                                if (shown != null && (Platform.IS_TV || level == GuideLevel.Guide)) runCatching { watchFocus.requestFocus() }
+                                else com.sokoul.pc.ui.upToBar(activeTab, revealBar)
+                                true
                             }
                             else -> false
                         }

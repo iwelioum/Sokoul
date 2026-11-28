@@ -1,6 +1,7 @@
 package com.sokoul.pc
 
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import com.sokoul.pc.live.sport.SportScoreOverlay
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -1074,7 +1075,10 @@ private fun MainInterface(deps: AppDeps, onProfiles: () -> Unit = {}, onSourcesS
                             nextEpisode = { r -> nextEpisodeOf(deps, r) },
                             logoOf = { r -> runCatching { deps.catalog.details(r.kind, r.tmdbId)?.logo }.getOrNull() },
                             episodes = remember { episodeSourceOf(deps) },
-                            extra = { com.sokoul.pc.anime.PauseChapterCard(deps) { overlays.add(Overlay.Reader(it)) } },
+                            extra = {
+                                com.sokoul.pc.anime.PauseChapterCard(deps) { overlays.add(Overlay.Reader(it)) }
+                                SportScoreOverlay(deps)
+                            },
                             party = deps.party,
                         )
                     }

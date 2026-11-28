@@ -21,19 +21,19 @@ object SportGuideMatch {
         (sportKey(t.name).split(' ') + sportKey(t.abbr)).filter { it.length >= 3 && it !in COMMON }.toSet()
 
     /** Both clubs named in a programme title: "Marseille / Le Mans", "Football : OM - Le Mans", "Match : Lens-Lille". */
-    fun names(title: String, m: SportEvent): Boolean {
+    fun names(title: String, m: SportMatch): Boolean {
         val words = sportKey(title).split(' ').toSet()
         return clubWords(m.home).any { it in words } && clubWords(m.away).any { it in words }
     }
 
     /** The window a channel may show the match in: the build-up before kick-off to the end of a long game. */
-    fun window(m: SportEvent): LongRange = (m.start - BEFORE_MS)..(m.start + AFTER_MS)
+    fun window(m: SportMatch): LongRange = (m.start - BEFORE_MS)..(m.start + AFTER_MS)
 
     /**
      * The channels of the owner's guide that show [m], the one covering most of the window first. [search] is the TV
      * catalogue's programme search over a time window (title fragment, from, until).
      */
-    fun find(m: SportEvent, search: (String, Long, Long) -> List<TvCatalog.Hit>): List<Pair<Channel, Program>> {
+    fun find(m: SportMatch, search: (String, Long, Long) -> List<TvCatalog.Hit>): List<Pair<Channel, Program>> {
         val w = window(m)
         // One query per club's most telling word: a guide may write one club's name differently ("OM", "Olympique de Marseille").
         val probes = (clubWords(m.home).sortedByDescending { it.length }.take(1) + clubWords(m.away).sortedByDescending { it.length }.take(1))
