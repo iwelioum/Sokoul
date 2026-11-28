@@ -1,63 +1,63 @@
 package com.sokoul.pc
 
-import com.sokoul.pc.playback.session.*
+import com.sokoul.iptv.data.debrid.RealDebridApi
 import com.sokoul.pc.playback.sources.*
-import com.sokoul.pc.playback.ui.*
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.*
 import org.junit.Test
 
+/** The host-link tool unlocks with the user's own Real-Debrid key, asked by the app itself. */
 class DebridToolsTest {
-    @Test fun providerDiscoveryAndSelectedUnlockKeepVipOnTheServerAndPreserveFileIdentity() = runBlocking {
+    private fun service(server: MockWebServer, key: String? = "fixture-key") = DebridToolsService(
+        RealDebridApi(OkHttpClient(), { key }, base = server.url("/rest/1.0").toString(), spacingMs = 0),
+        hasKey = { key != null },
+    )
+
+    @Test fun aHostLinkIsUnlockedWithTheUsersKeyAndKeepsItsFileIdentity() = runBlocking {
         MockWebServer().use { server ->
-            server.enqueue(MockResponse().setBody("""{"status":"success","providers":["deepbrid","unknown","deepbrid","realdebrid"]}"""))
-            server.enqueue(MockResponse().setBody("""{"status":"success","data":{"link":"https://media.example/file.mp4?signature=fixture","filename":"Episode.mp4","filesize":1000000,"host":"host.example"}}"""))
-            val service = DebridToolsService(OkHttpClient(), { server.url("/").toString() }, { "fixture-key" })
-            assertEquals(listOf(HostDebridProvider.DEEPBRID, HostDebridProvider.REALDEBRID), service.providers())
-            val result = service.unlock("https://host.example/file/1", HostDebridProvider.DEEPBRID)
+            server.enqueue(MockResponse().setBody("""{"download":"https://media.example/file.mp4?signature=fixture","filename":"Episode.mp4","filesize":1000000,"mimeType":"video/mp4"}"""))
+            val tool = service(server)
+            assertEquals(listOf(HostDebridProvider.REALDEBRID), tool.providers())
+            val result = tool.unlock("https://host.example/file/1")
             assertTrue(result.playable)
             assertEquals("Episode.mp4", result.filename)
             assertEquals(1000000L, result.filesize)
-            assertEquals("/api/media/debrid/providers", server.takeRequest().path)
+            assertEquals("media.example", result.host)
             val unlock = server.takeRequest()
-            assertEquals("/api/media/debrid/unlock", unlock.path)
-            assertEquals("fixture-key", unlock.getHeader("x-access-key"))
-            val body = unlock.body.readUtf8()
-            assertTrue(body.contains("deepbrid"))
-            assertTrue(body.contains("https://host.example/file/1"))
+            assertEquals("/rest/1.0/unrestrict/link", unlock.path)
+            assertEquals("Bearer fixture-key", unlock.getHeader("Authorization"))
+            assertTrue(unlock.body.readUtf8().contains("host.example"))
         }
     }
 
-    @Test fun unsupportedProvidersAndPrivateLinksNeverReachTheUnlockTransport() = runBlocking {
+    @Test fun withoutAKeyOrWithAPrivateLinkNothingIsAsked() = runBlocking {
         MockWebServer().use { server ->
-            server.enqueue(MockResponse().setBody("""{"status":"success","providers":["deepbrid"]}"""))
-            val service = DebridToolsService(OkHttpClient(), { server.url("/").toString() }, { "fixture-key" })
-            service.providers()
-            for ((link, provider) in listOf("http://127.0.0.1/file" to HostDebridProvider.DEEPBRID, "https://host.example/1" to HostDebridProvider.BESTDEBRID)) {
-                try { service.unlock(link, provider); fail("Invalid request must fail") } catch (_: DebridToolException) { }
-            }
-            assertEquals(1, server.requestCount)
+            try { service(server, key = null).providers(); fail("No key must be explicit") }
+            catch (failure: DebridToolException) { assertEquals(DebridToolFailure.Configuration, failure.reason) }
+            try { service(server).unlock("http://127.0.0.1/file"); fail("A local link must fail") }
+            catch (failure: DebridToolException) { assertEquals(DebridToolFailure.InvalidLink, failure.reason) }
+            assertEquals(0, server.requestCount)
             assertFalse(DebridToolsService.publicLink("http://[::1]/file"))
             assertFalse(DebridToolsService.publicLink("https://user:secret@host.example/file"))
             assertFalse(DebridToolsService.publicLink("file:///private"))
         }
     }
 
-    @Test fun vipDenialAndBestDebridResponseShapesRemainExplicit() = runBlocking {
+    @Test fun aRefusalIsNotAnOutage() = runBlocking {
         MockWebServer().use { server ->
-            server.enqueue(MockResponse().setResponseCode(403).setBody("""{"error":"VIP_REQUIRED"}"""))
-            val service = DebridToolsService(OkHttpClient(), { server.url("/").toString() }, { "fixture-key" })
-            try { service.providers(); fail("VIP denial must not become an empty enabled list") }
-            catch (failure: DebridToolException) { assertEquals(DebridToolFailure.VipRequired, failure.reason) }
+            server.enqueue(MockResponse().setResponseCode(503).setBody("""{"error":"hoster_unavailable","error_code":19}"""))
+            val tool = service(server)
+            val outage = runCatching { tool.unlock("https://host.example/1") }.exceptionOrNull() as DebridToolException
+            assertEquals(DebridToolFailure.Unavailable, outage.reason)
         }
-        val json = Json
-        for (shape in listOf("""[{"download":"https://media.example/f"}]""", """{"data":{"download":"https://media.example/f"}}""", """{"data":[{"download":"https://media.example/f"}]}""")) {
-            assertNotNull(DebridToolsService.bestCandidate(json.parseToJsonElement(shape))?.get("download"))
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setResponseCode(400).setBody("""{"error":"hoster_unsupported","error_code":16}"""))
+            val refused = runCatching { service(server).unlock("https://host.example/1") }.exceptionOrNull() as DebridToolException
+            assertEquals(DebridToolFailure.ProviderRefused, refused.reason)
         }
-        assertFalse(DebridToolResult("https://media.example/archive.zip", "archive.zip", 0, "host", HostDebridProvider.DEEPBRID).playable)
+        assertFalse(DebridToolResult("https://media.example/archive.zip", "archive.zip", 0, "host", HostDebridProvider.REALDEBRID).playable)
     }
 }

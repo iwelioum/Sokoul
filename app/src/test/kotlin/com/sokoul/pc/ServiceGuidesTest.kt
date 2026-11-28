@@ -70,7 +70,8 @@ class ServiceGuidesTest {
         assertFalse(format.matches("0123456789abcdef0123456789abcde")) // one character missing
     }
 
-    @Test fun serverAddressBelongsToTheSokoulServerGuide() {
-        assertEquals("mainapi", ServiceGuides.of("mainapi_url")?.id)
+    @Test fun theAnimeBackendAddressBelongsToItsGuideAndTheOldServerHasNone() {
+        assertEquals("animeBackend", ServiceGuides.of("anime_backend_url")?.id)
+        assertEquals(null, ServiceGuides.of("mainapi_url"))
     }
 }

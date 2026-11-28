@@ -10,7 +10,7 @@ import com.sokoul.pc.startup.onboarding.SourceStatus
 enum class SourcesSection { Yours, Expert }
 
 /** What "Enter…" opens from a guide: one of the first launch's sheets, a single key, or nothing (no key exists). */
-enum class SourceEntry { Iptv, RealDebrid, Subtitles, Server, Key, None }
+enum class SourceEntry { Iptv, RealDebrid, Subtitles, Key, None }
 
 /**
  * One card of the page. [id] is its test tag and, for [SourceEntry.Key], the stored key's id; [guides] are the
@@ -33,7 +33,6 @@ object SourcesPage {
         SourceCardSpec("iptv", SourcesSection.Yours, SourceKind.Iptv, listOf("iptv"), SourceEntry.Iptv) { Copy.iptvTitle },
         SourceCardSpec("realdebrid", SourcesSection.Yours, SourceKind.RealDebrid, listOf("realdebrid"), SourceEntry.RealDebrid) { Copy.debridTitle },
         SourceCardSpec("subtitles", SourcesSection.Yours, SourceKind.Subtitles, listOf("opensubtitles", "subdl"), SourceEntry.Subtitles) { Copy.subtitlesTitle },
-        SourceCardSpec("mainapi", SourcesSection.Yours, SourceKind.Server, listOf("mainapi"), SourceEntry.Server) { Copy.serverTitle },
     ) + OnboardingModel.ADVANCED_KEYS.map { k ->
         // TVmaze answers without a key: its guide says so, and there is nothing to enter.
         SourceCardSpec(k.id, SourcesSection.Expert, SourceKind.Advanced, listOf(k.id), if (k.id == "tvmaze") SourceEntry.None else SourceEntry.Key) { k.provider }

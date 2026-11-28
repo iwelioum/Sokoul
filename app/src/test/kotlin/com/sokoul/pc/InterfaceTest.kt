@@ -566,51 +566,6 @@ class InterfaceTest {
     }
 
     @OptIn(ExperimentalTestApi::class)
-    @Test
-    @org.junit.Ignore("The old Streamed sports page (SportsScreen) is no longer shown: Sport opens SportHome (ESPN) since 2026-11-23. Covered by SportScoresTest and SportGuideMatchTest.")
-    fun tv_opens_the_sports_page_with_filters_and_returns_to_the_guide() = runComposeUiTest {
-        MockWebServer().use { server ->
-            val serverKey = "a".repeat(24)
-            server.enqueue(MockResponse().setBody("""{"metas":[{"id":"streamed_match","name":"Test match","_sport":"Football","_isLive":true},{"id":"streamed_race","name":"Test race","_sport":"Racing"}]}"""))
-            server.enqueue(MockResponse().setBody("""{"streams":[{"_streamedKey":"$serverKey","title":"Test server"}]}"""))
-            server.enqueue(MockResponse().setResponseCode(503))
-            ProviderConfig.setKey(db, "mainapi_url", server.url("/").toString())
-            setContent { com.sokoul.pc.ui.ScaledRoot { SokoulPcApp(testDeps(db, validator, FakeCatalog()), skipSplash = true) } }
-            waitUntil { onAll("menu-open") }
-            onNodeWithTag("menu-open").performClick()
-            waitUntil { onAll("menu-sports") }
-            onNodeWithTag("menu-sports").performClick()
-            waitUntil { onAll("sports-category-Football") }
-            onNodeWithTag("sports-category-Football").performClick()
-            onNodeWithTag("sports-event-streamed_race").assertDoesNotExist()
-            onNodeWithTag("sports-event-streamed_match").performClick()
-            waitUntil { onAll("sports-server-$serverKey") }
-            onNodeWithTag("sports-back").performClick()
-            waitUntil { onAll("sports-event-streamed_match") }
-            onNodeWithTag("sports-refresh").performKeyInput { pressKey(Key.Escape) }
-            waitUntil { onAll("tv") }
-            assertEquals(2, server.requestCount)
-            // Only the Sport fallback needs IPTV data. The guide's live preview timer does not run in this UI test.
-            com.sokoul.desktop.data.DesktopPrefs(db).livePreview = false
-            val playlist = db.upsertPlaylist(com.sokoul.desktop.data.Playlist(0, "Test", com.sokoul.desktop.data.PlaylistType.M3U,
-                "https://example.test/playlist", null, null, null, null))
-            db.replaceLive(playlist, listOf(
-                com.sokoul.desktop.data.Category(playlist, "sports", "FR | Sports", 0),
-                com.sokoul.desktop.data.Category(playlist, "general", "FR | General", 1),
-            ), listOf(
-                com.sokoul.desktop.data.Channel(playlist, "test-sport", 1, "Test Sport", null, "sports", null,
-                    "test-sport", "https://example.test/sports", null, null, 0),
-                com.sokoul.desktop.data.Channel(playlist, "test-general", 2, "Test General", null, "general", null,
-                    "test-general", "https://example.test/general", null, null, 1),
-            ))
-            onNodeWithTag("tv-sports-open").performClick()
-            waitUntil { server.requestCount == 3 && onAll("sports-channel-test-sport") }
-            onNodeWithTag("sports-event-streamed_match").assertDoesNotExist()
-            onNodeWithTag("sports-channel-test-general").assertDoesNotExist()
-        }
-    }
-
-    @OptIn(ExperimentalTestApi::class)
     @Test(timeout = 120_000)
     fun grid_keys_and_direct_typing_both_search() = runComposeUiTest {
         val catalog = FakeCatalog()

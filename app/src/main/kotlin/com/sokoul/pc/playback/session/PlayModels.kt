@@ -22,7 +22,7 @@ data class PlayRequest(
     val resumeKey get() = Resume.key(kind, tmdbId, season, episode)
 }
 
-/** [Web]: a link found by the Sokoul server (Mainapi) on a streaming site. */
+/** [Web]: a link the app found on a streaming site. */
 enum class VersionOrigin { Debrid, Iptv, Web }
 
 /** What is known about a version before trying it. Only [Ready] is certain: Real-Debrid no longer reports its cache. */

@@ -875,7 +875,6 @@ USB storage	تخزين USB
 Use 4–8 digits and unlock before changing an existing PIN.	استخدم من 4 إلى 8 أرقام وافتح القفل قبل تغيير رمز موجود.
 Use a unique name from 1 to 40 characters.	استخدم اسمًا فريدًا من 1 إلى 40 حرفًا.
 Use for zapping	استخدام للتنقل
-Use your deployed website backend address. Sokoul's Mainapi address is separate.	استخدم عنوان خادم موقعك المنشور. عنوان Mainapi الخاص بـ Sokoul منفصل.
 Username	اسم المستخدم
 Uses the provider connection and recording storage	يستخدم اتصال المزوّد ومساحة التسجيلات
 Version %d of %d	النسخة %d من %d

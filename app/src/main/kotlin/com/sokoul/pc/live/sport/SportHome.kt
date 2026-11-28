@@ -43,14 +43,8 @@ import com.sokoul.pc.AppDeps
 import com.sokoul.pc.Platform
 import com.sokoul.pc.data.L
 import com.sokoul.pc.live.ChannelLogo
-import com.sokoul.pc.live.SportsEvent
-import com.sokoul.pc.live.SportsFailure
-import com.sokoul.pc.live.SportsServer
-import com.sokoul.pc.live.SportsSources
 import com.sokoul.pc.live.TvCatalog
-import com.sokoul.pc.live.label
 import com.sokoul.pc.playback.session.LiveChannel
-import com.sokoul.pc.playback.sources.LocalServerKey
 import com.sokoul.pc.theme.Metrics
 import com.sokoul.pc.theme.Palette
 import com.sokoul.pc.theme.Type
@@ -73,7 +67,7 @@ internal data class SportChannel(val channel: Channel, val nowNext: LiveLogic.No
 /**
  * The Sport page (Figma "V2 · Sport · TV · héros / défilé / match"), adapted to Sokoul: a match in the hero, its clubs'
  * colours and crests, then the live matches, tonight's, the results, tomorrow's, the sports channels on air and the
- * competitions. OK on a match opens "Where to watch": the Sokoul servers that have it and the provider's channels that
+ * competitions. OK on a match opens "Where to watch": the provider's channels that
  * show it. Matches come from ESPN's public scoreboards; the streams stay Sokoul's.
  */
 @Composable
@@ -81,16 +75,10 @@ internal fun SportHome(
     deps: AppDeps,
     first: FocusRequester,
     active: Boolean,
-    onPlay: (String, StreamRequest, String, String?, () -> Boolean) -> Unit,
     onLive: (LiveChannel, List<LiveChannel>) -> Unit,
 ) {
     val profile = deps.profiles.current
     val scores = remember(deps) { SportScores(deps.smallHttp) }
-    val source = remember(deps) {
-        SportsSources(deps.smallHttp,
-            { ProviderConfig.key(deps.db, "mainapi_url") ?: ProviderConfig.MAINAPI_DEFAULT_URL.takeUnless { Platform.IS_TV } },
-            { ProviderConfig.key(deps.db, "mainapi") ?: LocalServerKey.read() })
-    }
     var refresh by remember { mutableIntStateOf(0) }
     var updatedAt by remember { mutableStateOf<Long?>(null) }
     // The competitions this profile follows, chosen in the page's list.
@@ -295,9 +283,7 @@ internal fun SportHome(
             }
         })
         watching?.let { m ->
-            WhereToWatch(deps, m, source, channels, onClose = { watching = null }, onChannel = { watching = null; opened = null; SportOnScreen.followed = SportOnScreen.Followed(m, it.id); playChannel(it) }) { id, stream, title ->
-                onPlay(id, stream, title, m.home.logo) { deps.profiles.current.id == profile.id && !deps.profiles.current.kids }
-            }
+            WhereToWatch(deps, m, channels, onClose = { watching = null }, onChannel = { watching = null; opened = null; SportOnScreen.followed = SportOnScreen.Followed(m, it.id); playChannel(it) })
         }
     }
     }
@@ -584,19 +570,8 @@ private fun CompetitionTile(league: SportLeague, matches: List<SportMatch>, onCl
     }
 }
 
-/** Accents and case set aside, so that "Paris Saint-Germain" finds "paris saint germain" in a server's title. */
+/** Accents and case set aside, so that "Paris Saint-Germain" finds "paris saint germain" in a channel's name. */
 internal fun sportKey(s: String): String = Normalizer.normalize(s, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase().replace(Regex("[^a-z0-9+]+"), " ").trim()
-
-/** The Sokoul server's event for this match: both clubs named in its title (a significant word of each). */
-internal fun sokoulEvent(m: SportMatch, events: List<SportsEvent>): SportsEvent? {
-    fun words(t: SportTeam) = (sportKey(t.name).split(' ') + sportKey(t.abbr)).filter { it.length >= 3 && it !in COMMON }.toSet()
-    val home = words(m.home)
-    val away = words(m.away)
-    return events.firstOrNull { e ->
-        val title = sportKey(e.name).split(' ').toSet()
-        home.any { it in title } && away.any { it in title }
-    }
-}
 
 /** The provider's channels that show the match: their name carries a broadcaster's ("beIN Sports" in "beIN SPORTS 1 HD"). */
 internal fun broadcasterChannels(m: SportMatch, channels: List<SportChannel>): List<SportChannel> {
@@ -607,38 +582,15 @@ internal fun broadcasterChannels(m: SportMatch, channels: List<SportChannel>): L
 
 private val COMMON = setOf("fc", "afc", "the", "club", "sporting", "united", "city", "real", "stade", "olympique")
 
-/** "Where to watch" (Figma "V2 · Sport · TV · match"): the match on the left, the Sokoul servers and the channels on the right. */
+/** "Where to watch" (Figma "V2 · Sport · TV · match"): the match on the left, the owner's channels on the right. */
 @Composable
 private fun WhereToWatch(
     deps: AppDeps,
     m: SportMatch,
-    source: SportsSources,
     channels: List<SportChannel>,
     onClose: () -> Unit,
     onChannel: (Channel) -> Unit,
-    onStream: (String, StreamRequest, String) -> Unit,
 ) {
-    var serversRefresh by remember { mutableIntStateOf(0) }
-    var preparing by remember { mutableStateOf<SportsServer?>(null) }
-    var failure by remember { mutableStateOf<SportsFailure?>(null) }
-    val found by produceState<Pair<SportsEvent?, List<SportsServer>>?>(null, m.id, serversRefresh) {
-        val events = source.events()
-        val event = events.value?.let { sokoulEvent(m, it) }
-        failure = events.failure
-        value = if (event == null) null to emptyList() else {
-            val servers = source.servers(event)
-            failure = servers.failure
-            event to servers.value.orEmpty()
-        }
-    }
-    LaunchedEffect(preparing) {
-        val server = preparing ?: return@LaunchedEffect
-        val event = found?.first ?: return@LaunchedEffect
-        val result = source.resolve(event, server)
-        preparing = null
-        failure = result.failure
-        result.value?.let { onStream("sports:${event.id}:${server.key}", it, m.title) }
-    }
     // The owner's guide first: the channels with a programme naming both clubs at the match's time.
     val inGuide by produceState<List<Pair<Channel, com.sokoul.desktop.data.Program>>?>(null, m.id) {
         // One row per channel: "beIN SPORTS 1", "[BK]" and "[BK1]" are the same channel's streams.
@@ -706,16 +658,6 @@ private fun WhereToWatch(
                 TvActionRow(TvCatalog.shortLabel(c.channel.name), c.nowNext?.now?.title, Modifier.testTag("sports-tv-${c.channel.id}"),
                     leading = { ChannelLogo(c.channel.name, c.channel.logo, Modifier.size(88.dp, 48.dp), guideId = c.channel.epgKey) }) { onChannel(c.channel) }
             }
-            // A Sokoul server only when one exists and has the match: the owner's TV guide is the source otherwise.
-            val serverList = found?.second.orEmpty()
-            if (serverList.isNotEmpty() || preparing != null) {
-                TvSectionLabel(L("SOKOUL SERVERS", "SERVEURS SOKOUL").text(), Modifier.padding(top = 12.dp))
-                if (preparing != null) TvPanelNotice(L("Preparing the selected server…", "Préparation du serveur choisi…").text())
-                else serverList.forEach { sv ->
-                    TvActionRow(sv.title, L("Play in Sokoul", "Lire dans Sokoul").text(), Modifier.testTag("sports-server-${sv.key}")) { failure = null; preparing = sv }
-                }
-            }
-
         }
     }
 }

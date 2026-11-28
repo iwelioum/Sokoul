@@ -37,7 +37,7 @@ enum class SourceStatus { Empty, Checking, Ready, Problem }
 /** One source as the cards show it: its state, a one-line summary once ready, a plain-language problem otherwise. */
 data class SourceView(val status: SourceStatus, val summary: String? = null, val problem: String? = null)
 
-enum class SourceKind { Iptv, RealDebrid, Subtitles, Server, Advanced }
+enum class SourceKind { Iptv, RealDebrid, Subtitles, Advanced }
 
 /** The Real-Debrid device sign-in as the sheet shows it. */
 sealed interface DeviceLink {
@@ -304,16 +304,6 @@ class OnboardingModel(
         }.also { if (!it) sources[kind] = sources[kind] ?: SourceView(SourceStatus.Empty) }
     }
 
-    suspend fun saveServer(address: String, key: String): Boolean {
-        val url = normalizeServer(address, defaultPort = 25565) ?: return problem(SourceKind.Server, Copy.serverFormat)
-        sources[SourceKind.Server] = SourceView(SourceStatus.Checking)
-        if (validator.reachable(url) != Verdict.Accepted) return problem(SourceKind.Server, Copy.sokoulUnreachable)
-        ProviderConfig.setKey(db, "mainapi_url", url)
-        if (key.isNotBlank()) ProviderConfig.setKey(db, "mainapi", key.trim())
-        sources[SourceKind.Server] = SourceView(SourceStatus.Ready, Copy.serverSummary(url))
-        return true
-    }
-
     // ---- Preferences ----------------------------------------------------------------------------------------------
 
     fun chooseAudio(a: AudioPreference) {
@@ -338,14 +328,11 @@ class OnboardingModel(
         }
         val subtitles = listOf("opensubtitles", "subdl").count { ProviderConfig.key(db, it) != null }
         sources[SourceKind.Subtitles] = if (subtitles > 0) SourceView(SourceStatus.Ready, Copy.subtitlesReady) else SourceView(SourceStatus.Empty)
-        if (sources[SourceKind.Server]?.status != SourceStatus.Ready) {
-            ProviderConfig.key(db, "mainapi_url")?.let { sources[SourceKind.Server] = SourceView(SourceStatus.Ready, Copy.serverSummary(it)) }
-        }
         val advanced = ADVANCED_KEYS.count { ProviderConfig.key(db, it.id) != null }
         sources[SourceKind.Advanced] = if (advanced > 0) SourceView(SourceStatus.Ready, Copy.advancedSummary(advanced, ADVANCED_KEYS.size)) else SourceView(SourceStatus.Empty)
     }
 
-    fun readyCount(): Int = listOf(SourceKind.Iptv, SourceKind.RealDebrid, SourceKind.Server).count { sources[it]?.status == SourceStatus.Ready }
+    fun readyCount(): Int = listOf(SourceKind.Iptv, SourceKind.RealDebrid).count { sources[it]?.status == SourceStatus.Ready }
 
     private fun problem(kind: SourceKind, text: String): Boolean {
         sources[kind] = SourceView(SourceStatus.Problem, problem = text)

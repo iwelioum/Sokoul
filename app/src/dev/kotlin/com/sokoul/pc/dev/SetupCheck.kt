@@ -25,7 +25,6 @@ fun main(args: Array<String>): Unit = runBlocking {
     val validator = CredentialValidator(OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(15, TimeUnit.SECONDS).build())
     ProviderConfig.providers
         .map { it.first }
-        .filterNot { it == "mainapi" || it == "mainapi_url" }
         .forEach { id ->
             if (ProviderConfig.key(db, id) != null) {
                 val result = ProviderProbe.check(db, id)

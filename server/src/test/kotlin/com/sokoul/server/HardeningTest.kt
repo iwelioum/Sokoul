@@ -84,9 +84,9 @@ class HardeningTest {
     @Test fun `video paths are recognised`() {
         for (path in listOf(
             "/api/stream/x/index.m3u8", "/api/stream/x/media", "/api/play/start", "/api/live/start",
-            "/api/live/replay/start", "/api/live/vod/movie/start", "/api/sports/events/42/start",
+            "/api/live/replay/start", "/api/live/vod/movie/start",
         )) assertTrue(path, isVideoPath(path))
-        for (path in listOf("/api/play/versions", "/api/live/channels", "/api/catalog/home", "/api/sports/events"))
+        for (path in listOf("/api/play/versions", "/api/live/channels", "/api/catalog/home", "/api/sports/scores"))
             assertFalse(path, isVideoPath(path))
     }
 

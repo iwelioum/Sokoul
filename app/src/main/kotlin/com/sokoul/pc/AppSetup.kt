@@ -39,7 +39,6 @@ import com.sokoul.pc.playback.sources.SubtitleSource
 import com.sokoul.pc.i18n.Strings
 import com.sokoul.pc.playback.session.ConnectionGate
 import com.sokoul.pc.playback.sources.DebridTransfers
-import com.sokoul.pc.playback.sources.LocalServerKey
 import com.sokoul.pc.playback.sources.RealSources
 import com.sokoul.pc.playback.sources.WebSources
 import com.sokoul.pc.playback.sources.StreamProbe
@@ -94,48 +93,9 @@ fun realDeps(db: DesktopDb, player: CompletableFuture<DesktopPlayer?>, loaded: (
         StreamProbe(catalog.http),
         anime = pcCatalog.animeIdentity,
         web = WebSources(
-            catalog.http,
-            baseUrl = { ProviderConfig.key(db, "mainapi_url") ?: ProviderConfig.MAINAPI_DEFAULT_URL },
-            // On the PC that runs the server, `API\seed-local-key.js` leaves the key where the app finds it without typing.
-            accessKey = { ProviderConfig.key(db, "mainapi") ?: LocalServerKey.read() },
             probe = StreamProbe(catalog.http),
             localResolver = nativeEmbedResolver,
-            // Sources the app reads itself, without the Sokoul server (Docker): the others follow one by one.
-            // Each is keyed by its name, the name of its server route in WebRoutes.
-            direct = listOf<com.sokoul.sources.WebSource>(
-                com.sokoul.sources.purstream.PurStream(
-                    catalog.http, tmdb = { kind, id -> catalog.tmdb.namesAndImages(catalog.key(), kind, id) },
-                ),
-                com.sokoul.sources.coflix.Coflix(
-                    catalog.http, tmdb = { kind, id, language -> catalog.tmdb.namesAndImages(catalog.key(), kind, id, language) },
-                ),
-                com.sokoul.sources.fstream.FStream(
-                    catalog.http, tmdb = { kind, id, language -> catalog.tmdb.namesAndImages(catalog.key(), kind, id, language) },
-                ),
-                com.sokoul.sources.voirdrama.VoirDrama(
-                    catalog.http, tmdb = { kind, id, language -> catalog.tmdb.namesAndImages(catalog.key(), kind, id, language) },
-                ),
-                com.sokoul.sources.wiflix.Wiflix(
-                    catalog.http, tmdb = { kind, id, language -> catalog.tmdb.namesAndImages(catalog.key(), kind, id, language) },
-                ),
-                com.sokoul.sources.swiftflow.SwiftFlow(
-                    catalog.http,
-                    baseUrl = { ProviderConfig.key(db, "swiftflow_url") },
-                    apiKey = { ProviderConfig.key(db, "swiftflow") },
-                ),
-                com.sokoul.sources.j1f.J1F(
-                    catalog.http, tmdb = { kind, id, language -> catalog.tmdb.namesAndImages(catalog.key(), kind, id, language) },
-                ),
-                com.sokoul.sources.cpasmal.Cpasmal(
-                    catalog.http, tmdb = { kind, id, language -> catalog.tmdb.namesAndImages(catalog.key(), kind, id, language) },
-                ),
-                com.sokoul.sources.kisskh.KissKH(
-                    catalog.http, tmdb = { kind, id, language -> catalog.tmdb.namesAndImages(catalog.key(), kind, id, language) },
-                ),
-                com.sokoul.sources.omega.Omega(
-                    catalog.http, imdbId = { kind, tmdbId -> catalog.tmdb.imdbId(catalog.key(), kind, tmdbId) },
-                ),
-            ).associateBy { it.name },
+            direct = webSites(db, catalog),
             allowed = sourceAccess::allows,
         ),
         animeWeb = com.sokoul.pc.playback.sources.AniProjectSources(
@@ -145,13 +105,8 @@ fun realDeps(db: DesktopDb, player: CompletableFuture<DesktopPlayer?>, loaded: (
             probe = StreamProbe(catalog.http),
         ),
         animeSama = com.sokoul.pc.playback.sources.AnimeSamaSource(
-            catalog.http,
-            baseUrl = { ProviderConfig.key(db, "mainapi_url") ?: ProviderConfig.MAINAPI_DEFAULT_URL },
-            accessKey = { ProviderConfig.key(db, "mainapi") ?: LocalServerKey.read() },
-            probe = StreamProbe(catalog.http),
-            localResolver = nativeEmbedResolver,
-            // Without the Sokoul server (Docker off, or a TV away from the PC), the app reads Anime-Sama itself.
             direct = com.sokoul.sources.animesama.AnimeSama(catalog.http),
+            localResolver = nativeEmbedResolver,
             allowed = { sourceAccess.allows("AnimeSama") },
         ),
         kidsProfile = { profiles.current.kids },
@@ -220,3 +175,39 @@ fun realDeps(db: DesktopDb, player: CompletableFuture<DesktopPlayer?>, loaded: (
     return deps
 }
 
+/** The sites the app reads itself, each keyed by its name in WebOrder. */
+internal fun webSites(db: DesktopDb, catalog: Catalog): Map<String, com.sokoul.sources.WebSource> =
+    listOf<com.sokoul.sources.WebSource>(
+        com.sokoul.sources.purstream.PurStream(
+            catalog.http, tmdb = { kind, id -> catalog.tmdb.namesAndImages(catalog.key(), kind, id) },
+        ),
+        com.sokoul.sources.coflix.Coflix(
+            catalog.http, tmdb = { kind, id, language -> catalog.tmdb.namesAndImages(catalog.key(), kind, id, language) },
+        ),
+        com.sokoul.sources.fstream.FStream(
+            catalog.http, tmdb = { kind, id, language -> catalog.tmdb.namesAndImages(catalog.key(), kind, id, language) },
+        ),
+        com.sokoul.sources.voirdrama.VoirDrama(
+            catalog.http, tmdb = { kind, id, language -> catalog.tmdb.namesAndImages(catalog.key(), kind, id, language) },
+        ),
+        com.sokoul.sources.wiflix.Wiflix(
+            catalog.http, tmdb = { kind, id, language -> catalog.tmdb.namesAndImages(catalog.key(), kind, id, language) },
+        ),
+        com.sokoul.sources.swiftflow.SwiftFlow(
+            catalog.http,
+            baseUrl = { ProviderConfig.key(db, "swiftflow_url") },
+            apiKey = { ProviderConfig.key(db, "swiftflow") },
+        ),
+        com.sokoul.sources.j1f.J1F(
+            catalog.http, tmdb = { kind, id, language -> catalog.tmdb.namesAndImages(catalog.key(), kind, id, language) },
+        ),
+        com.sokoul.sources.cpasmal.Cpasmal(
+            catalog.http, tmdb = { kind, id, language -> catalog.tmdb.namesAndImages(catalog.key(), kind, id, language) },
+        ),
+        com.sokoul.sources.kisskh.KissKH(
+            catalog.http, tmdb = { kind, id, language -> catalog.tmdb.namesAndImages(catalog.key(), kind, id, language) },
+        ),
+        com.sokoul.sources.omega.Omega(
+            catalog.http, imdbId = { kind, tmdbId -> catalog.tmdb.imdbId(catalog.key(), kind, tmdbId) },
+        ),
+    ).associateBy { it.name }

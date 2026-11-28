@@ -909,9 +909,8 @@ private fun MainInterface(deps: AppDeps, onProfiles: () -> Unit = {}, onSourcesS
             when {
                 section == "debrid-tools" && !deps.profiles.current.kids -> com.sokoul.pc.library.DebridToolsScreen(
                     remember(deps) { com.sokoul.pc.playback.sources.DebridToolsService(
-                        deps.smallHttp,
-                        { com.sokoul.desktop.data.ProviderConfig.key(deps.db, "mainapi_url") ?: com.sokoul.desktop.data.ProviderConfig.MAINAPI_DEFAULT_URL },
-                        { com.sokoul.desktop.data.ProviderConfig.key(deps.db, "mainapi") ?: com.sokoul.pc.playback.sources.LocalServerKey.read() },
+                        com.sokoul.iptv.data.debrid.RealDebridApi(deps.smallHttp, { com.sokoul.desktop.data.ProviderConfig.key(deps.db, "realdebrid") }),
+                        hasKey = { !com.sokoul.desktop.data.ProviderConfig.key(deps.db, "realdebrid").isNullOrBlank() },
                     ) },
                     onPlay = { stream -> playProvider("host-link-${stream.url.hashCode().toUInt()}", stream, stream.title, null) { !deps.profiles.current.kids } },
                     onOpenDownload = { url -> if (!deps.profiles.current.kids) Platform.openUrl(url) },
@@ -942,9 +941,9 @@ private fun MainInterface(deps: AppDeps, onProfiles: () -> Unit = {}, onSourcesS
                         },
                         onSource = { id -> sourcesStart = id; settingsPane = "sources"; settingsRow = "source-$id"; editingCredentials = true },
                         // The other services: what the "Your sources" cards above already show (IPTV, Real-Debrid,
-                        // subtitles, the server and its web sources) is not listed twice.
+                        // subtitles) is not listed twice.
                         services = {
-                            val inCards = setOf("realdebrid", "opensubtitles", "subdl", "mainapi", "mainapi_url")
+                            val inCards = setOf("realdebrid", "opensubtitles", "subdl")
                             com.sokoul.desktop.data.ProviderConfig.statuses(deps.db).filter { it.id !in inCards }
                                 .map { com.sokoul.pc.library.ServiceInfo(it.label, it.configured, it.source) } +
                                 listOfNotNull(com.sokoul.desktop.data.ProviderConfig.animeBackendUrl(deps.db)?.let { url ->
@@ -994,7 +993,7 @@ private fun MainInterface(deps: AppDeps, onProfiles: () -> Unit = {}, onSourcesS
                 section == "tv" -> com.sokoul.pc.live.TvScreen(deps, tvFocus, overlays.isEmpty(), ::playLive, ::playProvider, ::downloadProvider,
                     onSports = if (deps.profiles.current.kids) null else ({ setSection("sports") }),
                     openPanel = tvPanel, onPanelClosed = { tvPanel = null; setSection(SECTION_SETTINGS) })
-                section == "sports" -> com.sokoul.pc.live.sport.SportHome(deps, sportsFocus, overlays.isEmpty(), ::playProvider, ::playLive)
+                section == "sports" -> com.sokoul.pc.live.sport.SportHome(deps, sportsFocus, overlays.isEmpty(), ::playLive)
                 section == SECTION_SEARCH -> SearchScreen(
                     deps,
                     searchFocus,

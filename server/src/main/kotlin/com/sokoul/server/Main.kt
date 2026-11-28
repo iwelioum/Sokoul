@@ -28,7 +28,6 @@ fun main(args: Array<String>) {
     log.info("ffmpeg: {}", ffmpeg ?: "not found (MKV and AC3/DTS audio will not be remuxed for Safari)")
     val services = Services(
         db, vaultKeyFile = config.vaultKeyFile, remuxer = Remuxer(ffmpeg, java.io.File(config.dataDir, "remux")),
-        sportsBase = config.sportsBase, sportsKey = config.sportsAccessKey,
     )
     val webDir = config.webDir ?: WebFiles.locate()
     log.info("Web client: {}", webDir ?: "not found (set web.dir)")

@@ -662,17 +662,6 @@ class AppBridge(private val deps: AppDeps) {
             setPreference(deps.prefs, a.text("name"), a.text("value"))
             preferences()
         },
-        // A TV cannot read the PC's access.key: this sets the Sokoul server it uses, without typing it with the remote.
-        AppTool(
-            "set_sokoul_server", "Set the address and the access key of the Sokoul server (Mainapi). The key is never returned.", ToolRisk.Setting,
-            listOf(ToolParam("url", "For instance http://192.168.0.20:25565"), ToolParam("key", "The server's access key")),
-        ) { a ->
-            val url = a.text("url").trim().trimEnd('/')
-            require(url.startsWith("http://") || url.startsWith("https://")) { "The address must start with http:// or https://" }
-            ProviderConfig.setKey(deps.db, "mainapi_url", url)
-            ProviderConfig.setKey(deps.db, "mainapi", a.text("key"))
-            JsonPrimitive(ProviderConfig.key(deps.db, "mainapi") != null)
-        },
         AppTool("toggle_my_list", "Add a title to the user's list, or remove it.", ToolRisk.Setting, titleParams()) { a ->
             val (kind, info) = infoOf(a)
             val item = itemOf(kind, a.number("id"), info)

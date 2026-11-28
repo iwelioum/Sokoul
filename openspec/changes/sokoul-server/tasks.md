@@ -141,10 +141,11 @@ Written 2026-11-25 from the behaviour the callers need, with new tests.
 ## 9. Lot 8 · Switch-over and removal
 
 - [ ] 9.1 Apps point to the new server; the old routes are no longer called (`git grep "/api/"` in the apps).
-  Code check 2026-11-28: not yet. The PC app still asks the legacy backend (`mainapi_url`, default 127.0.0.1:25565) for
-  the web sites (`WebSources`, `/api/<site>/...`), Anime-Sama (`AnimeSamaSource`) and sport (`SportsSources`,
-  `SportHome`); the watch party defaults to 25566. Docker's five containers run (mainapi, proxiesembed, watchparty,
-  redis, mysql).
+  2026-11-28: the PC app no longer asks the legacy backend. The web sites (`WebSources`) and Anime-Sama
+  (`AnimeSamaSource`) are read by the app itself; the host-link tool unlocks with the user's own Real-Debrid key;
+  the Streamed sport (closed upstream) was removed from the app, the server and the web client; the "Sokoul server"
+  source card, its onboarding sheet, guide and `mainapi_url`/`mainapi` keys are gone. Left: the watch party still
+  defaults to the legacy server on 25566 (8.4).
 - [ ] 9.2 Delete `API/`, `docs/third-party/MOVIX-LICENSE` and the upstream row and derived-code section of
   `docs/third-party/README.md`.
 - [ ] 9.3 Update README, `docs/architecture.md`, `docs/building.md` and `docs/configuration.md`.

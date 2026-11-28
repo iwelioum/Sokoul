@@ -53,7 +53,6 @@ data class ResolvedMedia(
     val headers: Map<String, String>,
     val subtitles: List<Triple<String, String, String?>> = emptyList(),
     val live: Boolean = false,
-    val sportsProxy: Boolean = false,
     val providerFile: Boolean = false,
 )
 
@@ -115,7 +114,6 @@ class StreamRelay(
             chain.proceed(chain.request())
         })
         .build()
-    private val sportsClient = http.newBuilder().followRedirects(false).followSslRedirects(false).build()
     private val liveProbeClient = client.newBuilder().callTimeout(7, TimeUnit.SECONDS).build()
 
     val size: Int get() = streams.size
@@ -123,8 +121,7 @@ class StreamRelay(
     /** Registers [media] for [sessionId] and says how the player opens it. */
     suspend fun register(sessionId: String, media: ResolvedMedia, liveLease: String? = null): StartBody {
         val url = media.url.toHttpUrlOrNull() ?: throw ApiError(502, "bad_media")
-        if (media.sportsProxy && (!media.hls || url.encodedPath != "/streamed-proxy")) throw ApiError(502, "bad_media")
-        if (!media.sportsProxy && !allowPrivate && !publicName(url)) throw ApiError(502, "bad_media")
+        if (!allowPrivate && !publicName(url)) throw ApiError(502, "bad_media")
         if (liveLease != null) synchronized(streams) {
             streams.values.filter { it.liveLease == liveLease }.forEach(::remove)
         }
@@ -285,17 +282,8 @@ class StreamRelay(
     /** Fetches [url] for [stream]: a playlist comes back rewritten, a disguised segment unwrapped, the rest as it is. */
     private suspend fun relay(call: ApplicationCall, stream: Stream, url: String, kind: Char) {
         val target = url.toHttpUrlOrNull() ?: return notFound(call)
-        val transport = if (stream.media.sportsProxy) {
-            val origin = stream.media.url.toHttpUrlOrNull() ?: return notFound(call)
-            if (target.host != origin.host || target.port != origin.port || target.scheme != origin.scheme ||
-                target.encodedPath != "/streamed-proxy" || target.username.isNotEmpty() || target.password.isNotEmpty()) {
-                return notFound(call)
-            }
-            sportsClient
-        } else {
-            if (!allowPrivate && !publicName(target)) return notFound(call)
-            client
-        }
+        if (!allowPrivate && !publicName(target)) return notFound(call)
+        val transport = client
         val builder = upstreamRequest(stream.media, target)
         val range = call.request.headers[HttpHeaders.Range]?.takeIf { RANGE.matches(it) }
         if (range != null && kind != 's') builder.header(HttpHeaders.Range, range)

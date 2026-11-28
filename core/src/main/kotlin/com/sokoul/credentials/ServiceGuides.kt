@@ -437,44 +437,6 @@ object ServiceGuides {
             privacy = keyPrivacy,
             verified = CHECKED,
         ),
-        // The Sokoul server runs on the owner's PC (default http://127.0.0.1:25565, ProviderConfig.MAINAPI_DEFAULT_URL);
-        // its access key is left in %LOCALAPPDATA%\SokoulApi\access.key (LocalServerKey). From the code, not the web.
-        ServiceGuide(
-            id = "mainapi",
-            name = "Serveur Sokoul",
-            adds = GuideText(
-                "More web and anime sources, from the PC at home that runs the Sokoul server.",
-                "Plus de sources web et d'anime, depuis le PC de la maison qui fait tourner le serveur Sokoul.",
-            ),
-            cost = GuideText("Free: it runs on your own PC.", "Gratuit : il tourne sur votre propre PC."),
-            steps = listOf(
-                GuideText(
-                    "On the PC that runs it, start the Sokoul server. On that PC, nothing else to do.",
-                    "Sur le PC qui le fait tourner, lancez le serveur Sokoul. Sur ce PC, rien d'autre à faire.",
-                ),
-                GuideText(
-                    "Note the PC's address shown in the server's window, for example 192.168.1.20.",
-                    "Notez l'adresse du PC affichée dans la fenêtre du serveur, par exemple 192.168.1.20.",
-                ),
-                GuideText(
-                    "On the TV, type this address in “PC address”. The TV and the PC must be on the same Wi-Fi.",
-                    "Sur la TV, saisissez cette adresse dans « Adresse du PC ». La TV et le PC doivent être sur le même Wi-Fi.",
-                ),
-                GuideText(
-                    "If an access key is asked, it is on the PC, in the SokoulApi folder (file access.key).",
-                    "Si une clé d'accès est demandée, elle se trouve sur le PC, dans le dossier SokoulApi (fichier access.key).",
-                ),
-            ),
-            link = null,
-            linkLabel = null,
-            privacy = GuideText(
-                "The address and access key stay on this device and only lead to your own PC. The key is never shown in full.",
-                "GuideText'adresse et la clé d'accès restent sur cet appareil et ne mènent qu'à votre propre PC. La clé n'est jamais affichée en entier.",
-            ),
-            verified = CHECKED,
-        ),
-        // An AniProject-compatible server (Aniwatch and Consumet routes, AniProjectSources.kt) that the user runs
-        // themselves; ProviderConfig.animeBackendUrl. No official page found. // unverified (link and cost)
         ServiceGuide(
             id = "animeBackend",
             name = "AniProject",
@@ -508,8 +470,8 @@ object ServiceGuides {
         ),
     )
 
-    /** Ids stored under another name: the server address belongs to the "Serveur Sokoul" guide. */
-    private val aliases = mapOf("mainapi_url" to "mainapi", "anime_backend_url" to "animeBackend")
+    /** Ids stored under another name: the anime backend's address belongs to its guide. */
+    private val aliases = mapOf("anime_backend_url" to "animeBackend")
 
     fun of(id: String): ServiceGuide? = (aliases[id] ?: id).let { key -> all.firstOrNull { it.id == key } }
 }

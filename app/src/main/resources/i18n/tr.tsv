@@ -875,7 +875,6 @@ USB storage	USB depolama
 Use 4–8 digits and unlock before changing an existing PIN.	4–8 hane kullan ve mevcut bir PIN'i değiştirmeden önce kilidi aç.
 Use a unique name from 1 to 40 characters.	1 ile 40 karakter arasında benzersiz bir ad kullan.
 Use for zapping	Zap için kullan
-Use your deployed website backend address. Sokoul's Mainapi address is separate.	Yayındaki web sitenin backend adresini kullan. Sokoul'un Mainapi adresi ayrıdır.
 Username	Kullanıcı adı
 Uses the provider connection and recording storage	Sağlayıcı bağlantısını ve kayıt depolamasını kullanır
 Version %d of %d	Sürüm %d / %d

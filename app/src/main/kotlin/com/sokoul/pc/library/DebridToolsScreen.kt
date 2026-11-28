@@ -115,15 +115,13 @@ fun DebridToolsScreen(service: DebridToolsService, onPlay: (StreamRequest) -> Un
         }
         error?.let { reason ->
             val message = when (reason) {
-                DebridToolFailure.Configuration -> L("Configure your Sokoul server and access key in Credentials.", "Configurez le serveur Sokoul et sa clé dans les Identifiants.")
+                DebridToolFailure.Configuration -> L("Add your Real-Debrid key in Credentials.", "Ajoutez votre clé Real-Debrid dans les Identifiants.")
                 DebridToolFailure.InvalidLink -> L("Enter a public HTTP or HTTPS host link.", "Saisissez un lien HTTP ou HTTPS public d'hébergeur.")
-                DebridToolFailure.VipRequired -> L("The server requires an active VIP key.", "Le serveur demande une clé VIP active.")
                 DebridToolFailure.ProviderRefused -> L("This service could not unlock the link.", "Ce service n'a pas pu débrider le lien.")
                 DebridToolFailure.Unavailable -> L("The service is unavailable. Try again later.", "Le service est indisponible. Réessayez plus tard.")
             }
             Label(message.text(), Type.Body, Palette.Error, Modifier.testTag("debrid-error"))
         }
-        if (!busy && error == null && providers.isEmpty()) Label(L("No host service is enabled on the server.", "Aucun service de débridage n'est activé sur le serveur.").text(), Type.Body, Palette.Secondary)
         result?.let { unlocked ->
             Label(unlocked.filename.ifBlank { L("Generated link", "Lien généré").text() }, Type.Body, Palette.OnBackground, Modifier.testTag("debrid-result"))
             Label("${unlocked.provider.label} · ${unlocked.host}" + if (unlocked.filesize > 0) " · ${unlocked.filesize / 1_000_000} MB" else "", Type.Meta, Palette.Secondary)

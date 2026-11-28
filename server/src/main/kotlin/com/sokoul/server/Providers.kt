@@ -69,7 +69,6 @@ object Providers {
         Provider("omega", "Omega", "streaming site", Rights.UNVERIFIED_SITE, "TMDB id and IMDb id", null),
         Provider("kisskh", "KissKH", "streaming site", Rights.UNVERIFIED_SITE, "title names; the viewer's browser opens the episode in 2ivdeo.buzz's player", null),
         Provider("j1f", "J1F", "streaming site", Rights.UNVERIFIED_SITE, "title names", null),
-        Provider("streamed", "Sports streams", "streaming site", Rights.UNVERIFIED_SITE, "event ids, through the legacy backend", null),
     )
 
     fun byId(id: String): Provider? = ALL.firstOrNull { it.id == id }
@@ -95,13 +94,11 @@ object Providers {
         }
     }
 
-    /** Providers whose calls the server cannot count: IPTV goes to each user's own provider, sports to the legacy backend. */
-    val UNCOUNTED = setOf("iptv", "streamed")
+    /** Providers whose calls the server cannot count: IPTV goes to each user's own provider. */
+    val UNCOUNTED = setOf("iptv")
 
     /** The policy id of a web source, from its display name (`Coflix` → `coflix`). */
     fun idOf(sourceName: String): String = sourceName.lowercase().filter { it.isLetterOrDigit() }
-
-    const val SPORTS = "streamed"
 }
 
 @Serializable data class ProviderBody(

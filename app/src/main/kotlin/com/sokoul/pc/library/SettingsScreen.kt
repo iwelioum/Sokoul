@@ -202,7 +202,7 @@ internal fun hiddenRows(hooks: SettingsHooks, profile: com.sokoul.pc.data.Profil
     if (!provider) addAll(listOf("livetv-zap", "livetv-favorites", "livetv-organize", "livetv-account"))
     if (!provider || live?.canManage() != true) addAll(listOf("livetv-format", "livetv-offset"))
     if (hooks.onTvPanel == null) addAll(listOf("livetv-organize", "livetv-account"))
-    if (hooks.onSource == null) addAll(listOf("source-iptv", "source-realdebrid", "source-subtitles", "source-mainapi"))
+    if (hooks.onSource == null) addAll(listOf("source-iptv", "source-realdebrid", "source-subtitles"))
 }
 
 /**

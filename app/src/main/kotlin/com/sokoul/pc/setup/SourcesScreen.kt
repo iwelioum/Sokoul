@@ -126,7 +126,6 @@ private fun icon(card: SourceCardSpec): ImageVector = when (card.id) {
     "iptv" -> Icons.Rounded.LiveTv
     "realdebrid" -> Icons.Rounded.Movie
     "subtitles" -> Icons.Rounded.ClosedCaption
-    "mainapi" -> Icons.Rounded.Dns
     "tmdb" -> Icons.Rounded.Theaters
     "omdb" -> Icons.Rounded.Star
     "fanart" -> Icons.Rounded.Image
@@ -144,7 +143,6 @@ private val pageTitle = L("Sources and keys", "Sources et clés")
 private fun entryLabel(card: SourceCardSpec): String? = when (card.entry) {
     SourceEntry.Iptv -> L("Enter my subscription", "Saisir mon abonnement").text()
     SourceEntry.RealDebrid -> Copy.debridConnect
-    SourceEntry.Server -> L("Enter the address", "Saisir l'adresse").text()
     SourceEntry.Subtitles, SourceEntry.Key -> L("Enter the key", "Saisir la clé").text()
     SourceEntry.None -> null
 }
@@ -578,7 +576,6 @@ private fun EntrySheet(card: SourceCardSpec, model: OnboardingModel, narrow: Boo
             when (card.entry) {
                 SourceEntry.Iptv -> SourceSheetBody(Sheet.Iptv, model, onClose)
                 SourceEntry.RealDebrid -> SourceSheetBody(Sheet.RealDebrid, model, onClose)
-                SourceEntry.Server -> SourceSheetBody(Sheet.Server, model, onClose)
                 SourceEntry.Subtitles -> KeysSheet(
                     model, Copy.subtitlesNeedKey, listOf("opensubtitles" to "OpenSubtitles", "subdl" to "Subdl"),
                     card.kind, formatWarning = SourcesPage::keyFormatWarning,

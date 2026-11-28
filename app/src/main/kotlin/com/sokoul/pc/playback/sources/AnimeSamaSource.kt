@@ -94,46 +94,31 @@ internal object AnimeSamaParse {
         return null
     }
 
-    fun links(root: JsonArray, target: Target, serverBase: String? = null, allowLocal: Boolean = false): List<WebLink> {
+    /** The episode's players the local extractor can open, with their audio; the site gives no media address itself. */
+    fun links(root: JsonArray, target: Target): List<WebLink> {
         val work = root.getOrNull(target.anime - 1) as? JsonObject ?: return emptyList()
+        if (text(work, "extractionStatus") !in setOf("resolved", "unavailable")) return emptyList()
         val s = objects(work, "seasons").getOrNull(target.season - 1) ?: return emptyList()
         val e = objects(s, "episodes").getOrNull(target.episode - 1) ?: return emptyList()
-        val resolved = (e["m3u8ByPlayer"] as? JsonObject).orEmpty()
-        val metadata = e["mediaByPlayer"] as? JsonObject
         return objects(e, "streaming_links").flatMap { link ->
             val language = text(link, "language")?.let(WebParse::languageOf)
             (link["players"] as? JsonArray).orEmpty().mapNotNull { player ->
-                val embed = (player as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
-                val url = (resolved[embed] as? JsonPrimitive)?.contentOrNull
-                if (url == null) {
-                    if (!allowLocal || text(work, "extractionStatus") !in setOf("resolved", "unavailable") || !NativeEmbedResolver.supported(embed)) return@mapNotNull null
-                    val host = runCatching { URI(embed).host }.getOrNull() ?: return@mapNotNull null
-                    return@mapNotNull WebLink("Anime-Sama", "${language ?: "?"} · $host", embed, language, false, localExtraction = true)
-                }
-                val media = (metadata?.get(embed) as? JsonObject)?.takeIf { text(it, "url") == null || text(it, "url") == url }
-                val format = media?.let { text(it, "format") }
-                if (!SourceMedia.playable(url, format, serverBase)) return@mapNotNull null
+                val embed = (player as? JsonPrimitive)?.contentOrNull?.takeIf(NativeEmbedResolver::supported) ?: return@mapNotNull null
                 val host = runCatching { URI(embed).host }.getOrNull() ?: return@mapNotNull null
-                WebLink("Anime-Sama", "${language ?: "?"} \u00b7 $host", url, language, SourceMedia.hls(url, format),
-                    media?.let(SourceMedia::headers).orEmpty(), media?.let { SourceMedia.subtitles(it, serverBase) }.orEmpty(), SourceMedia.type(url, format))
+                WebLink("Anime-Sama", "${language ?: "?"} · $host", embed, language, false, localExtraction = true)
             }
         }.distinctBy { it.url to it.language }
     }
 }
 
 /**
- * Uses Mainapi for catalogue lookup and host extraction; never opens embed HTML in the player. When Mainapi cannot be
- * reached, [direct] reads the site from the app and its players go to the local extractor.
+ * Anime-Sama read by the app itself ([direct]): the catalogue, then the episode's players, which go to the local
+ * extractor; nothing is asked of a server.
  */
-class AnimeSamaSource(http: OkHttpClient, private val baseUrl: () -> String?, private val accessKey: () -> String?, private val probe: StreamProbe, private val localResolver: NativeEmbedResolver? = null,
-                      private val direct: AnimeSama? = null,
+class AnimeSamaSource(private val direct: AnimeSama?, private val localResolver: NativeEmbedResolver?,
                       /** Whether the owner of the account's server lets this device ask Anime-Sama (SourceAccess). */
                       private val allowed: suspend () -> Boolean = { true }) {
     data class Result(val versions: List<PlayVersion> = emptyList(), val notices: List<SourceNotice> = emptyList())
-    // A server that is off on the network may drop the connection instead of refusing it: 3 s to connect, so the
-    // TV turns to the site without waiting the whole call time (29 s seen on the Formuler with Docker off).
-    private val client = http.newBuilder().callTimeout(25, TimeUnit.SECONDS).connectTimeout(3, TimeUnit.SECONDS).build()
-    private val json = Json { ignoreUnknownKeys = true }
     suspend fun find(request: PlayRequest, names: List<String>, absolute: Int?): Result = if (!allowed()) Result() else withTimeoutOrNull(60_000L) {
         var unavailable = false
         val note = com.sokoul.pc.playback.session.StartClock::note
@@ -176,8 +161,7 @@ class AnimeSamaSource(http: OkHttpClient, private val baseUrl: () -> String?, pr
         if (found == null) return@withTimeoutOrNull Result(notices = if (unavailable) listOf(SourceNotice.AnimeSamaUnavailable) else emptyList())
         val (name, chosen) = found
         val (lookup, selected) = chosen
-        // The episode is resolved where it was found: the server's and the site's indexes may differ.
-        val resolved = get(name, selected, lookup.direct).payload ?: run {
+        val resolved = get(name, selected).payload ?: run {
             note("anime-sama resolve unavailable")
             return@withTimeoutOrNull Result(notices = listOf(SourceNotice.AnimeSamaUnavailable))
         }
@@ -185,16 +169,12 @@ class AnimeSamaSource(http: OkHttpClient, private val baseUrl: () -> String?, pr
         val status = work?.let { AnimeSamaParse.text(it, "extractionStatus") }
         note("anime-sama resolve $status")
         if (status == "vip_required") return@withTimeoutOrNull Result(notices = listOf(SourceNotice.AnimeSamaVipRequired))
-        val versions = AnimeSamaParse.links(resolved, selected, baseUrl(), localResolver != null).filter { !lookup.direct || it.localExtraction }.map { link ->
+        val versions = AnimeSamaParse.links(resolved, selected).map { link ->
             PlayVersion(key = "anime-sama-${link.url.hashCode().toUInt()}", origin = VersionOrigin.Web,
                 name = "Anime-Sama · ${link.name}", language = link.language, readiness = Readiness.Likely,
                 anime = true, announcedAudio = if (link.language == AudioLanguage.VF) listOf("FR") else emptyList(),
                 providerHost = URI(link.url).host,
-                open = { _, _ ->
-                    if (link.localExtraction) return@PlayVersion localResolver!!.resolve(link.url, request.title)
-                    failureOf(probe.check(link.url, link.headers["User-Agent"], link.headers["Referer"]), request.kind == "movie")?.let { throw PlayFailureException(it) }
-                    StreamRequest(link.url, link.headers["User-Agent"], link.headers["Referer"], request.title, live = false, mediaType = link.mediaType, externalSubtitles = link.subtitles)
-                })
+                open = { _, _ -> localResolver!!.resolve(link.url, request.title) })
         }
         note("anime-sama links ${versions.size}")
         Result(versions, if (versions.isEmpty()) listOf(SourceNotice.AnimeSamaUnavailable) else emptyList())
@@ -202,52 +182,16 @@ class AnimeSamaSource(http: OkHttpClient, private val baseUrl: () -> String?, pr
 
     private data class Lookup(val payload: JsonArray? = null, val unavailable: Boolean = false, val direct: Boolean = false)
 
-    /**
-     * When the server was last found unreachable. Within [SERVER_DOWN_MS] it is not asked again: each name waited the
-     * server's 8 s in turn before going to the site (2026-11-24).
-     */
-    @Volatile private var serverDownAt = Long.MIN_VALUE / 2
-
-    /** The server's answer; when the server cannot be reached and the app can read the site itself, the site's. */
-    private suspend fun get(name: String, target: AnimeSamaParse.Target? = null, fromSite: Boolean = false): Lookup {
-        val canReadSite = direct != null && localResolver != null
-        val serverKnownDown = canReadSite && System.currentTimeMillis() - serverDownAt < SERVER_DOWN_MS
-        if (!fromSite && !serverKnownDown) {
-            val server = server(name, target)
-            if (!server.unavailable || !canReadSite) return server
-            serverDownAt = System.currentTimeMillis()
-            com.sokoul.pc.playback.session.StartClock.note("anime-sama server unavailable, reading the site")
-        }
-        val site = direct ?: return Lookup(unavailable = true)
+    /** The site's catalogue for [name], or its episode [target]; unavailable when the site could not be read. */
+    private suspend fun get(name: String, target: AnimeSamaParse.Target? = null): Lookup {
+        val site = direct?.takeIf { localResolver != null } ?: return Lookup(unavailable = true)
         val payload = try {
             if (target == null) site.search(name) else site.resolve(name, target.anime, target.season, target.episode)
         } catch (c: CancellationException) { throw c } catch (_: Exception) { null }
         return Lookup(payload, unavailable = payload == null, direct = true)
     }
 
-    // The search answers at once even for a new work ("pending" while the server builds it): past 8 s the server is
-    // taken as unreachable (seen on the TV: 22 s before an off server failed). Resolving an episode keeps the call time.
-    private suspend fun server(name: String, target: AnimeSamaParse.Target?): Lookup =
-        withTimeoutOrNull(if (target == null) SEARCH_MS else Long.MAX_VALUE) { serverCall(name, target) } ?: Lookup(unavailable = true)
-
     private companion object {
-        const val SEARCH_MS = 8_000L
-        const val SERVER_DOWN_MS = 60_000L
         const val NAMES_AT_ONCE = 3
-    }
-
-    private suspend fun serverCall(name: String, target: AnimeSamaParse.Target?): Lookup = withContext(Dispatchers.IO) {
-        val base = baseUrl()?.trim()?.trimEnd('/')?.toHttpUrlOrNull() ?: return@withContext Lookup(unavailable = true)
-        val url = base.newBuilder().addPathSegments("anime/search").addPathSegment(name).apply {
-            target?.let { addQueryParameter("resolve", "1"); addQueryParameter("anime", "${it.anime}"); addQueryParameter("season", "${it.season}"); addQueryParameter("episode", "${it.episode}") }
-        }.build()
-        try {
-            client.newCall(Request.Builder().url(url).apply { accessKey()?.let { header("x-access-key", it) } }.build()).awaitSourceResponse().use { response ->
-                if (!response.isSuccessful) Lookup(unavailable = true) else {
-                    val payload = response.body?.string()?.let { json.parseToJsonElement(it) as? JsonArray }
-                    Lookup(payload, unavailable = payload == null)
-                }
-            }
-        } catch (c: CancellationException) { throw c } catch (_: Exception) { Lookup(unavailable = true) }
     }
 }

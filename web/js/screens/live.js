@@ -118,7 +118,7 @@ export function render({ root, params, query, signal }) {
     page.append(scoresSection(signal), h('p.list-detail', t('cloudSportsNote')));
     return;
   }
-  if (sports) page.append(sportsSection(signal, open), scoresSection(signal));
+  if (sports) page.append(scoresSection(signal));
   page.append(channelSection(signal, sports, open, query));
   signal.addEventListener('abort', stop, { once: true });
 }
@@ -502,50 +502,6 @@ function channelSection(signal, sports, open, query) {
     load(true);
   });
   signal.addEventListener('abort', () => { active?.abort(); guideRequest?.abort(); clearTimeout(timer); }, { once: true });
-  load();
-  return section;
-}
-
-function sportsSection(signal, open) {
-  const events = h('ul.list');
-  const choices = h('div.sport-choices');
-  const status = h('div', skeletonLines(4));
-  const section = h('section.live-section', h('h2.section-title', t('liveToday')), events, choices, status);
-  let selection;
-  signal.addEventListener('abort', () => selection?.abort(), { once: true });
-
-  async function servers(event) {
-    selection?.abort();
-    const request = new AbortController();
-    selection = request;
-    choices.replaceChildren(h('h3', event.name), skeletonLines(1));
-    choices.scrollIntoView({ block: 'nearest' });
-    try {
-      const result = await api.sportsServers(event.id, { signal: request.signal });
-      if (request.signal.aborted) return;
-      choices.replaceChildren(h('h3', event.name),
-        result.length ? h('div.form-actions', result.map((server) =>
-          secondaryButton(server.title, () => open(event.name, (opts) => api.startSport(event.id, server.key, opts), null), 'play'))) :
-          empty(t('noVersions')));
-    } catch (error) {
-      if (!request.signal.aborted) choices.replaceChildren(h('h3', event.name), problem(error, () => servers(event)));
-    }
-  }
-
-  async function load() {
-    try {
-      const result = await api.sportsEvents({ signal });
-      if (signal.aborted) return;
-      const date = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'short', timeStyle: 'short' });
-      events.replaceChildren(...result.map((event) => h('li',
-        h('button.list-row.list-link.live-row', { type: 'button', onClick: () => servers(event) },
-          icon('trophy'), h('div.list-main', h('div.list-label', event.name), event.sport ? h('div.list-detail', event.sport) : null),
-          h('div.list-detail', event.live ? t('onAir') : event.startsAt ? date.format(event.startsAt) : null)))));
-      status.replaceChildren(...(result.length ? [] : [empty(t('liveEmpty'))]));
-    } catch (error) {
-      if (!signal.aborted) status.replaceChildren(problem(error, load));
-    }
-  }
   load();
   return section;
 }

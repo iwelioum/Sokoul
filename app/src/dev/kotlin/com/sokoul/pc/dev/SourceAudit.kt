@@ -12,7 +12,6 @@ import com.sokoul.pc.playback.session.PlayRequest
 import com.sokoul.pc.playback.session.PlayVersion
 import com.sokoul.pc.playback.sources.DebridTransfers
 import com.sokoul.pc.playback.sources.DeviceCaps
-import com.sokoul.pc.playback.sources.LocalServerKey
 import com.sokoul.pc.playback.sources.RealSources
 import com.sokoul.pc.playback.sources.StreamProbe
 import com.sokoul.pc.playback.sources.VersionRanking
@@ -42,21 +41,8 @@ fun main(args: Array<String>): Unit = runBlocking {
         DebridTransfers(RealDebridApi(catalog.http, { ProviderConfig.key(db, "realdebrid") })),
         ConnectionGate(), StreamProbe(catalog.http),
         anime = pcCatalog.animeIdentity,
-        web = WebSources(
-            catalog.http,
-            baseUrl = { ProviderConfig.key(db, "mainapi_url") ?: ProviderConfig.MAINAPI_DEFAULT_URL },
-            accessKey = { ProviderConfig.key(db, "mainapi") ?: LocalServerKey.read() },
-            probe = StreamProbe(catalog.http),
-            localResolver = local,
-        ),
-        animeSama = com.sokoul.pc.playback.sources.AnimeSamaSource(
-            catalog.http,
-            baseUrl = { ProviderConfig.key(db, "mainapi_url") ?: ProviderConfig.MAINAPI_DEFAULT_URL },
-            accessKey = { ProviderConfig.key(db, "mainapi") ?: LocalServerKey.read() },
-            probe = StreamProbe(catalog.http),
-            localResolver = local,
-            direct = com.sokoul.sources.animesama.AnimeSama(catalog.http),
-        ),
+        web = WebSources(probe = StreamProbe(catalog.http), localResolver = local, direct = com.sokoul.pc.webSites(db, catalog)),
+        animeSama = com.sokoul.pc.playback.sources.AnimeSamaSource(com.sokoul.sources.animesama.AnimeSama(catalog.http), local),
     )
     println("configured: " + ProviderConfig.statuses(db).filter { it.configured }.joinToString { it.id })
     val prefs = DesktopPrefs(db).playback()

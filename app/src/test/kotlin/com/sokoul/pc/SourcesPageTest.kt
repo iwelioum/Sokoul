@@ -42,8 +42,8 @@ class SourcesPageTest {
         }
     }
 
-    @Test fun theFourSourcesComeFirstThenEveryExpertKey() {
-        assertEquals(listOf("iptv", "realdebrid", "subtitles", "mainapi"), SourcesPage.section(SourcesSection.Yours).map { it.id })
+    @Test fun theThreeSourcesComeFirstThenEveryExpertKey() {
+        assertEquals(listOf("iptv", "realdebrid", "subtitles"), SourcesPage.section(SourcesSection.Yours).map { it.id })
         assertEquals(OnboardingModel.ADVANCED_KEYS.map { it.id }, SourcesPage.section(SourcesSection.Expert).map { it.id })
         assertEquals(SourcesPage.cards.size, SourcesPage.cards.map { it.id }.toSet().size)
     }

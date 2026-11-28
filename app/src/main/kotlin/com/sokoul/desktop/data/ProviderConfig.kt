@@ -23,13 +23,7 @@ object ProviderConfig {
         "footballdata" to "football-data.org",
         "apifootball" to "API-Football",
         "scorebat" to "ScoreBat",
-        // The Sokoul server (Mainapi): its address, and the access key it gives. On the PC that runs it, the defaults below are enough.
-        "mainapi_url" to "Sokoul server address",
-        "mainapi" to "Sokoul server key",
     )
-
-    /** Where the Sokoul server is when no address was typed: this PC. A TV needs the PC's address on the network. */
-    const val MAINAPI_DEFAULT_URL = "http://127.0.0.1:25565"
 
     /** Remplaçable dans les tests. */
     internal var builtIn: () -> Map<String, String> = { DesktopKeys.all }
@@ -65,7 +59,7 @@ object ProviderConfig {
 
     fun setSokoulServerUrl(db: DesktopDb, value: String?) = setKey(db, SOKOUL_SERVER_SETTING, value?.trim()?.trimEnd('/'))
 
-    /** Optional AniProject-compatible backend; kept separate from Sokoul Mainapi's unrelated routes. */
+    /** Optional AniProject-compatible backend, the owner's own deployment. */
     fun animeBackendUrl(db: DesktopDb): String? = db.setting(settingKey(ANIME_BACKEND_SETTING))?.trim()?.takeIf { it.isNotEmpty() }
 
     fun setAnimeBackendUrl(db: DesktopDb, value: String?) = db.putSetting(settingKey(ANIME_BACKEND_SETTING), value?.trim()?.trimEnd('/')?.takeIf { it.isNotEmpty() })

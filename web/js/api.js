@@ -168,8 +168,5 @@ export const api = {
   changePassphrase: (current, next) => request('POST', '/api/me/passphrase', { current, next }),
   revokeOtherSessions: () => request('POST', '/api/sessions/revoke-others', {}),
   join: (code, name, passphrase, deviceName) => request('POST', '/api/auth/join', { code, name, passphrase, deviceName }, { auth: false }),
-  sportsEvents: (opts) => request('GET', '/api/sports/events', undefined, opts),
   sportsScores: (opts) => request('GET', '/api/sports/scores', undefined, opts),
-  sportsServers: (id, opts) => request('GET', `/api/sports/events/${enc(id)}/servers`, undefined, opts),
-  startSport: (id, serverKey, opts) => request('POST', `/api/sports/events/${enc(id)}/start`, { serverKey }, opts),
 };

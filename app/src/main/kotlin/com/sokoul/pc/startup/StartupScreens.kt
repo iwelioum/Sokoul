@@ -169,7 +169,7 @@ fun SetupScreen(controller: SetupController, onDone: () -> Unit, onLater: (() ->
                 controller,
             )
             Label(
-                com.sokoul.pc.data.L("Use your deployed website backend address. Sokoul's Mainapi address is separate.", "Saisissez l'adresse du backend du site déployé. Le serveur Mainapi de Sokoul est distinct.").text(),
+                com.sokoul.pc.data.L("Use your deployed website backend address.", "Saisissez l'adresse du backend du site déployé.").text(),
                 Type.Body, Palette.Secondary, Modifier.padding(start = 30.dp, end = 30.dp),
             )
         }

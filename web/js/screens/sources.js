@@ -50,7 +50,7 @@ function webSourcesPanel(signal) {
     });
     return h('span.setting-value', select, icon('chevron', 'setting-updown'));
   };
-  const label = (p) => (p.id === 'streamed' ? t('sportsStreams') : p.name);
+  const label = (p) => p.name;
   (async () => {
     try {
       const providers = (await api.providers({ signal })).filter((p) => p.rights === 'unverified_site');

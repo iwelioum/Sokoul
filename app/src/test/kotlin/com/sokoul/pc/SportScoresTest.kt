@@ -44,19 +44,6 @@ class SportScoresTest {
         com.sokoul.pc.live.sport.SportMatch("1", SportLeague.Ligue1, 0, MatchState.Upcoming, null, null, home, away, listOf("beIn Sports"))
 
     @Test
-    fun aMatchFindsItsSokoulServerEventByBothClubs() {
-        val events = listOf(
-            com.sokoul.pc.live.SportsEvent("streamed_a", "Olympique Lyonnais vs Paris FC", "football", false, null),
-            com.sokoul.pc.live.SportsEvent("streamed_b", "Marseille vs Le Mans", "football", true, null),
-            com.sokoul.pc.live.SportsEvent("streamed_c", "Monaco vs Saint-Étienne", "football", false, null),
-        )
-        assertEquals("streamed_b", com.sokoul.pc.live.sport.sokoulEvent(match(team("OLM", "Marseille"), team("MNS", "Le Mans")), events)?.id)
-        // Accents do not matter; one club alone is not enough.
-        assertEquals("streamed_c", com.sokoul.pc.live.sport.sokoulEvent(match(team("ASM", "Monaco"), team("ASSE", "Saint-Etienne")), events)?.id)
-        assertEquals(null, com.sokoul.pc.live.sport.sokoulEvent(match(team("ASM", "Monaco"), team("LIL", "Lille")), events))
-    }
-
-    @Test
     fun broadcasterNamesAreComparedWithoutCaseOrAccents() {
         assertEquals("bein sports 1 hd", com.sokoul.pc.live.sport.sportKey("beIN SPORTS 1 HD"))
         assertTrue(com.sokoul.pc.live.sport.sportKey("beIN SPORTS 1 HD").contains(com.sokoul.pc.live.sport.sportKey("beIn Sports")))

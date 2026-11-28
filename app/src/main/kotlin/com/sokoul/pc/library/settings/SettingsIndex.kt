@@ -78,7 +78,6 @@ object SettingsIndex {
         SettingsEntry(SettingsCategory.SOURCES, "source-iptv", L("TV channels", "Chaînes TV"), YourSources, listOf("iptv", "m3u", "xtream", "subscription", "abonnement", "playlist")),
         SettingsEntry(SettingsCategory.SOURCES, "source-realdebrid", L("Real-Debrid", "Real-Debrid"), YourSources, listOf("debrid", "rd", "premium")),
         SettingsEntry(SettingsCategory.SOURCES, "source-subtitles", L("Subtitle accounts", "Comptes de sous-titres"), YourSources, listOf("opensubtitles", "subdl")),
-        SettingsEntry(SettingsCategory.SOURCES, "source-mainapi", L("Sokoul server", "Serveur Sokoul"), YourSources, listOf("server", "serveur", "address", "adresse")),
 
         SettingsEntry(SettingsCategory.INTERFACE_LANGUAGE, "pref-language", L("Language", "Langue"), aliases = listOf("interface language", "langue de l'interface", "english", "français", "locale")),
 

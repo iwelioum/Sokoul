@@ -21,7 +21,6 @@ import java.util.Properties
  * | `web.dir`           | `SOKOUL_SERVER_WEB_DIR`              | `web/` of the checkout or the install |
  * | `ffmpeg.path`       | `SOKOUL_SERVER_FFMPEG`               | `ffmpeg` on PATH, if any      |
  * | `remote.video`      | `SOKOUL_SERVER_REMOTE_VIDEO`         | `false`: no video through the tunnel |
- * | `sports.legacyEnabled` | `SOKOUL_SERVER_SPORTS_LEGACY_ENABLED` | `true` |
  * | `lan.subnets`       | `SOKOUL_SERVER_LAN_SUBNETS`          | every private range, when `lan` is on |
  * | `lan.url`           | `SOKOUL_SERVER_LAN_URL`              | `http://<this PC's home address>:<port>` |
  *
@@ -40,8 +39,6 @@ class ServerConfig(
     val webDir: File? = null,
     /** The ffmpeg program when set (`ffmpeg.path`); otherwise `ffmpeg` is looked for on PATH. */
     val ffmpegPath: String? = null,
-    val sportsBase: String? = "http://127.0.0.1:25565",
-    val sportsAccessKey: String? = null,
     /**
      * Whether video may be relayed to a caller that came through Cloudflare. Off by default: Cloudflare's terms
      * reserve serving video on its network to paid products (docs/security/THREAT_MODEL.md, S10).
@@ -82,9 +79,6 @@ class ServerConfig(
             "vault.keyFile" to "SOKOUL_SERVER_VAULT_KEY_FILE",
             "web.dir" to "SOKOUL_SERVER_WEB_DIR",
             "ffmpeg.path" to "SOKOUL_SERVER_FFMPEG",
-            "sports.base" to "SOKOUL_SERVER_SPORTS_BASE",
-            "sports.accessKey" to "SOKOUL_SERVER_SPORTS_ACCESS_KEY",
-            "sports.legacyEnabled" to "SOKOUL_SERVER_SPORTS_LEGACY_ENABLED",
             "remote.video" to "SOKOUL_SERVER_REMOTE_VIDEO",
             "lan.subnets" to "SOKOUL_SERVER_LAN_SUBNETS",
             "lan.url" to "SOKOUL_SERVER_LAN_URL",
@@ -159,8 +153,6 @@ class ServerConfig(
             val subnets = value("lan.subnets")?.let(Cidr::parseList).orEmpty()
             return ServerConfig(
                 port, bind, lan, dataDir, access, configFile, vaultKeyFile.absoluteFile, webDir, value("ffmpeg.path"),
-                sportsBase = if (flag("sports.legacyEnabled") != false) value("sports.base") ?: "http://127.0.0.1:25565" else null,
-                sportsAccessKey = value("sports.accessKey"),
                 remoteVideo = flag("remote.video") ?: false,
                 lanSubnets = subnets,
                 lanUrl = if (!lan) null else value("lan.url")?.trimEnd('/')

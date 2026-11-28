@@ -1,24 +1,14 @@
 package com.sokoul.pc.playback.sources
-import com.sokoul.pc.playback.ui.label
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.*
-import okhttp3.*
+import com.sokoul.iptv.data.debrid.RdException
+import com.sokoul.iptv.data.debrid.RealDebridApi
+import kotlinx.coroutines.CancellationException
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.RequestBody.Companion.toRequestBody
-import java.io.IOException
 import java.net.InetAddress
-import java.util.concurrent.TimeUnit
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 
 enum class HostDebridProvider(val id: String, val label: String) {
-    DEEPBRID("deepbrid", "Deepbrid"), REALDEBRID("realdebrid", "Real-Debrid"),
-    BESTDEBRID("bestdebrid", "BestDebrid"), DEBRIDR("debridr", "DebridR"),
+    REALDEBRID("realdebrid", "Real-Debrid"),
 }
-enum class DebridToolFailure { Configuration, InvalidLink, VipRequired, Unavailable, ProviderRefused }
+enum class DebridToolFailure { Configuration, InvalidLink, Unavailable, ProviderRefused }
 class DebridToolException(val reason: DebridToolFailure) : Exception(reason.name)
 data class DebridToolResult(val link: String, val filename: String, val filesize: Long, val host: String, val provider: HostDebridProvider) {
     val playable: Boolean get() = listOf(filename, link.substringBefore('?')).any {
@@ -26,99 +16,35 @@ data class DebridToolResult(val link: String, val filename: String, val filesize
     }
 }
 
-/** The reference host-link utility. It does not create torrent-library accounts or infer title identities. */
-class DebridToolsService(http: OkHttpClient, private val baseUrl: () -> String?, private val accessKey: () -> String?) {
-    // URLs can contain short-lived signatures or the BestDebrid key. No request logger receives these calls.
-    private val client = http.newBuilder().apply { interceptors().clear(); networkInterceptors().clear() }
-        .followRedirects(false).followSslRedirects(false).callTimeout(60, TimeUnit.SECONDS).build()
-    private val json = Json { ignoreUnknownKeys = true }
-    private var enabled: Set<HostDebridProvider> = emptySet()
+/**
+ * The host-link utility: a public file-host link unlocked with the user's own Real-Debrid key, by the app itself. It
+ * does not create accounts or infer title identities.
+ */
+class DebridToolsService(private val realDebrid: RealDebridApi, private val hasKey: () -> Boolean) {
+    /** The services this device can unlock with: Real-Debrid once its key is set. */
+    fun providers(): List<HostDebridProvider> =
+        if (hasKey()) listOf(HostDebridProvider.REALDEBRID) else fail(DebridToolFailure.Configuration)
 
-    suspend fun providers(): List<HostDebridProvider> {
-        val payload = call(server("/api/media/debrid/providers")) as? JsonObject ?: fail(DebridToolFailure.Unavailable)
-        if (payload.text("status") != "success") fail(DebridToolFailure.Unavailable)
-        val ids = (payload["providers"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
-        return HostDebridProvider.entries.filter { it.id in ids }.also { enabled = it.toSet() }
-    }
-
-    suspend fun unlock(link: String, provider: HostDebridProvider, password: String = ""): DebridToolResult {
+    suspend fun unlock(link: String, provider: HostDebridProvider = HostDebridProvider.REALDEBRID): DebridToolResult {
         val input = link.trim()
         if (!publicLink(input)) fail(DebridToolFailure.InvalidLink)
-        if (provider !in enabled) fail(DebridToolFailure.ProviderRefused)
-        if (password.length > 1024) fail(DebridToolFailure.InvalidLink)
-        if (provider == HostDebridProvider.BESTDEBRID) {
-            val keyPayload = call(server("/api/debrid/bestdebrid-key")) as? JsonObject ?: fail(DebridToolFailure.Unavailable)
-            val key = keyPayload.text("apiKey")?.takeIf { it.isNotBlank() && it.length <= 4096 } ?: fail(DebridToolFailure.Unavailable)
-            val url = "https://bestdebrid.com/api/v1/generateLink".toHttpUrlOrNull()!!.newBuilder()
-                .addQueryParameter("auth", key).addQueryParameter("link", input).build()
-            val candidate = bestCandidate(call(Request.Builder().url(url).header("Cache-Control", "no-store").build()))
-                ?: fail(DebridToolFailure.ProviderRefused)
-            val original = candidate.text("original_link")
-            val direct = candidate.text("link")?.takeUnless { it == input || it == original }
-                ?: candidate.text("download") ?: candidate.text("streammp4") ?: fail(DebridToolFailure.ProviderRefused)
-            return result(candidate, direct, provider)
+        if (!hasKey()) fail(DebridToolFailure.Configuration)
+        val unlocked = try {
+            realDebrid.unrestrict(input)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: RdException) {
+            fail(if (error.code in 400..499) DebridToolFailure.ProviderRefused else DebridToolFailure.Unavailable)
+        } catch (_: Exception) {
+            fail(DebridToolFailure.Unavailable)
         }
-        val body = buildJsonObject { put("link", input); put("provider", provider.id); put("password", password) }
-        val request = server("/api/media/debrid/unlock").newBuilder()
-            .post(body.toString().toRequestBody("application/json".toMediaType())).build()
-        val payload = call(request) as? JsonObject ?: fail(DebridToolFailure.Unavailable)
-        if (payload.text("status") != "success") fail(DebridToolFailure.ProviderRefused)
-        val data = payload["data"] as? JsonObject ?: fail(DebridToolFailure.ProviderRefused)
-        return result(data, data.text("link") ?: fail(DebridToolFailure.ProviderRefused), provider)
-    }
-
-    private fun result(data: JsonObject, direct: String, provider: HostDebridProvider): DebridToolResult {
-        if (!publicLink(direct)) fail(DebridToolFailure.ProviderRefused)
-        val filename = (data.text("filename") ?: direct.toHttpUrlOrNull()?.pathSegments?.lastOrNull().orEmpty())
-            .filterNot(Char::isISOControl).take(512)
-        return DebridToolResult(direct, filename, (data["filesize"] as? JsonPrimitive)?.longOrNull?.coerceAtLeast(0) ?: 0,
-            (data.text("host") ?: data.text("hoster") ?: direct.toHttpUrlOrNull()?.host.orEmpty()).take(128), provider)
-    }
-
-    private fun server(path: String): Request {
-        val base = baseUrl()?.trim()?.trimEnd('/')?.toHttpUrlOrNull() ?: fail(DebridToolFailure.Configuration)
-        if (base.username.isNotEmpty() || base.password.isNotEmpty() || base.query != null || base.fragment != null) fail(DebridToolFailure.Configuration)
-        val key = accessKey()?.takeIf { it.isNotBlank() && it.none { c -> c == '\r' || c == '\n' } } ?: fail(DebridToolFailure.Configuration)
-        return Request.Builder().url(base.toString().trimEnd('/') + path).header("x-access-key", key).header("Cache-Control", "no-store").build()
-    }
-
-    private suspend fun call(request: Request): JsonElement {
-        val response = suspendCancellableCoroutine<Response> { continuation ->
-            val call = client.newCall(request)
-            continuation.invokeOnCancellation { call.cancel() }
-            call.enqueue(object : Callback {
-                override fun onFailure(call: Call, e: IOException) { if (continuation.isActive) continuation.resumeWithException(DebridToolException(DebridToolFailure.Unavailable)) }
-                override fun onResponse(call: Call, response: Response) { continuation.resume(response) { _, _, _ -> response.close() } }
-            })
-        }
-        return withContext(Dispatchers.IO) { response.use {
-            if (it.code == 401 || it.code == 403) fail(DebridToolFailure.VipRequired)
-            if (!it.isSuccessful) fail(if (it.code in 400..499) DebridToolFailure.ProviderRefused else DebridToolFailure.Unavailable)
-            val bytes = it.body?.byteStream()?.use { body ->
-                val output = java.io.ByteArrayOutputStream()
-                val buffer = ByteArray(8192)
-                while (output.size() <= 2 * 1024 * 1024) {
-                    val read = body.read(buffer)
-                    if (read < 0) break
-                    output.write(buffer, 0, read)
-                }
-                output.toByteArray()
-            } ?: fail(DebridToolFailure.Unavailable)
-            if (bytes.size > 2 * 1024 * 1024) fail(DebridToolFailure.Unavailable)
-            try { json.parseToJsonElement(bytes.toString(Charsets.UTF_8)) } catch (_: Exception) { fail(DebridToolFailure.Unavailable) }
-        } }
+        if (!publicLink(unlocked.url)) fail(DebridToolFailure.ProviderRefused)
+        val url = unlocked.url.toHttpUrlOrNull()
+        val filename = unlocked.filename.ifBlank { url?.pathSegments?.lastOrNull().orEmpty() }.filterNot(Char::isISOControl).take(512)
+        return DebridToolResult(unlocked.url, filename, unlocked.bytes.coerceAtLeast(0), url?.host.orEmpty().take(128), provider)
     }
 
     companion object {
-        internal fun bestCandidate(payload: JsonElement): JsonObject? = when (payload) {
-            is JsonArray -> payload.filterIsInstance<JsonObject>().firstOrNull()
-            is JsonObject -> when (val data = payload["data"]) {
-                is JsonArray -> data.filterIsInstance<JsonObject>().firstOrNull()
-                is JsonObject -> data
-                else -> payload
-            }
-            else -> null
-        }
         private fun fail(reason: DebridToolFailure): Nothing = throw DebridToolException(reason)
         internal fun publicLink(value: String): Boolean {
             if (value.length > 8192 || value.any { it.isWhitespace() || it.isISOControl() }) return false
@@ -138,5 +64,3 @@ class DebridToolsService(http: OkHttpClient, private val baseUrl: () -> String?,
         }
     }
 }
-
-private fun JsonObject.text(key: String): String? = (get(key) as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }

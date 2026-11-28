@@ -44,8 +44,6 @@ object Copy {
     val debridBenefit get() = L("Films and series in high quality", "Des films et séries en haute qualité").text()
     val subtitlesTitle get() = L("Subtitles", "Sous-titres").text()
     val subtitlesBenefit get() = L("French and English subtitles for everything you watch", "Des sous-titres en français et en anglais pour tout ce que vous regardez").text()
-    val serverTitle get() = L("Sokoul server", "Serveur Sokoul").text()
-    val serverBenefit get() = L("More web and anime sources, from the PC that runs it", "Plus de sources web et d'anime, depuis le PC qui le fait tourner").text()
     val advancedTitle get() = L("Expert keys", "Clés expertes").text()
     val advancedBenefit get() = L("Your own keys for ratings, artwork and recommendations", "Vos propres clés pour les notes, les visuels et les recommandations").text()
 
@@ -151,19 +149,6 @@ object Copy {
     val benefitEpisodes = L("Episode lists and air dates", "Listes d'épisodes et dates de diffusion")
     val benefitWhere = L("Where else a title can be watched", "Où regarder un titre ailleurs")
     val benefitSimilar = L("Recommendations from what you like", "Recommandations selon vos goûts")
-
-    // Server sheet
-    val serverLead get() = L(
-        "On the PC that runs the Sokoul server, its address is shown in its window. Example: 192.168.1.20",
-        "Sur le PC qui fait tourner le serveur Sokoul, son adresse est affichée dans sa fenêtre. Exemple : 192.168.1.20",
-    ).text()
-    val serverField get() = L("PC address", "Adresse du PC").text()
-    val serverKeyField get() = L("Access key (if asked)", "Clé d'accès (si demandée)").text()
-    val sokoulUnreachable get() = L(
-        "No Sokoul server answers at this address. Check that the PC is on and on the same Wi-Fi.",
-        "Aucun serveur Sokoul ne répond à cette adresse. Vérifiez que le PC est allumé et sur le même Wi-Fi.",
-    ).text()
-    fun serverSummary(url: String) = L("Connected to ", "Connecté à ").text() + url.substringAfter("://").substringBefore('/')
 
     // Preferences
     val prefsTitle get() = L("How do you like to watch?", "Comment aimez-vous regarder ?").text()

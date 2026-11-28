@@ -117,14 +117,6 @@ class ProviderPolicyTest {
         assertFalse(list.contains(""""id":"tmdb","name":"TMDB","kind":"catalogue","rights":"licensed_api","sends":"titles searched, ids, language","terms":"https://www.themoviedb.org/api-terms-of-use","access":"""))
     }
 
-    @Test fun `sports streams follow their entry`() = testApplication {
-        val s = server().also { it.install(this) }
-        val (_, member) = client.ownerAndMember(s)
-        val r = client.getWith("/api/sports/events/1/servers", member)
-        assertEquals(HttpStatusCode.Forbidden, r.status)
-        assertEquals("""{"error":"source_disabled"}""", r.bodyAsText())
-    }
-
     @Test fun `every account reads what it may use, for the apps`() = testApplication {
         val s = server().also { it.install(this) }
         val (owner, member) = client.ownerAndMember(s)

@@ -1,10 +1,7 @@
 package com.sokoul.server
 
 import com.sokoul.credentials.ServiceCheck
-import com.sokoul.iptv.data.net.SportsClient
 import com.sokoul.iptv.data.net.SportScores
-import com.sokoul.iptv.data.net.SportsFailure
-import com.sokoul.iptv.data.net.SportsResult
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.server.http.content.LocalFileContent
@@ -108,8 +105,6 @@ class Services(
     remuxer: Remuxer = Remuxer(null),
     /** Tests only: lets the relay reach a MockWebServer on loopback. */
     relayAllowPrivate: Boolean = false,
-    sportsBase: String? = "http://127.0.0.1:25565",
-    sportsKey: String? = null,
 ) {
     val accounts = Accounts(db, hasher, nowMillis)
     val sessions = SessionStore(db, nowMillis)
@@ -171,7 +166,6 @@ class Services(
     val playback = Playback(catalog, tmdb, sourceFactory, hostFor, relay, nowMillis, debrid = debrid, policy = providers, usage = providerUsage)
     val subtitles = WebSubtitles(serviceHttp, { userId, service -> keyFor(userId, service) }, nowMillis)
     val live = LiveTv(upstreamHttp, { userId -> keyFor(userId, "iptv") }, relay, nowMillis, relayAllowPrivate)
-    val sports = SportsClient(upstreamHttp, { sportsBase }, { sportsKey })
     val sportScores = SportScores(serviceHttp.newBuilder().callTimeout(8, TimeUnit.SECONDS).build())
 }
 
@@ -425,15 +419,8 @@ private fun ApplicationCall.page(): Int = request.queryParameters["page"]?.let {
     it.toIntOrNull()?.takeIf { number -> number in 1..500 } ?: throw ApiError(400, "invalid_page")
 } ?: 1
 
-@Serializable private data class SportsStartRequest(val serverKey: String)
 @Serializable private data class GuideRequest(val ids: List<String>)
 private val CHANNEL_ID = Regex("[A-Za-z0-9_-]{1,64}")
-
-private fun <T : Any> SportsResult<T>.available(): T = value ?: throw when (failure) {
-    SportsFailure.VipRequired -> ApiError(403, "sports_access_required")
-    SportsFailure.InvalidResponse -> ApiError(404, "not_found")
-    else -> ApiError(502, "sports_unavailable")
-}
 
 private fun Route.liveRoutes(services: Services) {
     get("/live/channels") {
@@ -486,24 +473,8 @@ private fun Route.liveRoutes(services: Services) {
         if (!io { services.relay.stopLive(session.sessionId, id) }) throw ApiError(404, "not_found")
         call.respond(HttpStatusCode.NoContent)
     }
-    get("/sports/events") {
-        call.respond(services.sports.events().available())
-    }
     get("/sports/scores") {
         call.respond(services.sportScores.matches().sortedBy { it.start }.map { it.webScore() })
-    }
-    get("/sports/events/{id}/servers") {
-        call.requireProvider(services, Providers.SPORTS)
-        call.respond(services.sports.servers(call.parameters["id"].orEmpty()).available())
-    }
-    post("/sports/events/{id}/start") {
-        call.requireProvider(services, Providers.SPORTS)
-        services.startLimiter.check("user:" + call.session.userId)
-        val body = call.receive<SportsStartRequest>()
-        val url = services.sports.resolve(call.parameters["id"].orEmpty(), body.serverKey).available()
-        call.respond(services.relay.register(call.session.sessionId, ResolvedMedia(
-            url, hls = true, headers = emptyMap(), live = true, sportsProxy = true,
-        )))
     }
 }
 
@@ -907,7 +878,7 @@ fun defaultUpstreamHttp(): OkHttpClient = OkHttpClient.Builder()
 
 /** Routes that start a stream or carry its bytes. */
 private val VIDEO_PATH = Regex(
-    "^/api/(stream/.*|play/start|live/start|live/replay/start|live/vod/[^/]+/start|sports/events/[^/]+/start)$",
+    "^/api/(stream/.*|play/start|live/start|live/replay/start|live/vod/[^/]+/start)$",
 )
 
 internal fun isVideoPath(path: String): Boolean = VIDEO_PATH.matches(path)

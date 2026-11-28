@@ -88,7 +88,7 @@ import kotlinx.coroutines.launch
 /** The short side of a tablet counts this many dp in the first launch, whatever the orientation. */
 private const val TABLET_SHORT_SIDE = 1200f
 
-internal enum class Sheet { Iptv, RealDebrid, Subtitles, Server, Advanced }
+internal enum class Sheet { Iptv, RealDebrid, Subtitles, Advanced }
 
 /**
  * The first launch on a touch tablet: Welcome → Sources → Viewing → Ready. Landscape keeps the steps in a column on
@@ -347,7 +347,6 @@ private val Cards = listOf(
     SourceCard(SourceKind.Iptv, Sheet.Iptv, Icons.Rounded.LiveTv, Color(0xFF6CB4FF), { Copy.iptvTitle }, { Copy.iptvBenefit }),
     SourceCard(SourceKind.RealDebrid, Sheet.RealDebrid, Icons.Rounded.Movie, Color(0xFFFFB86B), { Copy.debridTitle }, { Copy.debridBenefit }),
     SourceCard(SourceKind.Subtitles, Sheet.Subtitles, Icons.Rounded.ClosedCaption, Color(0xFFB79CFF), { Copy.subtitlesTitle }, { Copy.subtitlesBenefit }),
-    SourceCard(SourceKind.Server, Sheet.Server, Icons.Rounded.Dns, Color(0xFF7BE3A0), { Copy.serverTitle }, { Copy.serverBenefit }),
     SourceCard(SourceKind.Advanced, Sheet.Advanced, Icons.Rounded.Key, Color(0xFFC9C9CF), { Copy.advancedTitle }, { Copy.advancedBenefit }),
 )
 
@@ -498,7 +497,6 @@ internal fun SourceSheetBody(sheet: Sheet, model: OnboardingModel, onClose: () -
         Sheet.Iptv -> IptvSheet(model, onClose)
         Sheet.RealDebrid -> DebridSheet(model, onClose)
         Sheet.Subtitles -> KeysSheet(model, if (model.sources[SourceKind.Subtitles]?.status == SourceStatus.Ready) Copy.subtitlesLead else Copy.subtitlesNeedKey, listOf("opensubtitles" to "OpenSubtitles", "subdl" to "Subdl"), SourceKind.Subtitles)
-        Sheet.Server -> ServerSheet(model, onClose)
         Sheet.Advanced -> KeysSheet(
             model, Copy.advancedLead,
             OnboardingModel.ADVANCED_KEYS.map { it.id to "${it.benefit.text()} · ${it.provider}" },
@@ -605,22 +603,6 @@ private fun DeviceCodePanel(link: DeviceLink.Waiting) {
             }
         }
     }
-}
-
-@Composable
-internal fun ServerSheet(model: OnboardingModel, onClose: () -> Unit) {
-    val scope = rememberCoroutineScope()
-    var address by remember { mutableStateOf("") }
-    var key by remember { mutableStateOf("") }
-    val view = model.sources[SourceKind.Server]
-    Label(Copy.serverLead, OnbType.Body, Soft)
-    TouchField(Copy.serverField, address, { address = it }, hint = "192.168.1.20", error = view?.status == SourceStatus.Problem)
-    TouchField(Copy.serverKeyField, key, { key = it }, secret = true, imeAction = ImeAction.Done, onDone = {
-        scope.launch { if (model.saveServer(address, key)) onClose() }
-    })
-    if (view?.status == SourceStatus.Problem) view.problem?.let { ProblemNote(it) }
-    if (view?.status == SourceStatus.Ready) view.summary?.let { ReadyNote(it) }
-    PrimaryButton(Copy.checkAndSave, { scope.launch { if (model.saveServer(address, key)) onClose() } }, Modifier.fillMaxWidth(), busy = view?.status == SourceStatus.Checking)
 }
 
 @Composable

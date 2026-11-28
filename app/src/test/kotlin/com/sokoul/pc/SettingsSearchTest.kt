@@ -92,7 +92,7 @@ class SettingsSearchTest {
                     FocusRequester(), prefs, onCredentials = {}, onProfiles = {},
                     hooks = SettingsHooks(
                         onDebridTools = {}, menu = listOf("home" to "Home"), liveTv = live, onTvPanel = {},
-                        sourceCards = { listOf("iptv", "realdebrid", "subtitles", "mainapi").map { com.sokoul.pc.library.SourceRowInfo(it, it, "") } },
+                        sourceCards = { listOf("iptv", "realdebrid", "subtitles").map { com.sokoul.pc.library.SourceRowInfo(it, it, "") } },
                         onSource = {},
                     ),
                 )

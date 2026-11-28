@@ -875,7 +875,6 @@ USB storage	Armazenamento USB
 Use 4–8 digits and unlock before changing an existing PIN.	Use de 4 a 8 dígitos e desbloqueie antes de alterar um PIN existente.
 Use a unique name from 1 to 40 characters.	Use um nome único de 1 a 40 caracteres.
 Use for zapping	Usar para zapear
-Use your deployed website backend address. Sokoul's Mainapi address is separate.	Use o endereço do backend do seu site publicado. O endereço Mainapi do Sokoul é separado.
 Username	Usuário
 Uses the provider connection and recording storage	Usa a conexão do provedor e o armazenamento das gravações
 Version %d of %d	Versão %d de %d

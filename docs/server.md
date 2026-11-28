@@ -37,9 +37,6 @@ file means every setting takes its default. Environment variables override the f
 | `vault.keyFile` | `SOKOUL_SERVER_VAULT_KEY_FILE` | `vault.key` next to the config file | The credentials vault's master key (see Credentials vault) |
 | `web.dir` | `SOKOUL_SERVER_WEB_DIR` | `web/` of the checkout or beside the install | The web client's files (see Web client API) |
 | `ffmpeg.path` | `SOKOUL_SERVER_FFMPEG` | `ffmpeg` on the `PATH` | Remux for Safari; without it MKV/AC3 files are relayed as they are |
-| `sports.base` | `SOKOUL_SERVER_SPORTS_BASE` | `http://127.0.0.1:25565` | Mainapi for the Sport page |
-| `sports.accessKey` | `SOKOUL_SERVER_SPORTS_ACCESS_KEY` | unset | Mainapi access key for native sports streams |
-| `sports.legacyEnabled` | `SOKOUL_SERVER_SPORTS_LEGACY_ENABLED` | `true` | Set to `false` to disable the Mainapi sports upstream. Native default is `true`. |
 | SwiftFlow | `SOKOUL_SWIFTFLOW_BASE_URL`, `SOKOUL_SWIFTFLOW_API_KEY` | unset | Optional partner API access for the server's SwiftFlow film and series adapter. Keep the key in the server process environment. |
 | J1F | `SOKOUL_J1F_BASE_URL` | `https://1jour1film1126.shop` | Optional current WordPress site address. Requests use the normal HTTP client and return unavailable if the site blocks them. |
 | `remote.video` | `SOKOUL_SERVER_REMOTE_VIDEO` | `false` | `true`: relay video to callers that came through Cloudflare. Off by default: Cloudflare's terms reserve video on its network to paid products, and a refused call answers `403 remote_video_off` |
@@ -414,9 +411,8 @@ Without a TMDB key in the caller's vault, or when TMDB refuses the stored one, e
 - Raw MPEG-TS from IPTV is converted to H.264/AAC HLS when ffmpeg is installed. The server reads the provider
   with its own HTTP client and feeds ffmpeg through a pipe. Closing the player revokes the stream with
   `DELETE /api/live/stream/{id}`, and an idle converter is retired automatically.
-- `GET /api/sports/events` and `GET /api/sports/events/{id}/servers` use the same Mainapi as the PC app.
-  `POST /api/sports/events/{id}/start` with `{"serverKey":"…"}` needs the configured Mainapi access key. The relay
-  follows the signed media on Mainapi's configured host and port. Sports IPTV channels are listed separately.
+- Sports streams come from the user's IPTV channels only: the Streamed catalogue the old backend read has closed
+  (500 on 2026-11-28), and its routes were removed.
 - `GET /api/sports/scores` lists the schedule and scores of the leagues followed by the PC app, using its shared
   scoreboard client independently of the video providers.
 
