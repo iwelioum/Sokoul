@@ -1,5 +1,7 @@
 package com.sokoul.pc.live.sport
 
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -57,6 +59,7 @@ internal fun SportMatch.eventStatus(): EventStatus = when (state) {
  * shown. Monochrome, as the rest of Sokoul (DESIGN.md).
  */
 @Composable
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 internal fun MatchCenterScreen(
     m: SportMatch,
     engine: SportProviderEngine,
@@ -93,6 +96,8 @@ internal fun MatchCenterScreen(
 
     Box(
         Modifier.fillMaxSize().background(Palette.Background).testTag("match-center")
+            // The page is still underneath: the remote stays on this screen until Back.
+            .focusProperties { exit = { FocusRequester.Cancel } }.focusGroup()
             .onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.Escape) { onClose(); true } else false },
     ) {
         Column(
@@ -133,6 +138,7 @@ internal fun MatchCenterScreen(
                 else -> L("After the match", "Après le match").text()
             },
             null, Modifier.align(Alignment.CenterEnd).padding(end = 60.dp).testTag("match-center-panel"), width = 860.dp, height = 900.dp,
+            modal = false,
         ) {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (status != EventStatus.Finished) Channels(ranked, onChannel, onChooseChannel)
