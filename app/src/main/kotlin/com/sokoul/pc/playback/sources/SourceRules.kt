@@ -105,22 +105,14 @@ object SourceRules {
     }
 
     /** Rank of a picture on this device, lower first. A format it cannot show comes after plain SDR. */
-    fun pictureRank(hdr: HdrFormat?, caps: DeviceCaps): Int = when (hdr) {
-        // A Dolby Vision file where DV does not play: after HDR10, as a profile 5 file has no HDR10 base to fall back on.
-        HdrFormat.DOLBY_VISION -> if (caps.dolbyVision) 0 else 4
-        HdrFormat.HDR10 -> if (caps.hdr10) 1 else 3
-        null -> 2
-    }
+    fun pictureRank(hdr: HdrFormat?, caps: DeviceCaps): Int = QualityPolicy.pictureRank(hdr, caps)
 
     /**
      * What a sharpness is worth on this device. A 4K file it cannot decode is a last resort, ranked with the SD ones.
      * A 4K it decodes stays 4K even on a smaller screen: the owner wants it, and a 4K Blu-ray scaled down looks better
      * than a 1080p WEB (Google TV Streamer on a 720p set started a 1080p, 2026-11-23).
      */
-    fun usefulQuality(q: VideoQuality?, caps: DeviceCaps): VideoQuality? = when {
-        q == VideoQuality.UHD_4K && !caps.decodes4k -> VideoQuality.SD
-        else -> q
-    }
+    fun usefulQuality(q: VideoQuality?, caps: DeviceCaps): VideoQuality? = QualityPolicy.usefulQuality(q, caps)
 
     /** Only stable identities prove duplicates; matching size and picture metadata do not. */
     fun dedupe(versions: List<PlayVersion>): List<PlayVersion> {

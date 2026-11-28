@@ -960,7 +960,10 @@ class PlaybackTest {
     @Test
     fun limits_send_a_version_to_the_end_without_removing_it() {
         val all = listOf(v("big", AudioLanguage.VF, VideoQuality.UHD_4K, size = 60_000_000_000), v("ok", AudioLanguage.VF, VideoQuality.FHD_1080, size = 8_000_000_000))
-        assertEquals(listOf("ok", "big"), VersionRanking.rank(all, PlaybackPrefs(maxSize = MaxSize.G25), true).map { it.key })
+        // The size limit orders versions of one sharpness only: a 60 GB 4K stays before a 1080p (QualityPolicy).
+        assertEquals(listOf("big", "ok"), VersionRanking.rank(all, PlaybackPrefs(maxSize = MaxSize.G25), true).map { it.key })
+        val small4k = v("small", AudioLanguage.VF, VideoQuality.UHD_4K, size = 15_000_000_000)
+        assertEquals(listOf("small", "big", "ok"), VersionRanking.rank(all + small4k, PlaybackPrefs(maxSize = MaxSize.G25), true).map { it.key })
         assertEquals("ok", VersionRanking.rank(all, PlaybackPrefs(maxQuality = MaxQuality.P1080, maxSize = MaxSize.None), true).first().key)
     }
 
