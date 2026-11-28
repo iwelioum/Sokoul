@@ -19,14 +19,18 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-@Serializable enum class SportKind { Football, Basketball }
+@Serializable enum class SportKind { Football, Basketball, Rugby }
 
 /** The competitions the Sport page follows, by their ESPN path. */
 /**
  * The competitions the Sport page follows, by their ESPN path, with the channels that usually show them in France:
  * ESPN's own broadcasters are American ("USA Net"), and asked for France it names none (2026-11-23).
  */
-@Serializable enum class SportLeague(val path: String, val label: String, val kind: SportKind, val frenchChannels: List<String>) {
+@Serializable enum class SportLeague(
+    val path: String, val label: String, val kind: SportKind, val frenchChannels: List<String>,
+    /** Followed until the viewer chooses; the others are offered in the page's list. */
+    val byDefault: Boolean = true,
+) {
     Ligue1("soccer/fra.1", "Ligue 1", SportKind.Football, listOf("Ligue 1+", "beIN Sports")),
     Premier("soccer/eng.1", "Premier League", SportKind.Football, listOf("Canal+")),
     Champions("soccer/uefa.champions", "Ligue des champions", SportKind.Football, listOf("Canal+")),
@@ -35,6 +39,27 @@ import java.time.format.DateTimeFormatter
     SerieA("soccer/ita.1", "Serie A", SportKind.Football, listOf("beIN Sports")),
     Bundesliga("soccer/ger.1", "Bundesliga", SportKind.Football, listOf("beIN Sports")),
     Nba("basketball/nba", "NBA", SportKind.Basketball, listOf("beIN Sports")),
+    // No usual French channel is stated for these: none was checked, so none is claimed.
+    Ligue2("soccer/fra.2", "Ligue 2", SportKind.Football, emptyList(), byDefault = false),
+    CoupeDeFrance("soccer/fra.coupe_de_france", "Coupe de France", SportKind.Football, emptyList(), byDefault = false),
+    Conference("soccer/uefa.europa.conf", "Ligue Conférence", SportKind.Football, emptyList(), byDefault = false),
+    Nations("soccer/uefa.nations", "Ligue des nations", SportKind.Football, emptyList(), byDefault = false),
+    Portugal("soccer/por.1", "Liga Portugal", SportKind.Football, emptyList(), byDefault = false),
+    Top14("rugby/270559", "Top 14", SportKind.Rugby, emptyList(), byDefault = false);
+
+    companion object {
+        /** The followed competitions as stored ("Ligue1,Top14"); nothing stored, or nothing known, gives the defaults. */
+        fun followed(stored: String?): List<SportLeague> {
+            val names = stored?.split(',')?.map { it.trim() }?.toSet().orEmpty()
+            return entries.filter { it.name in names }.ifEmpty { entries.filter { it.byDefault } }
+        }
+
+        /** [league] added to or removed from [current]; the last one cannot be removed. */
+        fun toggled(current: List<SportLeague>, league: SportLeague): List<SportLeague> {
+            val next = if (league in current) current - league else current + league
+            return entries.filter { it in next }.ifEmpty { current }
+        }
+    }
 }
 
 @Serializable enum class MatchState { Upcoming, Live, Finished, Off }
@@ -117,10 +142,13 @@ object SportScoresParse {
 
 /** The matches of the followed leagues from yesterday to the day after tomorrow, kept a minute. */
 class SportScores(private val http: OkHttpClient) {
-    @Volatile private var kept: Pair<Long, List<SportMatch>>? = null
+    private class Kept(val at: Long, val leagues: List<SportLeague>, val matches: List<SportMatch>)
+    @Volatile private var kept: Kept? = null
 
-    suspend fun matches(force: Boolean = false, now: Long = System.currentTimeMillis()): List<SportMatch> {
-        kept?.takeIf { !force && now - it.first < KEEP_MS }?.let { return it.second }
+    suspend fun matches(
+        force: Boolean = false, now: Long = System.currentTimeMillis(), leagues: List<SportLeague> = SportLeague.followed(null),
+    ): List<SportMatch> {
+        kept?.takeIf { !force && it.leagues == leagues && now - it.at < KEEP_MS }?.let { return it.matches }
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
         val f = DateTimeFormatter.BASIC_ISO_DATE
@@ -128,14 +156,14 @@ class SportScores(private val http: OkHttpClient) {
         val days = (-1L..2L).map { today.plusDays(it).format(f) }
         val all = withContext(Dispatchers.IO) {
             coroutineScope {
-                SportLeague.entries.flatMap { league -> days.map { league to it } }.map { (league, day) ->
+                leagues.flatMap { league -> days.map { league to it } }.map { (league, day) ->
                     async {
                         try {
                             val url = "https://site.api.espn.com/apis/site/v2/sports/${league.path}/scoreboard?dates=$day&region=fr&lang=fr"
                             http.newCall(Request.Builder().url(url).header("User-Agent", "Mozilla/5.0").build()).await().use { r ->
                                 if (r.isSuccessful) SportScoresParse.matches(r.body.string(), league).map { m ->
                                     // No broadcaster named for France: the league's usual French channels.
-                                    if (m.broadcasts.isEmpty()) m.copy(broadcasts = league.frenchChannels, usualBroadcasts = true) else m
+                                    if (m.broadcasts.isEmpty() && league.frenchChannels.isNotEmpty()) m.copy(broadcasts = league.frenchChannels, usualBroadcasts = true) else m
                                 } else emptyList()
                             }
                         } catch (cancelled: CancellationException) {
@@ -147,7 +175,7 @@ class SportScores(private val http: OkHttpClient) {
                 }.awaitAll().flatten().distinctBy { it.league to it.id }
             }
         }
-        if (all.isNotEmpty()) kept = now to all
+        if (all.isNotEmpty()) kept = Kept(now, leagues, all)
         return all
     }
 

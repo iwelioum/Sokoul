@@ -1,5 +1,6 @@
 package com.sokoul.pc.live.sport
 
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -92,9 +93,14 @@ internal fun SportHome(
     }
     var refresh by remember { mutableIntStateOf(0) }
     var updatedAt by remember { mutableStateOf<Long?>(null) }
-    val matches by produceState<List<SportMatch>?>(null, refresh, profile.id) {
+    // The competitions this profile follows, chosen in the page's list.
+    val followedKey = "sport.leagues.${profile.id}"
+    var followed by remember(profile.id) { mutableStateOf(SportLeague.followed(deps.db.setting(followedKey))) }
+    var choosing by remember(profile.id) { mutableStateOf(false) }
+    val chooseFocus = remember { FocusRequester() }
+    val matches by produceState<List<SportMatch>?>(null, refresh, profile.id, followed) {
         if (profile.kids) { value = emptyList(); return@produceState }
-        value = scores.matches(force = refresh > 0)
+        value = scores.matches(force = refresh > 0, leagues = followed)
         updatedAt = System.currentTimeMillis()
     }
     val channels by produceState(emptyList<SportChannel>(), profile.id, refresh) {
@@ -170,6 +176,7 @@ internal fun SportHome(
                     item("filters") {
                         FilterRow(kind, league, updatedAt, Modifier.focusProperties { if (tab != null && heroes.isEmpty()) up = tab },
                             onKind = { kind = it; league = null }, onLeague = { league = null }, onRefresh = { refresh++ },
+                            rugby = followed.any { it.kind == SportKind.Rugby }, chooseFocus = chooseFocus, onChoose = { choosing = true },
                             firstRequester = if (heroes.isEmpty()) first else null)
                     }
                     if (live.isNotEmpty()) item("live") { MatchRow(L("Live", "En direct").text(), "live", live, returnTo, returnFocus, openMatch) }
@@ -228,6 +235,19 @@ internal fun SportHome(
                 },
             )
         }
+        if (choosing) LeagueChooser(followed, onToggle = { l ->
+            followed = SportLeague.toggled(followed, l)
+            deps.db.putSetting(followedKey, followed.joinToString(",") { it.name })
+            // A filter on what is no longer followed would show an empty page.
+            if (league != null && league !in followed) league = null
+            if (kind != null && followed.none { it.kind == kind }) kind = null
+        }, onClose = {
+            choosing = false
+            scope.launch {
+                androidx.compose.runtime.withFrameNanos { }
+                runCatching { chooseFocus.requestFocus() }
+            }
+        })
         watching?.let { m ->
             WhereToWatch(deps, m, source, channels, onClose = { watching = null }, onChannel = { watching = null; opened = null; playChannel(it) }) { id, stream, title ->
                 onPlay(id, stream, title, m.home.logo) { deps.profiles.current.id == profile.id && !deps.profiles.current.kids }
@@ -328,11 +348,29 @@ internal fun statusText(m: SportMatch, now: Long = System.currentTimeMillis()): 
     }
 }
 
+/** The competitions to follow: OK adds or removes one; Back closes. */
+@Composable
+private fun LeagueChooser(followed: List<SportLeague>, onToggle: (SportLeague) -> Unit, onClose: () -> Unit) {
+    Box(
+        Modifier.fillMaxSize().background(Color(0xB3000000))
+            .onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.Escape) { onClose(); true } else false },
+        contentAlignment = Alignment.Center,
+    ) {
+        com.sokoul.pc.ui.TvPanel(L("Competitions", "Compétitions").text(), null, Modifier.testTag("sports-chooser"), width = 720.dp, height = 960.dp) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SportLeague.entries.forEach { l ->
+                    com.sokoul.pc.ui.TvActionRow(l.label, null, Modifier.testTag("sports-follow-${l.name}"), trailing = if (l in followed) "✓" else null) { onToggle(l) }
+                }
+            }
+        }
+    }
+}
+
 private fun broadcastLine(m: SportMatch): String =
     (if (m.usualBroadcasts) L("Usually on ", "Habituellement sur ") else L("On ", "Diffusé sur ")).text() + m.broadcasts.joinToString(", ")
 
 private fun startLine(m: SportMatch): String? = when (m.state) {
-    MatchState.Upcoming, MatchState.Live -> (if (m.league.kind == SportKind.Football) L("Kick-off ", "Coup d'envoi ") else L("Tip-off ", "Début ")).text() + Instant.ofEpochMilli(m.start).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))
+    MatchState.Upcoming, MatchState.Live -> (if (m.league.kind != SportKind.Basketball) L("Kick-off ", "Coup d'envoi ") else L("Tip-off ", "Début ")).text() + Instant.ofEpochMilli(m.start).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))
     else -> null
 }
 
@@ -385,6 +423,7 @@ private fun teamColor(t: SportTeam): Color {
 private fun FilterRow(
     kind: SportKind?, league: SportLeague?, updatedAt: Long?, modifier: Modifier,
     onKind: (SportKind?) -> Unit, onLeague: () -> Unit, onRefresh: () -> Unit, firstRequester: FocusRequester?,
+    rugby: Boolean, chooseFocus: FocusRequester, onChoose: () -> Unit,
 ) {
     Row(
         modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = Metrics.PageMargin, end = Metrics.PageMargin, top = 28.dp, bottom = 8.dp),
@@ -394,8 +433,10 @@ private fun FilterRow(
             requester = firstRequester ?: remember { FocusRequester() }) { onKind(null) }
         PanelChip(L("Football", "Football").text(), Modifier.testTag("sports-category-football"), selected = kind == SportKind.Football) { onKind(SportKind.Football) }
         PanelChip(L("Basketball", "Basket").text(), Modifier.testTag("sports-category-basket"), selected = kind == SportKind.Basketball) { onKind(SportKind.Basketball) }
+        if (rugby) PanelChip("Rugby", Modifier.testTag("sports-category-rugby"), selected = kind == SportKind.Rugby) { onKind(SportKind.Rugby) }
         if (league != null) PanelChip("${league.label}  ✕", Modifier.testTag("sports-league"), selected = true) { onLeague() }
         Spacer(Modifier.width(18.dp))
+        PanelChip(L("Competitions", "Compétitions").text(), Modifier.testTag("sports-choose"), requester = chooseFocus) { onChoose() }
         PanelChip(L("Refresh", "Actualiser").text(), Modifier.testTag("sports-refresh"), icon = androidx.compose.material.icons.Icons.Filled.Refresh) { onRefresh() }
         updatedAt?.let {
             Label(L("Updated at ", "Mis à jour à ").text() + Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm")), Type.Body, Palette.Secondary, maxLines = 1)
