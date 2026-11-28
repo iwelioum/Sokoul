@@ -94,6 +94,11 @@ class ServiceCheck(private val http: OkHttpClient, bases: Map<String, String> = 
         "subdl" -> get(
             url("subdl", "/api/v1/subtitles", mapOf("api_key" to key, "tmdb_id" to "27205", "type" to "movie", "languages" to "FR", "subs_per_page" to "1")),
         )
+        // The matches of the day need the token (400 on a wrong one, 2026-11-28).
+        "footballdata" -> Request.Builder().url(url("footballdata", "/v4/matches")).header("X-Auth-Token", key).build()
+        "apifootball" -> Request.Builder().url(url("apifootball", "/status")).header("x-apisports-key", key).build()
+        // 403 on a token that opens no plan (2026-11-28).
+        "scorebat" -> get(url("scorebat", "/video-api/v3/feed/", mapOf("token" to key)))
         "tvmaze" -> get(url("tvmaze", "/singlesearch/shows", mapOf("q" to "lupin")))
         else -> null
     }
@@ -108,7 +113,21 @@ class ServiceCheck(private val http: OkHttpClient, bases: Map<String, String> = 
             // OkHttp refuses a header value with line breaks: such a key cannot be one.
             return@withContext CheckResult(Verdict.Refused)
         } ?: return@withContext CheckResult(Verdict.Accepted)
-        execute(request)
+        if (service == "apifootball") apiFootball(request) else execute(request)
+    }
+
+    /** API-Football answers 200 to a wrong key too, and says so in "errors" (an empty list when all is well). */
+    private fun apiFootball(request: Request): CheckResult = try {
+        http.newCall(request).execute().use { r ->
+            if (r.code != 200) return CheckResult(statusVerdict(r.code), r.code)
+            val errors = runCatching { (Json.parseToJsonElement(r.body.string()) as? JsonObject)?.get("errors") }.getOrNull()
+            val refused = (errors as? JsonObject)?.isNotEmpty() == true || (errors as? kotlinx.serialization.json.JsonArray)?.isNotEmpty() == true
+            CheckResult(if (refused) Verdict.Refused else Verdict.Accepted, r.code)
+        }
+    } catch (e: UnknownHostException) {
+        CheckResult(Verdict.Unreachable, failure = e.javaClass.simpleName, noNetwork = true)
+    } catch (e: Exception) {
+        CheckResult(Verdict.Unreachable, failure = e.javaClass.simpleName)
     }
 
     private fun execute(request: Request): CheckResult = try {
@@ -184,7 +203,8 @@ class ServiceCheck(private val http: OkHttpClient, bases: Map<String, String> = 
 
     companion object {
         /** The services whose value is a single key or token. TVmaze needs none but can be asked. */
-        val SERVICES = listOf("tmdb", "realdebrid", "omdb", "fanart", "tvdb", "tvmaze", "watchmode", "tastedive", "motn", "opensubtitles", "subdl")
+        val SERVICES = listOf("tmdb", "realdebrid", "omdb", "fanart", "tvdb", "tvmaze", "watchmode", "tastedive", "motn", "opensubtitles", "subdl",
+            "footballdata", "apifootball", "scorebat")
 
         /** The IPTV account: `{"server":…,"username":…,"password":…}` (Xtream) or an http(s) M3U link. */
         const val IPTV = "iptv"
@@ -201,6 +221,9 @@ class ServiceCheck(private val http: OkHttpClient, bases: Map<String, String> = 
             "watchmode" to "https://api.watchmode.com",
             "opensubtitles" to "https://api.opensubtitles.com",
             "subdl" to "https://api.subdl.com",
+            "footballdata" to "https://api.football-data.org",
+            "apifootball" to "https://v3.football.api-sports.io",
+            "scorebat" to "https://www.scorebat.com",
         )
 
         private val JSON = "application/json".toMediaType()

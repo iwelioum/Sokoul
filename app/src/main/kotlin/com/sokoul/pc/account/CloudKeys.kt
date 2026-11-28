@@ -72,7 +72,8 @@ class CloudKeys(private val account: SokoulAccount, private val db: DesktopDb) {
         const val PATH = "/api/keys"
 
         /** The account cloud's services that the apps keep as typed keys (IPTV has its own screen). */
-        val SERVICES = listOf("tmdb", "realdebrid", "omdb", "fanart", "tvdb", "watchmode", "tastedive", "motn", "opensubtitles", "subdl")
+        val SERVICES = listOf("tmdb", "realdebrid", "omdb", "fanart", "tvdb", "watchmode", "tastedive", "motn", "opensubtitles", "subdl",
+            "footballdata", "apifootball", "scorebat")
 
         private val json = Json { ignoreUnknownKeys = true }
         private fun seenKey(service: String) = "cloud_key_seen_$service"

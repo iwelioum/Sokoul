@@ -211,6 +211,63 @@ object ServiceGuides {
             privacy = keyPrivacy,
             verified = CHECKED,
         ),
+        // https://www.football-data.org/pricing and /client/register, read 2026-11-28: free plan, 12 competitions,
+        // 10 calls a minute, attribution required. Where the token appears after signing up is not said: unverified.
+        ServiceGuide(
+            id = "footballdata",
+            name = "football-data.org",
+            adds = GuideText("Football tables and fixtures from a second source.", "Classements et calendriers de football d'une seconde source."),
+            cost = GuideText(
+                "Free plan: 12 competitions, scores delayed, 10 requests a minute.",
+                "Offre gratuite : 12 compétitions, scores différés, 10 demandes par minute.",
+            ),
+            steps = listOf(
+                GuideText("Open the registration page of football-data.org.", "Ouvrez la page d'inscription de football-data.org."),
+                GuideText("Fill in the form and accept the terms.", "Remplissez le formulaire et acceptez les conditions."),
+                GuideText("Take the token the site gives or sends you.", "Récupérez le jeton que le site affiche ou vous envoie."),
+                GuideText("Paste it in Sokoul.", "Collez-le dans Sokoul."),
+            ),
+            link = "https://www.football-data.org/client/register",
+            linkLabel = GuideText("football-data.org registration", "Inscription à football-data.org"),
+            privacy = keyPrivacy,
+            verified = "2026-11-28",
+        ),
+        // The pricing page refused to be read (403) on 2026-11-28: plans and limits are unverified.
+        ServiceGuide(
+            id = "apifootball",
+            name = "API-Football",
+            adds = GuideText("Football line-ups and statistics from a second source.", "Compositions et statistiques de football d'une seconde source."),
+            cost = GuideText("The plans and limits are shown on the service's site.", "Les offres et leurs limites sont indiquées sur le site du service."),
+            steps = listOf(
+                GuideText("Create an account on the service's dashboard.", "Créez un compte sur le tableau de bord du service."),
+                GuideText("Open your account page and copy the key.", "Ouvrez la page de votre compte et copiez la clé."),
+                GuideText("Paste it in Sokoul.", "Collez-la dans Sokoul."),
+            ),
+            link = "https://dashboard.api-football.com/register",
+            linkLabel = GuideText("Sign-up page", "Page d'inscription"),
+            privacy = keyPrivacy,
+            verified = "2026-11-28",
+        ),
+        // The video pages could not be read on 2026-11-28; the service's own answer to a wrong token says a developer
+        // plan is needed and gives an address to write to.
+        ServiceGuide(
+            id = "scorebat",
+            name = "ScoreBat",
+            adds = GuideText("Match highlights, played from ScoreBat.", "Résumés de matchs, lus depuis ScoreBat."),
+            cost = GuideText(
+                "The service asks for one of its developer plans; ask them whether a free one exists.",
+                "Le service demande une de ses offres développeur ; demandez-leur s'il en existe une gratuite.",
+            ),
+            steps = listOf(
+                GuideText("Open the video page of ScoreBat.", "Ouvrez la page vidéo de ScoreBat."),
+                GuideText("Sign up for a developer plan, or write to ballz@scorebat.com.", "Inscrivez-vous à une offre développeur, ou écrivez à ballz@scorebat.com."),
+                GuideText("Paste the token you receive in Sokoul.", "Collez dans Sokoul le jeton reçu."),
+            ),
+            link = "https://www.scorebat.com/video-api/",
+            linkLabel = GuideText("ScoreBat video page", "Page vidéo de ScoreBat"),
+            privacy = keyPrivacy,
+            verified = "2026-11-28",
+        ),
         // https://www.omdbapi.com/apikey.aspx — "FREE! (1,000 daily limit)" or Patreon; key sent by e-mail.
         ServiceGuide(
             id = "omdb",

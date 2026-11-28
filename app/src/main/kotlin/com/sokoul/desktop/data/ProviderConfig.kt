@@ -20,6 +20,9 @@ object ProviderConfig {
         "motn" to "Movie of the Night",
         "opensubtitles" to "OpenSubtitles",
         "subdl" to "Subdl",
+        "footballdata" to "football-data.org",
+        "apifootball" to "API-Football",
+        "scorebat" to "ScoreBat",
         // The Sokoul server (Mainapi): its address, and the access key it gives. On the PC that runs it, the defaults below are enough.
         "mainapi_url" to "Sokoul server address",
         "mainapi" to "Sokoul server key",
