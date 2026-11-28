@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.argv[2] || process.env.PORT || 8090);
+const CLOUD = process.env.MOCK_CLOUD === '1';
 const MEDIA = path.join(os.tmpdir(), 'sokoul-web-mock-media');
 
 const TYPES = {
@@ -367,6 +368,13 @@ async function api(req, res, url) {
   if (p === '/api/live/guide/arena') return send(res, 200, []);
   if (p === '/api/live/guide' && req.method === 'POST') return send(res, 200, [{ channel: mockChannel, programs: [] }]);
   if (p === '/api/sports/events') return send(res, 200, [mockEvent]);
+  if (p === '/api/sports/scores' && CLOUD) {
+    const at = (days, hour) => { const d = new Date(Date.now() + days * 86400000); d.setHours(hour, 0, 0, 0); return d.getTime(); };
+    const row = (title, league, start, final) => ({ title, league, start, state: final ? 'Finished' : 'Scheduled', clock: null,
+      homeScore: final?.[0] ?? null, awayScore: final?.[1] ?? null, broadcasters: [], usualBroadcasts: false, provenance: [] });
+    return send(res, 200, [row('Lyon – Nice', 'Ligue 1', at(-2, 21), ['2', '1']), row('Lens – Lille', 'Ligue 1', at(-1, 17), ['0', '0']),
+      row('Paris SG – Marseille', 'Ligue 1', at(1, 21), null), row('Guingamp – Metz', 'Ligue 2', at(2, 20), null)]);
+  }
   if (p === '/api/sports/scores') return send(res, 200, [{
     title: mockEvent.name, league: 'Football', start: Date.now(), state: 'Live', homeScore: '1', awayScore: '0',
   }]);
@@ -436,6 +444,17 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const p = decodeURIComponent(url.pathname);
   try {
+    // MOCK_CLOUD=1 plays the account website (cloud/): its health answer, the Access sign-in and the public schedule.
+    if (CLOUD && p === '/health') return send(res, 200, { status: 'ok', service: 'sokoul-cloud' });
+    if (CLOUD && p === '/web/session' && req.method === 'POST') {
+      let owner = users.get('owner');
+      if (!owner) {
+        owner = { id: crypto.randomUUID(), name: 'Owner', role: 'owner' };
+        users.set('owner', owner); sync.set(owner.id, seedSync(owner)); seedDevices(owner);
+      }
+      const s = newSession(owner, 'Navigateur');
+      return send(res, 200, { token: s.token, sessionId: s.id, user: owner });
+    }
     if (p.startsWith('/api/')) return await api(req, res, url);
     const img = p.match(/^\/dev\/img\/(poster|backdrop|still|person)\/([\w-]+)\.svg$/);
     if (img) {

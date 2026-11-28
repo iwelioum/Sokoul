@@ -35,10 +35,11 @@ export async function detect() {
 export const isCloud = () => online;
 
 /** Menu entries and first path segments that need the home PC. */
-export const HOME_ONLY_SECTIONS = new Set(['tv', 'sports']);
+export const HOME_ONLY_SECTIONS = new Set(['tv']);
 export const CLOUD_CONSOLE = '/console/';
 export const ACCESS_LOGOUT = '/cdn-cgi/access/logout';
-const HOME_ONLY_PATHS = new Set(['tv', 'sports', 'sources', 'welcome', 'play']);
+// Sports opens on the cloud with the schedule only (cloud/src/football.ts); its streams stay at home.
+const HOME_ONLY_PATHS = new Set(['tv', 'sources', 'welcome', 'play']);
 
 export const homeOnly = (path) => online && (
   HOME_ONLY_PATHS.has(path.split('/')[0]) ||

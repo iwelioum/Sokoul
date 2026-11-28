@@ -1,6 +1,7 @@
 import { api } from '../api.js';
 import { t } from '../i18n.js';
 import { attachMedia } from '../media.js';
+import { isCloud } from '../cloud.js';
 import { currentProfile, user } from '../store.js';
 import { empty, h, icon, img, problem, secondaryButton, setTitle, skeletonLines } from '../ui.js';
 
@@ -112,6 +113,11 @@ export function render({ root, params, query, signal }) {
     signal.addEventListener('abort', stop, { once: true });
     return;
   }
+  // On the account website the streams and channels need the home PC; the schedule comes from the cloud.
+  if (sports && isCloud()) {
+    page.append(scoresSection(signal), h('p.list-detail', t('cloudSportsNote')));
+    return;
+  }
   if (sports) page.append(sportsSection(signal, open), scoresSection(signal));
   page.append(channelSection(signal, sports, open, query));
   signal.addEventListener('abort', stop, { once: true });
@@ -221,14 +227,27 @@ function vodSection(kind, id, signal, open) {
 
 function scoresSection(signal) {
   const content = h('div', skeletonLines(3));
-  const section = h('section.live-section', h('h2.section-title', t('scoresAndSchedule')), content);
+  // Results stay hidden until the viewer asks, remembered for this profile on this browser.
+  const revealKey = `sokoul.scores.${user()?.id}.${currentProfile()?.id}`;
+  let reveal = false;
+  try { reveal = localStorage.getItem(revealKey) === '1'; } catch { /* storage is optional */ }
+  const toggle = secondaryButton('', () => {
+    reveal = !reveal;
+    try { localStorage.setItem(revealKey, reveal ? '1' : '0'); } catch { /* storage is optional */ }
+    label();
+    load();
+  });
+  const label = () => { toggle.querySelector('span').textContent = t(reveal ? 'hideScores' : 'showScores'); };
+  label();
+  const section = h('section.live-section',
+    h('div.live-section-head', h('h2.section-title', t('scoresAndSchedule')), toggle), content);
   async function load() {
     try {
       const matches = await api.sportsScores({ signal });
       if (signal.aborted) return;
       const date = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'short', timeStyle: 'short' });
       const rows = matches.filter((event) => event.state !== 'Off').map((event) => {
-        const score = event.state === 'Live' || event.state === 'Finished' ?
+        const score = reveal && (event.state === 'Live' || event.state === 'Finished') ?
           [event.homeScore, event.awayScore].every((value) => value != null) ? `${event.homeScore} – ${event.awayScore}` : null : null;
         const broadcast = event.broadcasters?.join(', ');
         return h('li.list-row.live-row',
