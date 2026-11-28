@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   jvm:
-    name: Core, server and PC app tests
+    name: Shared code, sources, server and PC app tests
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
@@ -32,7 +32,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Tests
         # settings.gradle.kts includes :tv only when ANDROID_HOME is set; the runner sets it, so it is removed here.
-        run: env -u ANDROID_HOME ./gradlew :core:test :server:test :app:test --console=plain --stacktrace
+        run: env -u ANDROID_HOME ./gradlew :parser:test :core:test :extractor:test :sources:test :server:test :app:test --console=plain --stacktrace
       - name: Test reports
         if: failure()
         uses: actions/upload-artifact@v4
