@@ -98,6 +98,14 @@ internal fun SportHome(
     var followed by remember(profile.id) { mutableStateOf(SportLeague.followed(deps.db.setting(followedKey))) }
     var choosing by remember(profile.id) { mutableStateOf(false) }
     val chooseFocus = remember { FocusRequester() }
+    // Formula 1 has no two sides: it is followed apart from the leagues, with its own row.
+    val f1Key = "sport.f1.${profile.id}"
+    var f1 by remember(profile.id) { mutableStateOf(deps.db.setting(f1Key) == "1") }
+    val formula1 = remember(deps) { com.sokoul.iptv.data.sport.Formula1(deps.smallHttp) }
+    var f1Opened by remember(profile.id) { mutableStateOf<String?>(null) }
+    val weekend by produceState<com.sokoul.iptv.data.sport.F1Weekend?>(null, refresh, profile.id, f1) {
+        value = if (profile.kids || !f1) null else formula1.weekends(force = refresh > 0).firstOrNull()
+    }
     val matches by produceState<List<SportMatch>?>(null, refresh, profile.id, followed) {
         if (profile.kids) { value = emptyList(); return@produceState }
         value = scores.matches(force = refresh > 0, leagues = followed)
@@ -183,6 +191,9 @@ internal fun SportHome(
                     if (tonight.isNotEmpty()) item("tonight") { MatchRow(L("Today", "Aujourd'hui").text(), "today", tonight, returnTo, returnFocus, openMatch) }
                     if (results.isNotEmpty()) item("results") { MatchRow(L("Results", "Résultats").text(), "results", results, returnTo, returnFocus, openMatch) }
                     if (tomorrow.isNotEmpty()) item("tomorrow") { MatchRow(L("Tomorrow", "Demain").text(), "tomorrow", tomorrow, returnTo, returnFocus, openMatch) }
+                    weekend?.takeIf { kind == null && league == null }?.let { w ->
+                        item("formula1") { Formula1Row(w, spoilers, returnTo, returnFocus) { returnTo = it.id; f1Opened = it.id } }
+                    }
                     if (onAir.isNotEmpty()) item("on-air") {
                         CardRow(L("On your channels now", "Sur vos chaînes maintenant").text(), onAir, key = { "${it.first.id}:${it.second.start}" }, testTag = "row-sport-on-air") { _, (c, p) ->
                             ChannelCard(SportChannel(c, LiveLogic.NowNext(p, null))) { playChannel(c) }
@@ -235,7 +246,17 @@ internal fun SportHome(
                 },
             )
         }
-        if (choosing) LeagueChooser(followed, onToggle = { l ->
+        val w = weekend
+        w?.sessions?.firstOrNull { it.id == f1Opened }?.let { s ->
+            Formula1Panel(w, s, spoilers, onReveal = { spoilers = spoilers.reveal(s.id) }, onClose = {
+                f1Opened = null
+                scope.launch {
+                    androidx.compose.runtime.withFrameNanos { }
+                    runCatching { returnFocus.requestFocus() }
+                }
+            })
+        }
+        if (choosing) LeagueChooser(followed, f1 = f1, onF1 = { f1 = !f1; deps.db.putSetting(f1Key, if (f1) "1" else null) }, onToggle = { l ->
             followed = SportLeague.toggled(followed, l)
             deps.db.putSetting(followedKey, followed.joinToString(",") { it.name })
             // A filter on what is no longer followed would show an empty page.
@@ -350,7 +371,7 @@ internal fun statusText(m: SportMatch, now: Long = System.currentTimeMillis()): 
 
 /** The competitions to follow: OK adds or removes one; Back closes. */
 @Composable
-private fun LeagueChooser(followed: List<SportLeague>, onToggle: (SportLeague) -> Unit, onClose: () -> Unit) {
+private fun LeagueChooser(followed: List<SportLeague>, f1: Boolean, onF1: () -> Unit, onToggle: (SportLeague) -> Unit, onClose: () -> Unit) {
     Box(
         Modifier.fillMaxSize().background(Color(0xB3000000))
             .onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.Escape) { onClose(); true } else false },
@@ -361,6 +382,7 @@ private fun LeagueChooser(followed: List<SportLeague>, onToggle: (SportLeague) -
                 SportLeague.entries.forEach { l ->
                     com.sokoul.pc.ui.TvActionRow(l.label, null, Modifier.testTag("sports-follow-${l.name}"), trailing = if (l in followed) "✓" else null) { onToggle(l) }
                 }
+                com.sokoul.pc.ui.TvActionRow("Formule 1", null, Modifier.testTag("sports-follow-formula1"), trailing = if (f1) "✓" else null) { onF1() }
             }
         }
     }
