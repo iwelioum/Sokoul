@@ -144,6 +144,10 @@ internal fun SportHome(
     }
     var watching by remember(profile.id) { mutableStateOf<SportMatch?>(null) }
     var choiceRevision by remember { mutableIntStateOf(0) }
+    // The followed teams, kept per profile: their matches get a row of their own.
+    var favourites by remember(profile.id) {
+        mutableStateOf(com.sokoul.iptv.data.sport.FavouriteTeams.of(deps.db.setting(com.sokoul.iptv.data.sport.FavouriteTeams.setting(profile.id))))
+    }
 
     val all = matches.orEmpty()
     val shown = all.filter { (kind == null || it.league.kind == kind) && (league == null || it.league == league) }
@@ -187,6 +191,8 @@ internal fun SportHome(
                             rugby = followed.any { it.kind == SportKind.Rugby }, chooseFocus = chooseFocus, onChoose = { choosing = true },
                             firstRequester = if (heroes.isEmpty()) first else null)
                     }
+                    val mine = favourites.matches(shown)
+                    if (mine.isNotEmpty()) item("mine") { MatchRow(L("Your teams", "Vos équipes").text(), "mine", mine, returnTo, returnFocus, { returnTo = "mine:" + it.id; opened = it }, mark = "mine:") }
                     if (live.isNotEmpty()) item("live") { MatchRow(L("Live", "En direct").text(), "live", live, returnTo, returnFocus, openMatch) }
                     if (tonight.isNotEmpty()) item("tonight") { MatchRow(L("Today", "Aujourd'hui").text(), "today", tonight, returnTo, returnFocus, openMatch) }
                     if (results.isNotEmpty()) item("results") { MatchRow(L("Results", "Résultats").text(), "results", results, returnTo, returnFocus, openMatch) }
@@ -236,6 +242,13 @@ internal fun SportHome(
                 onChooseChannel = { c -> choices.choose(profile.id, m, c.id); choiceRevision++ },
                 onChannel = { opened = null; playChannel(it) },
                 onWhereToWatch = { watching = m },
+                favourites = favourites,
+                onFollow = { team ->
+                    favourites = favourites.toggled(m.league.kind, team)
+                    deps.db.putSetting(com.sokoul.iptv.data.sport.FavouriteTeams.setting(profile.id), favourites.encode().ifEmpty { null })
+                },
+                reminded = { c -> deps.reminders.has(c.id, m.start) },
+                onRemind = { c -> deps.reminders.toggle(com.sokoul.pc.live.Reminder(c.id, c.name, m.title, m.start)) },
                 onClose = {
                     opened = null
                     scope.launch {
@@ -469,10 +482,12 @@ private fun FilterRow(
 @Composable
 private fun MatchRow(
     title: String, id: String, matches: List<SportMatch>, returnTo: String?, returnFocus: FocusRequester, onOpen: (SportMatch) -> Unit,
+    /** Sets a row's cards apart when a match also shows in another row. */
+    mark: String = "",
 ) {
     CardRow(title, matches, key = { it.id }, testTag = "row-sport-$id") { i, m ->
         val own = remember { FocusRequester() }
-        MatchCard(m, "match-$id-$i", if (m.id == returnTo) returnFocus else own) { onOpen(m) }
+        MatchCard(m, "match-$id-$i", if (mark + m.id == returnTo) returnFocus else own) { onOpen(m) }
     }
 }
 

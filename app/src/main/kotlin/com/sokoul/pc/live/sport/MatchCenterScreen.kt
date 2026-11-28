@@ -73,6 +73,11 @@ internal fun MatchCenterScreen(
     onChannel: (Channel) -> Unit,
     onWhereToWatch: () -> Unit,
     onClose: () -> Unit,
+    favourites: com.sokoul.iptv.data.sport.FavouriteTeams = com.sokoul.iptv.data.sport.FavouriteTeams(),
+    onFollow: (String) -> Unit = {},
+    /** Whether a reminder is set for this channel at kick-off; null when this screen cannot set one. */
+    reminded: ((Channel) -> Boolean)? = null,
+    onRemind: (Channel) -> Unit = {},
 ) {
     var refresh by remember { mutableIntStateOf(0) }
     val loaded by produceState<Sourced<MatchDetail>?>(null, m.id, refresh) {
@@ -142,6 +147,23 @@ internal fun MatchCenterScreen(
         ) {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (status != EventStatus.Finished) Channels(ranked, onChannel, onChooseChannel)
+                // Told a minute before kick-off, on the channel most likely to show it. No score: nothing to spoil.
+                val best = ranked.firstOrNull()?.channel
+                if (status == EventStatus.Scheduled && reminded != null && best != null) {
+                    val on = reminded(best)
+                    TvActionRow(
+                        if (on) L("Reminder set", "Rappel activé").text() else L("Remind me at kick-off", "Me le rappeler au coup d'envoi").text(),
+                        TvCatalog.shortLabel(best.name), Modifier.testTag("match-center-remind"), trailing = if (on) "✓" else null,
+                    ) { onRemind(best) }
+                }
+                TvSectionLabel(L("YOUR TEAMS", "VOS ÉQUIPES").text(), Modifier.padding(top = 12.dp))
+                listOf(m.home.name, m.away.name).forEach { team ->
+                    val on = favourites.follows(m.league.kind, team)
+                    TvActionRow(
+                        if (on) L("Following $team", "$team suivie").text() else L("Follow $team", "Suivre $team").text(),
+                        null, Modifier.testTag("match-center-follow-$team"), trailing = if (on) "✓" else null,
+                    ) { onFollow(team) }
+                }
                 if (loaded == null) TvPanelNotice(L("Loading the match…", "Chargement du match…").text())
                 detail?.let { d ->
                     if (hidden) TvPanelNotice(L("Score and events hidden. Show the score to see them.", "Score et faits de jeu masqués. Affichez le score pour les voir.").text())
