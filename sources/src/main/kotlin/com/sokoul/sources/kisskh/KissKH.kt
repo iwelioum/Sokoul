@@ -47,7 +47,8 @@ import javax.crypto.spec.SecretKeySpec
  * the web client shows.
  *
  * Some providers answer a blocking address for the site's name (a certificate for another name follows, seen as a
- * network failure): the caller may pass the resolver to use ([dns]); without one, the client's own is kept.
+ * network failure): the public constructor resolves the site through [com.sokoul.sources.CatalogueDns] unless the
+ * caller passes another resolver ([dns]); the test constructor keeps the client's own.
  */
 class KissKH private constructor(
     http: OkHttpClient,
@@ -63,7 +64,8 @@ class KissKH private constructor(
         tmdb: suspend (kind: String, id: Int, language: String) -> TmdbClient.NamesAndImages?,
         site: String = "https://kisskh.do",
         embed: String = EMBED,
-        dns: Dns? = null,
+        // As Coflix and FStream: the catalogue resolver by default, so the PC and TV apps reach the site too.
+        dns: Dns? = com.sokoul.sources.CatalogueDns(http),
     ) : this(http, tmdb, site, embed, { KissKHApprovedAlgorithm.current }, true, dns)
 
     internal constructor(
