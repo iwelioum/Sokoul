@@ -71,6 +71,57 @@ class VersionsPanelTest {
 
     @OptIn(ExperimentalTestApi::class)
     @Test
+    fun everyRowSaysWhereItComesFromWithoutFocus() = runComposeUiTest {
+        com.sokoul.pc.i18n.Strings.applyLanguage("en")
+        val web = PlayVersion("w", VersionOrigin.Web, "Wiflix · uqload.cx", language = AudioLanguage.VF, quality = VideoQuality.HD_720) { _, _ -> StreamRequest("w", null, null, "t", live = false) }
+        setContent { com.sokoul.pc.playback.ui.SourceBrowserContent(listOf(web), null, false) }
+        waitForIdle()
+        val line = onNodeWithTag("version-0-source", useUnmergedTree = true).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }
+        assertEquals(true, line?.startsWith("Wiflix · uqload.cx"))
+        assertEquals("Real-Debrid · Torrentio", com.sokoul.pc.playback.ui.versionProvenance(
+            PlayVersion("d", VersionOrigin.Debrid, "Film.2160p.mkv", providerHost = "torrentio.strem.fun") { _, _ -> error("x") }))
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun theViewDoesNotChangeByItselfWhileResultsArrive() = runComposeUiTest {
+        com.sokoul.pc.i18n.Strings.applyLanguage("en")
+        val list = androidx.compose.runtime.mutableStateOf(listOf(version(0, Readiness.Ready), version(1, Readiness.Ready)))
+        setContent { com.sokoul.pc.playback.ui.SourceBrowserContent(list.value, null, true, wanted = { it.key == "k9" }) }
+        waitForIdle()
+        assertEquals(2, rows())
+        // A version in the wanted languages arrives: the list stays on All instead of jumping to "For you".
+        list.value = list.value + version(9, Readiness.Ready)
+        waitForIdle()
+        assertEquals(3, rows())
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun backFromTheDeadLinksReturnsToTheVersions() = runComposeUiTest {
+        com.sokoul.pc.i18n.Strings.applyLanguage("en")
+        val versions = (0 until 3).map { version(it, Readiness.Ready) }
+        setContent { com.sokoul.pc.playback.ui.SourceBrowserContent(versions, null, false, wanted = { false }, dead = { it.key == "k2" }) }
+        waitForIdle()
+        assertEquals(false, com.sokoul.pc.playback.ui.PanelBack.consume())
+        onNodeWithTag("versions-dead").performClick()
+        waitForIdle()
+        assertEquals(1, rows())
+        runOnIdle { assertEquals(true, com.sokoul.pc.playback.ui.PanelBack.consume()) }
+        waitForIdle()
+        assertEquals(2, rows())
+    }
+
+    @Test fun aSitesQualityLabelBecomesAQuality() {
+        assertEquals(VideoQuality.HD_720, com.sokoul.pc.playback.sources.SourceMedia.announcedQuality("HD"))
+        assertEquals(VideoQuality.FHD_1080, com.sokoul.pc.playback.sources.SourceMedia.announcedQuality("1080p"))
+        assertEquals(VideoQuality.UHD_4K, com.sokoul.pc.playback.sources.SourceMedia.announcedQuality("4K"))
+        assertEquals(null, com.sokoul.pc.playback.sources.SourceMedia.announcedQuality("Lecteur 2"))
+        assertEquals(null, com.sokoul.pc.playback.sources.SourceMedia.announcedQuality(null))
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
     fun nothingInYourLanguagesOpensOnAll() = runComposeUiTest {
         com.sokoul.pc.i18n.Strings.applyLanguage("en")
         val versions = (0 until 3).map { version(it, Readiness.Ready) }

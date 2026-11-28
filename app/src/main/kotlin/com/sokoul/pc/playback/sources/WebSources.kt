@@ -49,6 +49,8 @@ data class WebLink(
     val subtitles: List<StreamSubtitle> = emptyList(),
     val mediaType: String? = if (hls) "hls" else null,
     val localExtraction: Boolean = false,
+    /** The quality the site announces beside the link ("HD", "1080p"), as written. */
+    val quality: String? = null,
 )
 
 /**
@@ -165,6 +167,19 @@ internal object SourceMedia {
         if (media.path in relays) return relay(url, serverBase)
         return MediaUrls.file(url, format)
     }
+    /** The quality a site writes beside a link ("1080p", "4K", "FHD", "HD"); null when it says nothing usable. */
+    fun announcedQuality(label: String?): com.sokoul.iptv.domain.VideoQuality? {
+        val text = label?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        ReleaseName.parse(text).quality?.let { return it }
+        val words = text.uppercase().split(Regex("[^A-Z0-9]+")).toSet()
+        return when {
+            words.any { it in setOf("UHD", "4K", "2160P") } -> com.sokoul.iptv.domain.VideoQuality.UHD_4K
+            words.any { it in setOf("FHD", "FULLHD", "1080P", "1080") } -> com.sokoul.iptv.domain.VideoQuality.FHD_1080
+            words.any { it in setOf("HD", "720P", "720") } -> com.sokoul.iptv.domain.VideoQuality.HD_720
+            words.any { it in setOf("SD", "480P", "CAM", "TS") } -> com.sokoul.iptv.domain.VideoQuality.SD
+            else -> null
+        }
+    }
     fun hls(url: String, format: String?): Boolean = MediaUrls.hls(url, format)
     fun type(url: String, format: String?): String? = MediaUrls.type(url, format)
     fun headers(obj: JsonObject): Map<String, String> =
@@ -258,7 +273,8 @@ class WebSources(
         coroutineScope {
             routes.map { route ->
                 async {
-                    val versions = runCatching { withTimeoutOrNull(SOURCE_MS) { direct[route.source]?.let { read(it, route, request, base) } ?: ask(base!!, route, request) } }
+                    // A direct source that could not be read (blocked, timed out, moved) falls back to the server's route.
+                    val versions = runCatching { withTimeoutOrNull(SOURCE_MS) { direct[route.source]?.let { read(it, route, request, base) } ?: base?.let { ask(it, route, request) } } }
                         .getOrElse { if (it is CancellationException) throw it else null }.orEmpty()
                     if (versions.isNotEmpty()) onSource(versions)
                 }
@@ -266,15 +282,23 @@ class WebSources(
         }
     }
 
-    /** A source the app reads itself: its typed links become versions as the server's links do. */
-    private suspend fun read(source: WebSource, route: WebRoute, request: PlayRequest, base: String?): List<PlayVersion> {
+    /**
+     * A source the app reads itself: its typed links become versions as the server's links do. Null when the site could
+     * not be read, so the server is asked instead; an empty list when it answered that it has nothing.
+     */
+    private suspend fun read(source: WebSource, route: WebRoute, request: PlayRequest, base: String?): List<PlayVersion>? {
         val result = source.find(SourceQuery(if (request.kind == "movie") "movie" else "tv", request.tmdbId, request.season, request.episode))
-        if (result !is SourceResult.Found) {
-            com.sokoul.pc.playback.session.StartClock.note("${route.source.lowercase()} read by the app: ${(result as? SourceResult.Unavailable)?.reason ?: "not found"}")
-            return emptyList()
+        val name = route.source.lowercase()
+        return when (result) {
+            is SourceResult.Unavailable -> null.also { com.sokoul.pc.playback.session.StartClock.note("$name read by the app: ${result.reason}${if (base != null) ", asking the server" else ""}") }
+            SourceResult.NotFound -> emptyList<PlayVersion>().also { com.sokoul.pc.playback.session.StartClock.note("$name read by the app: not found") }
+            is SourceResult.Found -> {
+                val links = result.links.mapNotNull { webLink(it, base.orEmpty()) }.distinctBy { it.url }
+                val dropped = result.links.size - links.size
+                com.sokoul.pc.playback.session.StartClock.note("$name read by the app: ${links.size} links${if (dropped > 0) ", $dropped no player here can read" else ""}")
+                links.mapIndexed { i, link -> version(link, i, request) }
+            }
         }
-        com.sokoul.pc.playback.session.StartClock.note("${route.source.lowercase()} read by the app")
-        return result.links.mapNotNull { webLink(it, base.orEmpty()) }.distinctBy { it.url }.mapIndexed { i, link -> version(link, i, request) }
     }
 
     /**
@@ -283,12 +307,12 @@ class WebSources(
      */
     private fun webLink(link: SourceLink, base: String): WebLink? = when (link.format) {
         LinkFormat.Embed -> link.takeIf { localResolver != null && NativeEmbedResolver.supported(it.url) }
-            ?.let { WebLink(it.source, it.name, it.url, it.language, false, localExtraction = true) }
+            ?.let { WebLink(it.source, it.name, it.url, it.language, false, localExtraction = true, quality = it.quality) }
         LinkFormat.Hls, LinkFormat.File -> {
             val hls = link.format == LinkFormat.Hls
             link.takeIf { SourceMedia.playable(it.url, if (hls) "hls" else null, base) }?.let {
                 WebLink(it.source, it.name, it.url, it.language, hls, SourceMedia.playerHeaders(it.headers),
-                    mediaType = if (hls) "hls" else MediaUrls.type(it.url, null))
+                    mediaType = if (hls) "hls" else MediaUrls.type(it.url, null), quality = it.quality)
             }
         }
     }
@@ -319,7 +343,7 @@ class WebSources(
         val userAgent = link.headers["User-Agent"] ?: BROWSER_USER_AGENT
         return PlayVersion(
             key = "web-${link.source.lowercase()}-$index-${link.url.hashCode().toUInt()}", origin = VersionOrigin.Web,
-            name = "${link.source} · ${link.name}", language = link.language, quality = release.quality, hdr = release.hdr,
+            name = "${link.source} · ${link.name}", language = link.language, quality = release.quality ?: SourceMedia.announcedQuality(link.quality), hdr = release.hdr,
             // A link is not tested before it is chosen: Likely keeps it after what Real-Debrid has ready, before the unknown.
             readiness = Readiness.Likely, providerHost = host, ripRank = WEB_RIP_RANK,
             announcedAudio = release.audio,

@@ -198,8 +198,8 @@ internal fun failureBrief(f: PlayFailure): String = when (f) {
     else -> failureText(f)
 }
 
+/** The state of a version (ready, downloading, failed…); where it comes from is [versionProvenance]. */
 internal fun stateText(session: PlaybackSession, version: PlayVersion): String {
-    val origin = tr(when (version.origin) { VersionOrigin.Debrid -> Text.SourceRealDebrid; VersionOrigin.Iptv -> Text.SourceIptv; VersionOrigin.Web -> Text.SourceWeb })
     val offer = session.upgrade?.takeIf { it.version.key == version.key }
     val state = when {
         session.failures[version.key] != null -> failureBrief(session.failures.getValue(version.key))
@@ -214,7 +214,7 @@ internal fun stateText(session: PlaybackSession, version: PlayVersion): String {
         version.readiness == Readiness.NotCached -> tr(Text.StateToDownload)
         else -> tr(Text.StateUnknown)
     }
-    return "$origin · $state"
+    return state
 }
 
 @Composable
