@@ -94,7 +94,7 @@ jobs:
           if [ "$EVENT" = "pull_request" ]; then RANGE="$BASE..$HEAD"
           elif [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then RANGE="$BEFORE..$HEAD"
           else RANGE="-1"; fi
-          ./gitleaks git --redact --no-banner --exit-code 1 --log-opts="$RANGE" .
+          ./gitleaks git --redact --verbose --no-banner --exit-code 1 --log-opts="$RANGE" .
 
   dependency-review:
     name: Dependency review

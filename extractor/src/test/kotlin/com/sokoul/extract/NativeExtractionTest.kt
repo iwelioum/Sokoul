@@ -31,12 +31,14 @@ class NativeExtractionTest {
     }
 
     @Test fun cancellationStopsTransportAndNextExtractionWorks() = runBlocking {
-        var cancelled = false
+        // The transport's own cleanup runs in the runtime's context and may finish just after the caller's job: wait
+        // for it (bounded) rather than reading a flag at once, which raced on the Linux CI runner.
+        val cancelled = kotlinx.coroutines.CompletableDeferred<Unit>()
         // The transport must have been reached before the cancel: a fixed pause raced the runtime's start on a busy machine.
         val reached = kotlinx.coroutines.CompletableDeferred<Unit>()
         val http = HttpBridge { request ->
             reached.complete(Unit)
-            try { delay(60_000) } finally { cancelled = true }
+            try { delay(60_000) } finally { cancelled.complete(Unit) }
             BridgeResponse(200, "OK", emptyList(), request.url, ByteArray(0))
         }
         val runtime = ExtractorRuntime(http, { LocalExtractor.canonicalScript() }, "Fixture UA")
@@ -44,8 +46,8 @@ class NativeExtractionTest {
             val job = launch { runtime.extract("https://ansembed.net/embed-fixture.html") }
             kotlinx.coroutines.withTimeout(30_000) { reached.await() }
             job.cancelAndJoin()
-            assertTrue(cancelled)
-            assertFalse(runtime.extract("https://unknown.example/embed-fixture.html").ok)
+            assertTrue("the transport was not cancelled", kotlinx.coroutines.withTimeoutOrNull(5_000) { cancelled.await() } != null)
+            assertFalse("an unknown embed host extracted", runtime.extract("https://unknown.example/embed-fixture.html").ok)
         } finally { runtime.close() }
     }
 
