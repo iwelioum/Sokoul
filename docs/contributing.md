@@ -23,7 +23,7 @@
   TV needs it ([architecture.md](architecture.md#one-codebase-two-platforms)).
 - Development-only code (renderers, audits, trials) goes to `app/src/dev/kotlin`, never to the main source set.
 - An endless loop in a composable runs off the UI dispatcher (`withContext(Dispatchers.Default)`).
-- Backend: `Mainapi` stays CommonJS with parameterised SQL; `proxiesembed` stays aiohttp.
+- Server: Ktor routes in `server/`, parameterised SQL on SQLite, no secret in a log line.
 - Never print, log or commit a key ([configuration.md](configuration.md)).
 
 ## Changes (OpenSpec)

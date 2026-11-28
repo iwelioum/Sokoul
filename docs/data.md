@@ -31,12 +31,7 @@ The Android app uses the same `DesktopDb` schema in the app's private storage (`
 internal storage or to a removable USB drive (`Platform.recordingStorages`). On Android TV, the *Continue watching* row of
 the home screen is kept in sync through `WatchNext`.
 
-## Backend
+## Sokoul server
 
-| Store | Content |
-| --- | --- |
-| MySQL | Accounts, profiles, lists, comments, links (`API/init-local-schema.js`, `Mainapi/wrapped_tables.sql`) |
-| Redis | Short-lived caches and rate limits |
-| `Mainapi/cache/` | Provider answers cached on disk (ignored by Git) |
-
-`node API/backup-backend.js` dumps the MySQL database and the service configuration.
+One SQLite file in the server's data folder (accounts, sessions, sync, vault, invitations), backed up by the server itself:
+see [server.md](server.md#database) and [server.md](server.md#backup).

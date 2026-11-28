@@ -11,7 +11,6 @@ paths = [
   '''(^|/)tests/''',
   # KissKH's subtitle and player keys, read from the site's public JavaScript.
   '''^sources/src/main/kotlin/com/sokoul/sources/kisskh/''',
-  '''^API/Mainapi/services/kisskh/approvedAlgorithms\.js$''',
 ]
 regexes = [
   # The TV keyboard's letters.

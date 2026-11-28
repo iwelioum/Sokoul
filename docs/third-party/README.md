@@ -17,6 +17,5 @@ section, the table row above and `MOVIX-LICENSE` go too.
 
 | Area | Files |
 | --- | --- |
-| Server | `API/Mainapi/` (most routes, middleware and services), `API/watchpartyAPI/`, `API/proxiesembed/` (including `fsvid_vidzy_js_worker.py`) — to be replaced by the lean Sokoul server |
-| Extraction runtime | `extraction/runtime/extractors-core.js`, `extraction/runtime/fsvid-vidzy-quickjs-entry.js` |
+| Extraction runtime | `extraction/runtime/extractors-core.js`, `extraction/runtime/fsvid-vidzy-quickjs-entry.js`, `extraction/node/index.cjs`, `extraction/node/worker.cjs` |
 | Extractor bridge | `extractor/src/main/kotlin/com/sokoul/extract/ExtractorRuntime.kt`, `extractor/src/main/resources/sokoul-extract/host.js`, `extractor/src/main/resources/sokoul-extract/polyfills.js` |

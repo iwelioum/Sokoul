@@ -17,7 +17,7 @@ Build outputs for the PC distribution and Android APK are produced from this pro
 Set `ANDROID_HOME` when the Android SDK is outside `%LOCALAPPDATA%/Android/Sdk`.
 Normal `GRADLE_OPTS` and Gradle arguments still apply. Environment preparation is scoped to the launcher process.
 
-For private packages after workspace recovery, `python tools/export-private-build-keys.py --output <private-temp-file>` reads existing desktop provider settings without printing values. Set `SOKOUL_KEYS_FILE` to that file for the build. Add `--tv-backend http://<PC-LAN-IP>:25565` only for a separate TV key file; Windows retains its loopback server default. The exporter refuses source-checkout destinations and never overwrites an existing file. These packages contain private credentials and are only for the owner's devices.
+For private packages after workspace recovery, `python tools/export-private-build-keys.py --output <private-temp-file>` reads existing desktop provider settings without printing values. Set `SOKOUL_KEYS_FILE` to that file for the build. The exporter refuses source-checkout destinations and never overwrites an existing file. These packages contain private credentials and are only for the owner's devices.
 
 For desktop packaging, the Windows bootstrap detects cloud-reparse libVLC DLLs and uses Node.js to materialize their bytes into ordinary temporary files automatically. An explicit `SOKOUL_VLC_DIR` takes precedence. `node tools/materialize-vlc.cjs` can also emit that temporary location for manual use. Every byte comes from this checkout, never another checkout.
 

@@ -1,6 +1,6 @@
 /* Derived third-party code (CC BY-NC 4.0): see docs/third-party/README.md.
  * Shared extraction algorithms. Environment adapters supply transport, crypto, QuickJS and browser capabilities.
- * This is the canonical source: the :extractor module and Mainapi build from it.
+ * This is the canonical source: the :extractor module and the Node adapter (extraction/node) build from it.
  */
 (function (root) {
 'use strict';

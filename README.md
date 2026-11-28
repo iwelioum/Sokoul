@@ -6,13 +6,14 @@ A media centre for films, series, anime and live TV, with an Apple TV look. One 
 - **Android TV and phones** — the same screens with Media3; D-pad focus on TV, touch on phones (all navigation in the top menu
   behind the avatar, full-screen landscape player).
 
-Optional services in [`API/`](API/README.md) add accounts, server-side sources, a signed media proxy and watch parties.
+The private Sokoul server ([`server/`](docs/server.md), Kotlin + Ktor) adds accounts, sync, the web client, a
+stream relay and watch parties.
 
 ## Features
 
 - Catalogue from TMDB: home rows, title pages, sagas and collections, people, search, discovery and a year review.
-- Sources: IPTV providers (M3U, Xtream, XMLTV guide), Real-Debrid, server and web sources; versions ranked by quality and
-  language.
+- Sources: IPTV providers (M3U, Xtream, XMLTV guide), Real-Debrid and web sources read by the app; versions ranked by
+  quality and language.
 - Player: subtitles (online search, styling, translation), audio tracks, skip passages, next episode, picture format,
   sleep timer.
 - Live TV: guide grid, favourites and personal collections, reminders, replay, recordings.
@@ -30,8 +31,8 @@ powershell -NoProfile -File tools/fetch-vlc.ps1
 # Android TV / phone APK (needs the Android SDK)
 powershell -NoProfile -File tools/build-tv.ps1
 
-# Backend (needs Docker Desktop)
-powershell -NoProfile -File API/start-backend.ps1
+# Private Sokoul server
+powershell -NoProfile -File tools/server.ps1 run
 ```
 
 On macOS (Apple silicon or Intel, JDK 17+ and Node.js 20+):
@@ -40,7 +41,7 @@ On macOS (Apple silicon or Intel, JDK 17+ and Node.js 20+):
 tools/run-desktop.sh            # PC app; downloads libVLC on first run (or double-click Sokoul.command)
 tools/install-desktop.sh        # builds "Sokoul PC.app" and installs it in Applications
 tools/build-tv.sh               # Android TV / phone APK (needs the Android SDK)
-API/start-backend.sh            # Backend (needs Docker Desktop; or double-click "API/Start Backend.command")
+tools/server.sh run             # Private Sokoul server
 ```
 
 Keys (TMDB, Real-Debrid…) are never in the repository: type them in **Settings > Accounts**, or see
@@ -51,7 +52,8 @@ Keys (TMDB, Real-Debrid…) are never in the repository: type them in **Settings
 | Document | Content |
 | --- | --- |
 | [Architecture](docs/architecture.md) | Modules, PC/Android split, form factors, packages, playback flow |
-| [Building and running](docs/building.md) | PC, TV and phone (Wi-Fi ADB), backend, extraction runtime |
+| [Building and running](docs/building.md) | PC, TV and phone (Wi-Fi ADB), server, extraction runtime |
+| [Server](docs/server.md) | The private Sokoul server: accounts, sync, web client, relay, watch party |
 | [Configuration](docs/configuration.md) | Keys, environment variables, secrets policy |
 | [Data](docs/data.md) | Where the apps and the backend store data |
 | [Testing](docs/testing.md) | Unit tests, screen renders, live checks |
@@ -61,7 +63,7 @@ Keys (TMDB, Real-Debrid…) are never in the repository: type them in **Settings
 | [Third-party](docs/third-party/README.md) | Licences and attributions |
 
 Module notes: [parser](parser/README.md), [core](core/README.md), [extractor](extractor/README.md),
-[app](app/README.md), [tv](tv/README.md), [API](API/README.md), [extraction](extraction/README.md).
+[app](app/README.md), [tv](tv/README.md), [extraction](extraction/README.md).
 
 ## Licence
 

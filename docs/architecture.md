@@ -1,8 +1,8 @@
 # Architecture
 
 Sokoul is a media centre for films, series, anime and live TV with an Apple TV look. One Kotlin codebase draws the same
-Compose screens on a Windows PC (libVLC) and on Android TV and phones (Media3). Optional backend services in `API/`
-add accounts, server-side sources, a media proxy and watch parties.
+Compose screens on a Windows PC (libVLC) and on Android TV and phones (Media3). The private Sokoul server in `server/`
+adds accounts, sync, the web client, a stream relay and watch parties.
 
 ## Repository map
 
@@ -14,7 +14,9 @@ add accounts, server-side sources, a media proxy and watch parties.
 | `sources/` | `:sources` — Sokoul's own web-source scrapers (Coflix, French-Stream, PurStream, VoirDrama, Anime-Sama) with a typed result model (`WebSource`, `SourceResult`), shared by the apps and the future Kotlin server. Plain JVM, depends on `:core` and `:extractor` ([README](../sources/README.md)) |
 | `app/` | `:app` — the shared screens and the Windows app (Compose Desktop, libVLC); dev tools in `app/src/dev` |
 | `tv/` | `:tv` — the Android app (TV and phone): activity, Media3 player, Android counterparts of PC-only files |
-| `API/` | Backend services: Mainapi (Node), watch party (Node), proxiesembed (Python) |
+| `server/` | `:server` — the private Sokoul server (Ktor, SQLite): accounts, sync, vault, web client, relay, watch party ([docs](server.md)) |
+| `web/` | The web client the server serves |
+| `cloud/` | The account cloud (Cloudflare Worker + D1) |
 | `extraction/` | The canonical extraction runtime, its build scripts and tests ([README](../extraction/README.md)) |
 | `openspec/` | Specs and change proposals |
 | `docs/` | This documentation |
@@ -32,12 +34,11 @@ flowchart LR
   sources --> tv
   app -. "sources copied by syncShared" .-> tv
   ext["extraction/runtime"] -. "QuickJS bundle" .-> extractor
-  ext -. "native bundle" .-> mainapi
-  app -- "HTTP 25565" --> mainapi["Mainapi"]
-  tv -- "HTTP 25565 (LAN)" --> mainapi
-  mainapi --> proxy["proxiesembed 25569"]
-  app -- "Socket.IO 25566" --> party["watch party"]
-  tv -- "Socket.IO 25566" --> party
+  core --> server[":server 25570"]
+  sources --> server
+  app -- "HTTPS / WebSocket (session)" --> server
+  tv -- "HTTPS / WebSocket (session)" --> server
+  web["web/"] -. "served by" .-> server
 ```
 
 ## One codebase, two platforms
@@ -109,24 +110,22 @@ see the main code, internals included.
 ## Playback flow
 
 1. A screen builds a `PlayRequest` (title, season/episode or live channel) and opens the player overlay (`App.kt`).
-2. `PlaybackSession` asks the sources (`playback/sources`) for versions: IPTV provider catalogue, Real-Debrid, Mainapi
-   routes, web and anime sources, resolved through the extraction runtime when needed.
+2. `PlaybackSession` asks the sources (`playback/sources`) for versions: IPTV provider catalogue, Real-Debrid, the web
+   and anime sites the app reads itself (`:sources`), resolved through the extraction runtime when needed.
 3. Versions are ranked (`VersionRanking`, `SourcePreferences`) and the best one starts; the others stay in the versions
    panel.
 4. `DesktopPlayer` plays it (libVLC on PC, Media3 on Android); `PlayerScreen` draws the controls, subtitles, skip
    passages and next-episode prompt.
 5. Progress is saved per profile (`resume`), and on Android the Watch Next row is refreshed.
 
-## Backend
+## Server
 
 | Service | Port | Role |
 | --- | --- | --- |
-| Mainapi | 25565 | Accounts, sync, catalogue and source routes, native extraction |
-| proxiesembed | 25569 | Signed media proxy and extraction transport |
-| watch party | 25566 | Real-time rooms |
+| Sokoul server (`:server`) | 25570 | Accounts, devices, sync, credentials vault, web client, stream relay, watch party |
 
-The apps work without the backend (IPTV, Real-Debrid and catalogue features use their own keys); the backend adds server
-sources and shared features. See [API/README.md](../API/README.md).
+The apps work without the server (IPTV, Real-Debrid, the web sites and catalogue features use their own keys); the
+server adds accounts, sync and shared features. See [server.md](server.md).
 
 ## Remote control and checks
 

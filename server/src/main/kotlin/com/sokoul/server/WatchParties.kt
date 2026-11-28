@@ -30,7 +30,7 @@ import kotlinx.serialization.json.put
 
 /**
  * Watch party (sokoul-server 8.4): rooms in memory, created and joined by signed-in devices, then one WebSocket per
- * viewer. The events and their payloads are those of the old Socket.IO server (API/watchpartyAPI) that the apps use:
+ * viewer. The events and their payloads are those of the former Socket.IO watch party server, which the apps used:
  * `room:info`, `room:participants`, `room:playback`, `playback:state`, `playback:schedule`, `sync:modeChanged`,
  * `sync:probeResult`, `media:updated`, `room:chat`, `error`; and from a viewer `chat:message`, `playback:update`,
  * `sync:setMode`, `sync:probe`, `media:change`. Each frame is `{"event": name, "data": payload}`.

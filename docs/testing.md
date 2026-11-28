@@ -40,8 +40,6 @@ Catalogue renders need a TMDB key (see [configuration.md](configuration.md)).
 
 | Part | Command |
 | --- | --- |
-| Mainapi | `cd API/Mainapi; node --test routes/__tests__ utils/__tests__` (Node test runner); `node --check <file>` for a quick syntax check |
-| API scripts | `node --test API/tests` |
-| proxiesembed | `cd API/proxiesembed; python -m pytest tests` |
+| Sokoul server | `.\gradlew.bat :server:test` |
 | Extraction runtime | `cd extraction; npm test` |
 | Private TV config | `python -m pytest tools/test_prepare_private_tv_config.py` |

@@ -84,7 +84,6 @@ dependencies {
     implementation(libs.vlcj)
     implementation(libs.sqlite.jdbc)
     implementation(libs.kxml2)
-    // Watch party: the Socket.IO server of API/watchpartyAPI.
 
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)

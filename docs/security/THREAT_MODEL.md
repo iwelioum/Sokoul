@@ -52,7 +52,7 @@ are checked independently (`AccessGate.kt`, `Sessions.kt`).
 | S8 | `/sports/*` used one server-wide access key to the old backend. | Closed | code | 2026-11-28: the sports stream routes and their shared key were removed; `/api/sports/scores` reads ESPN with no key. |
 | S9 | No API version; server starts only at the owner's log-on (scheduled task ONLOGON). | Low | code | Phase 5 |
 | S10 | Remote video is relayed through the Cloudflare tunnel (`StreamRelay`), which Cloudflare's Service-Specific Terms (CDN section, updated 2026-09-28) reserve to paid products. Risk: tunnel limited or suspended. | High (availability) | code | **Fixed 2026-11-26**: `remote.video=false` by default, `403 remote_video_off` through the tunnel, message in the web client. Local playback for phones at home: Phase 4 |
-| A1 | The old backend `API/` runs in Docker **right now** with ports bound to `0.0.0.0` (25565, 25566, 25569, 8088): reachable by every device on the LAN. 41 npm vulnerabilities (5 critical), wide CORS, owner's Real-Debrid/Xtream keys served to every caller with the access key, a hard-coded JWT fallback secret in `API/Mainapi/utils/vipDonations.js:141`. | High | live (netstat 2026-11-26) + code | **Mitigated 2026-11-26**: block rule `SokoulLegacyLanOnly` (`tools/firewall-legacy-lan-only.ps1`) keeps ports 25565/25566/25569/8088 to 192.168.0.0/24; TV checked. Open: retire `API/` (JWT fallback secret, npm vulnerabilities) |
+| A1 | The old backend `API/` runs in Docker **right now** with ports bound to `0.0.0.0` (25565, 25566, 25569, 8088): reachable by every device on the LAN. 41 npm vulnerabilities (5 critical), wide CORS, owner's Real-Debrid/Xtream keys served to every caller with the access key, a hard-coded JWT fallback secret in `API/Mainapi/utils/vipDonations.js:141`. | High | live (netstat 2026-11-26) + code | **Mitigated 2026-11-26**: block rule `SokoulLegacyLanOnly` (`tools/firewall-legacy-lan-only.ps1`) keeps ports 25565/25566/25569/8088 to 192.168.0.0/24; TV checked. 2026-11-28: `API/` removed from the repository and no app calls it any more. Open: stop the containers once every device runs 1.1.8 (owner's go-ahead) |
 | A2 | Release APK signed with the debug key, `versionCode = 1`; no update channel. | Medium | code | Phase 8 |
 | A3 | ~60 outside services, one HTTP client each, no circuit breaker, no kill switch, no licence register. | Medium | code | Phase 3 |
 | A4 | Streaming sites and hosts in `sources/`, Torrentio/Comet, served to every account by the server. Rights not established. | High (legal) | code | **Mitigated 2026-11-26** (`provider-policy`): every site and the sports streams default to owner only; the owner opens or closes each in Sources › Web sources. Open: the apps still query sites directly |
@@ -91,8 +91,8 @@ Real-Debrid and IPTV); members lend only while the owner allows it; the lender o
 92 commits scanned for assignments of keys, tokens, secrets and passwords (values never printed). Result:
 `.env.example`/templates contain placeholders only; test files contain test fixtures; `RealDebridAuth.K_CLIENT_SECRET`
 is a settings key name, not a secret. One real issue: the hard-coded JWT fallback in `vipDonations.js` (A1). No
-`.env`, keystore, `local.properties` or `vault.key` is tracked (`API/Mainapi/.env` and `API/proxiesembed/.env` exist
-locally and are git-ignored).
+`.env`, keystore, `local.properties` or `vault.key` is tracked (the old `API/Mainapi/.env` and `API/proxiesembed/.env`
+stay on the owner's disk, git-ignored).
 
 ## Already in place (keep)
 

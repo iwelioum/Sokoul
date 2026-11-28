@@ -58,14 +58,13 @@ The server pauses a failing site (`CircuitBreaker`, Phase 3) and the owner can c
 | IntroDB | api.introdb.app | Intro/credit times | None | Apps |
 | TheIntroDB, SkipDB | api.theintrodb.org, api.skipdb.tv | Skip segments | Env key | Legacy |
 | ESPN scoreboard | site.api.espn.com | Live scores | None | Apps, Server |
-| Streamed (sports) | streamed.pk, embed.st via Legacy | Legacy sports events and streams; Streamed's homepage announces closure. | Legacy access key | Apps and legacy backend |
 | iptv-org | iptv-org.github.io/api | Channel logos | None | Apps |
 | YouTube | youtube.com, i.ytimg.com, youtube-nocookie.com | Trailers (yt-dlp on PC, NewPipe on TV, embed on Web) | None | Apps, Web |
 | Wikidata, Apple TV, AlloCiné | query.wikidata.org, tv.apple.com, allocine.fr | Extra trailers | None | Apps |
 | Cloudflare Access certs | `<team>.cloudflareaccess.com/cdn-cgi/access/certs` | JWT keys for the network gate and verified invitee e-mail | Team domain + audience; no management API token | Server |
 | Cloudflare / Google DNS-over-HTTPS | 1.1.1.1, 8.8.8.8 | Catalogue DNS for selected sites (anime-sama, coflix, french-stream, kisskh) | None | Standalone apps, and the Ktor server since 2026-11-27 (owner's decision): the ISP's resolver blocks these hosts. Other hosts keep the system resolver. |
 | Sokoul server | 127.0.0.1:25570 or LAN | Accounts, sync, vault | Session token | Apps, Web |
-| Legacy backend | 127.0.0.1:25565 / :25566 / :25569 | Unported sites, sports, debrid tools, relays, watch party | Access key | Apps |
+| Legacy backend | 127.0.0.1:25565 / :25566 / :25569 | Nothing since 2026-11-28: the apps read the sites themselves, debrid tools use the user's key, the watch party is on the server. Code removed from the repository; containers still running | Access key | Apps up to 1.1.7 |
 | AniProject backend | user-provided | Optional anime streams | — | Apps |
 
 ## Streaming sites and hosts (`sources/`)

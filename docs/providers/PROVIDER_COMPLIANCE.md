@@ -27,7 +27,6 @@ What Sokoul may do with each outside service, and who decides. Source of truth f
 | `voirdrama` | VoirDrama | owner only | title names |
 | `animesama` | AnimeSama | owner only | anime names |
 | `kisskh` | KissKH | owner only | title names (server); the episode id, in the viewer's browser, to 2ivdeo.buzz |
-| `streamed` | Live sports (through the legacy backend) | owner only | event ids |
 
 The owner changes this in **Sources › Web sources** (`PUT /api/providers/{id}`): off, owner only, or all members.
 The server never queries a site for an account that may not use it, and refuses to start a version

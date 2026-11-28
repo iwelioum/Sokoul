@@ -10,7 +10,7 @@ caches stay in `%TEMP%` so that OneDrive never syncs them. The Windows bootstrap
 | --- | --- |
 | PC app | Windows 10/11 x64 or macOS (arm64/x64), JDK 17+, libVLC 3.0.21 (see below) |
 | TV / phone app | Android SDK (`ANDROID_HOME`, default `%LOCALAPPDATA%\Android\Sdk`, or `~/Library/Android/sdk` on macOS), platform 36, build-tools 36 |
-| Backend | Docker Desktop (MySQL, Redis), or Node.js 20+ and Python 3.11+ for running services directly |
+| Sokoul server | JDK 17+ (ffmpeg optional, for remuxing to Safari) |
 | Extension and extractor bundle | Node.js 20+ |
 
 ## API keys
@@ -88,38 +88,26 @@ To build the keys already typed in the PC app into a private APK, export them ou
 them (works on Windows and macOS):
 `python3 tools/export-private-build-keys.py --output <file>`, then build with `SOKOUL_KEYS_FILE=<file>`.
 
-## Backend (`API/`)
+## Sokoul server (`server/`)
 
 ```powershell
-cd API
-copy Mainapi\.env.example Mainapi\.env           # then fill in the values
-copy proxiesembed\.env.example proxiesembed\.env
-powershell -NoProfile -File start-backend.ps1     # MySQL, Redis, Mainapi, proxiesembed and watch party in Docker
+.	ools\server.ps1 run              # in this window, http://127.0.0.1:25570 (tools/server.sh run on macOS / Linux)
+.	ools\install-server.ps1          # installed copy that starts at boot (elevated)
 ```
 
-On macOS: `API/start-backend.sh` (options `--status`, `--stop`, `--with-web`, `--lan-address <ip>`), or a double-click on
-`API/Start Backend.command`. It installs the npm dependencies the Node helpers need on first run.
-
-| Service | Port | Source |
-| --- | --- | --- |
-| Mainapi (Node, CommonJS) | 25565 | `API/Mainapi` |
-| Watch party (Node, ESM) | 25566 | `API/watchpartyAPI` |
-| proxiesembed (Python, aiohttp) | 25569 | `API/proxiesembed` |
-| Web site (optional, `--profile web`) | 8088 | Third-party web reference outside the repository, `SOKOUL_WEB_CONTEXT` |
-
-The PC app talks to `http://127.0.0.1:25565` by default; a TV or phone needs the PC's address on the local network
-(Settings > Accounts > Sokoul server).
+The apps reach it through their account (Settings > Account); a TV links by code or QR. Configuration, routes and
+remote access: [server.md](server.md).
 
 ## Extraction runtime and extractor bundle
 
-`extraction/` holds the shared extraction runtime used by two consumers: the Mainapi native extraction and the
-`:extractor` Gradle module (QuickJS). Gradle rebuilds the QuickJS bundle from `extraction/runtime` when it changes;
+`extraction/` holds the shared extraction runtime of the `:extractor` Gradle module (QuickJS), with a Node adapter
+(`extraction/node`) that its tests run. Gradle rebuilds the QuickJS bundle from `extraction/runtime` when it changes;
 `npm ci` in `extraction/` is needed once. Details in [extraction/README.md](../extraction/README.md).
 
 ```powershell
 cd extraction; npm ci --no-audit --no-fund
 npm test                    # extractor fixtures
-npm run build:native        # bundle used by Mainapi's native extraction
+npm run build:native        # self-contained Node bundle (tests)
 ```
 
 There is no browser extension or userscript any more.

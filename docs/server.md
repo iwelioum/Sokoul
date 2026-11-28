@@ -1,6 +1,6 @@
 # Sokoul server
 
-`server/` is Sokoul's own private server (Kotlin, Ktor on Netty, one SQLite file). It replaces `API/` lot by lot; see
+`server/` is Sokoul's own private server (Kotlin, Ktor on Netty, one SQLite file). It replaced the old `API/` backend; see
 [`openspec/changes/sokoul-server`](../openspec/changes/sokoul-server). Today it has the skeleton (config,
 database with migrations, structured logs, `/health`, both access locks), accounts, sessions, TV linking, sync, the
 credentials vault, and the web client with its catalogue, sources and stream relay (see Web client API).
@@ -461,7 +461,7 @@ Several signed-in viewers watch one title together, each with their own sources:
 - Timeouts: TMDB 20 s per call, each site 25 s, each host 25 s, relay connect 10 s / read 30 s; playlists 4 MiB and
   subtitles 2 MiB at most.
 
-## Backup)
+## Backup
 
 `.\tools\server.ps1 backup [-To <folder>]` (or `tools/server.sh backup [folder]`) writes
 `sokoul-server-YYYYMMDD-HHMMSS.db` to `<dataDir>/backups` by default.

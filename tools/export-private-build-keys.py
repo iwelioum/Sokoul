@@ -8,17 +8,13 @@ import sqlite3
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--tv-backend", help="Reachable LAN Mainapi URL for this private TV build")
     args = parser.parse_args()
     output = args.output.resolve()
     checkout = Path(__file__).resolve().parent.parent
     if output == checkout or checkout in output.parents:
         parser.error("Private keys must be written outside the source checkout.")
-    # Same folders as AppDirs (app) and start-backend (API): %APPDATA% / %LOCALAPPDATA% on Windows, else ~/.sokoul and
-    # ~/Library/Application Support.
+    # Same folder as AppDirs (app): %APPDATA% on Windows, else ~/.sokoul.
     appdata = Path(os.environ["APPDATA"]) if "APPDATA" in os.environ else Path.home() / ".sokoul"
-    localappdata = (Path(os.environ["LOCALAPPDATA"]) if "LOCALAPPDATA" in os.environ
-                    else Path.home() / "Library" / "Application Support")
     database = appdata / "SokoulPC" / "sokoul.db"
     allowed = {"tmdb", "realdebrid", "omdb", "fanart", "tvdb", "tvmaze", "watchmode", "tastedive", "motn", "opensubtitles", "subdl"}
     with sqlite3.connect(database.as_uri() + "?mode=ro", uri=True) as connection:
@@ -27,14 +23,6 @@ def main():
                   if key.removeprefix("api_key_") in allowed and value.strip()}
     if not values.get("tmdb"):
         parser.error("Existing desktop settings have no TMDB key; configure it before packaging.")
-    if args.tv_backend:
-        from urllib.parse import urlsplit
-        parsed = urlsplit(args.tv_backend)
-        if parsed.scheme not in {"http", "https"} or not parsed.hostname or parsed.username or parsed.password:
-            parser.error("Supply a valid Mainapi URL without credentials.")
-        key = localappdata / "SokoulApi" / "access.key"
-        values["mainapi"] = key.read_text(encoding="utf-8").strip()
-        values["mainapi_url"] = args.tv_backend.rstrip("/")
     def escape(value):
         return "".join(("\\u%04x" % ord(char)) if ord(char) > 126 else
                        {"\\": "\\\\", "\n": "\\n", "\r": "\\r", "\t": "\\t", "=": "\\=", ":": "\\:", " ": "\\ "}.get(char, char)

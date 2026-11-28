@@ -20,8 +20,7 @@ One interface over the person's own sources, with the catalogue and artwork of a
 ## Operating Context
 - Android app module `tv` (com.sokoul.tv) shares its Compose UI with the desktop `app` module; `Platform.IS_TV` is true on every Android device. `MainActivity` picks a `FormFactor`; today a tablet (smallest width ≥ 600 dp) is treated as `Tv` and drawn as a remote-driven 1920-px layout.
 - Startup today: animated intro (`SokoulIntro`) → `SetupScreen` (IPTV Xtream fields, API keys, anime backend) → optional `ProfilesScreen` → main interface. `SetupController` validates every credential against the real service before storing anything.
-- The Sokoul server (`API/Mainapi`, Node + MySQL + Redis) already provides accounts (BIP39 passphrase, Google, Discord), sessions, profiles, sync, VIP, and a TV link flow (`/api/tv/link`: `/start` → user code + QR URL → `/confirm` on the website → `/poll` returns a JWT once).
-- The Sokoul server also runs on the owner's PC (default `http://127.0.0.1:25565`); a TV or tablet needs the PC's LAN address and access key.
+- The private Sokoul server (`server/`, Kotlin + Ktor + SQLite, `http://127.0.0.1:25570`, docs/server.md) provides accounts, device sessions, the TV link by code and QR, sync, the credentials vault, the web client, the stream relay and the watch party. Remote access goes through Cloudflare Tunnel + Access.
 
 ## Capabilities and Constraints
 - IPTV: Xtream (server, user, password, optional XMLTV guide) and M3U playlists (`PlaylistType`).

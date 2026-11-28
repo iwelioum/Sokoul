@@ -151,9 +151,15 @@ Written 2026-11-25 from the behaviour the callers need, with new tests.
   the Streamed sport (closed upstream) was removed from the app, the server and the web client; the "Sokoul server"
   source card, its onboarding sheet, guide and `mainapi_url`/`mainapi` keys are gone; the watch party runs on the
   native server (8.4).
-- [ ] 9.2 Delete `API/`, `docs/third-party/MOVIX-LICENSE` and the upstream row and derived-code section of
+- [x] 9.2 Delete `API/`, `docs/third-party/MOVIX-LICENSE` and the upstream row and derived-code section of
   `docs/third-party/README.md`.
-- [ ] 9.3 Update README, `docs/architecture.md`, `docs/building.md` and `docs/configuration.md`.
+  2026-11-28: `API/` is removed from the repository; its Node extraction adapter moved to `extraction/node` (the
+  extraction tests run it, 54/54). `MOVIX-LICENSE` and the attribution stay: the extraction runtime and the extractor
+  bridge are still derived code (only the Server row left the list). The Docker containers still run from their
+  built images for devices on 1.1.7; stopping them and deleting the `mysql-data` volume wait for the owner.
+- [x] 9.3 Update README, `docs/architecture.md`, `docs/building.md` and `docs/configuration.md`.
+  2026-11-28: also `docs/data.md`, `docs/testing.md`, `docs/contributing.md`, `PRODUCT.md`, the threat model and the
+  provider inventories.
 
 ## 10. Next change (not in this one)
 
