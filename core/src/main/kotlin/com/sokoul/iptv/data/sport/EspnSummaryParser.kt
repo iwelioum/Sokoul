@@ -48,7 +48,7 @@ object EspnSummaryParser {
             keyEvents = root.arr("keyEvents").mapNotNull(::keyEvent),
             lineups = root.arr("rosters").mapNotNull(::lineup),
             stats = stats(root.obj("boxscore"), home.id, away.id),
-            headToHead = headToHead(root),
+            headToHead = headToHead(root, kickoff),
             form = root.arr("lastFiveGames").mapNotNull { f ->
                 val teamId = f.obj("team")?.str("id") ?: return@mapNotNull null
                 teamId to f.arr("events").mapNotNull(::formGame)
@@ -121,7 +121,7 @@ object EspnSummaryParser {
         }
     }
 
-    private fun headToHead(root: JsonObject): List<PastGame> {
+    private fun headToHead(root: JsonObject, kickoff: Long): List<PastGame> {
         // Football gives "seasonseries" of type head-to-head; basketball gives "headToHeadGames" or the season series.
         val series = root.arr("seasonseries").flatMap { it.arr("events") } + root.arr("headToHeadGames").flatMap { it.arr("events") }
         return series.mapNotNull { e ->
@@ -131,7 +131,10 @@ object EspnSummaryParser {
             val hn = h.obj("team")?.str("displayName") ?: return@mapNotNull null
             val an = a.obj("team")?.str("displayName") ?: return@mapNotNull null
             PastGame(e.str("date")?.let(SportScoresParse::parseDate), hn, an, h.str("score"), a.str("score"), null)
-        }.distinctBy { it.date to it.home }.take(MAX_PAST)
+        }
+            // A season series also lists the games still to come, with 0–0 scores: only what was played before counts.
+            .filter { g -> g.date != null && g.date < kickoff }
+            .distinctBy { it.date to it.home }.take(MAX_PAST)
     }
 
     private fun formGame(e: JsonObject): PastGame? {

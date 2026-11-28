@@ -69,6 +69,16 @@ class EspnSummaryParserTest {
         assertEquals(EventStatus.Postponed, EspnSummaryParser.parse(summary("post", "STATUS_POSTPONED"), null, 0L)!!.event.status)
     }
 
+    @Test fun games_of_the_season_series_still_to_come_are_not_past_meetings() {
+        fun game(date: String) = """{"date":"$date","competitors":[{"homeAway":"home","score":"0","team":{"displayName":"Bulls"}},
+            {"homeAway":"away","score":"0","team":{"displayName":"Pacers"}}]}"""
+        val json = """{"header":{"id":"9","competitions":[{"date":"2026-11-29T01:00Z","competitors":[
+            {"homeAway":"home","team":{"id":"1","displayName":"Bulls"}},{"homeAway":"away","team":{"id":"2","displayName":"Pacers"}}]}]},
+            "seasonseries":[{"events":[${game("2026-03-01T01:00Z")},${game("2026-11-29T01:00Z")},${game("2027-01-05T01:00Z")}]}]}"""
+        val detail = EspnSummaryParser.parse(json, SportLeague.entries.first(), 0L)!!
+        assertEquals(1, detail.headToHead.size)
+    }
+
     @Test fun basketball_has_no_key_events_but_its_box_score() {
         val nba = EspnSummaryParser.parse(fixture("espn-summary-basketball.json"), SportLeague.Nba, 0L)!!
         assertEquals("Lakers", nba.event.home.name)

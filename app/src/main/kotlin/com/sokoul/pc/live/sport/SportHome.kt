@@ -1,7 +1,6 @@
 package com.sokoul.pc.live.sport
 
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.foundation.focusGroup
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -76,7 +75,6 @@ internal data class SportChannel(val channel: Channel, val nowNext: LiveLogic.No
  * competitions. OK on a match opens "Where to watch": the Sokoul servers that have it and the provider's channels that
  * show it. Matches come from ESPN's public scoreboards; the streams stay Sokoul's.
  */
-@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 internal fun SportHome(
     deps: AppDeps,
@@ -146,8 +144,9 @@ internal fun SportHome(
     val heroes = (live + tonight + tomorrow + results).distinctBy { it.id }.take(HERO_COUNT)
 
     // The card a match was opened from, so that Back returns the focus to it.
-    val pageFocus = remember { FocusRequester() }
-    val openMatch: (SportMatch) -> Unit = { pageFocus.saveFocusedChild(); opened = it }
+    var returnTo by remember { mutableStateOf<String?>(null) }
+    val returnFocus = remember { FocusRequester() }
+    val openMatch: (SportMatch) -> Unit = { returnTo = it.id; opened = it }
     val playChannel: (Channel) -> Unit = { channel ->
         scope.launch {
             // A channel found in the guide may be outside the provider's "sport" groups: it then plays on its own.
@@ -161,22 +160,22 @@ internal fun SportHome(
 
     CompositionLocalProvider(LocalSportSpoilers provides { match: SportMatch -> spoilers.hides(match.id, match.scored) }) {
     Box(Modifier.fillMaxSize().background(Palette.Background).testTag("sports-screen")) {
-        LazyColumn(Modifier.fillMaxSize().focusRequester(pageFocus).focusGroup().testTag("sports-events"), state = list, contentPadding = PaddingValues(bottom = 96.dp)) {
+        LazyColumn(Modifier.fillMaxSize().testTag("sports-events"), state = list, contentPadding = PaddingValues(bottom = 96.dp)) {
             when {
                 profile.kids -> item("kids") { Notice(L("Choose an adult profile to browse these external sports sources.", "Choisissez un profil adulte pour consulter ces sources sportives externes.").text()) }
                 matches == null -> item("loading") { Notice(L("Loading sports…", "Chargement du sport…").text()) }
                 else -> {
-                    if (heroes.isNotEmpty()) item("hero") { MatchHero(heroes, first, onWatch = openMatch) }
+                    if (heroes.isNotEmpty()) item("hero") { MatchHero(heroes, first, onWatch = { returnTo = null; opened = it }) }
                     else item("none") { Notice(L("No events are listed right now.", "Aucune rencontre n’est annoncée pour le moment.").text(), top = 160.dp) }
                     item("filters") {
                         FilterRow(kind, league, updatedAt, Modifier.focusProperties { if (tab != null && heroes.isEmpty()) up = tab },
                             onKind = { kind = it; league = null }, onLeague = { league = null }, onRefresh = { refresh++ },
                             firstRequester = if (heroes.isEmpty()) first else null)
                     }
-                    if (live.isNotEmpty()) item("live") { MatchRow(L("Live", "En direct").text(), "live", live, openMatch) }
-                    if (tonight.isNotEmpty()) item("tonight") { MatchRow(L("Today", "Aujourd'hui").text(), "today", tonight, openMatch) }
-                    if (results.isNotEmpty()) item("results") { MatchRow(L("Results", "Résultats").text(), "results", results, openMatch) }
-                    if (tomorrow.isNotEmpty()) item("tomorrow") { MatchRow(L("Tomorrow", "Demain").text(), "tomorrow", tomorrow, openMatch) }
+                    if (live.isNotEmpty()) item("live") { MatchRow(L("Live", "En direct").text(), "live", live, returnTo, returnFocus, openMatch) }
+                    if (tonight.isNotEmpty()) item("tonight") { MatchRow(L("Today", "Aujourd'hui").text(), "today", tonight, returnTo, returnFocus, openMatch) }
+                    if (results.isNotEmpty()) item("results") { MatchRow(L("Results", "Résultats").text(), "results", results, returnTo, returnFocus, openMatch) }
+                    if (tomorrow.isNotEmpty()) item("tomorrow") { MatchRow(L("Tomorrow", "Demain").text(), "tomorrow", tomorrow, returnTo, returnFocus, openMatch) }
                     if (onAir.isNotEmpty()) item("on-air") {
                         CardRow(L("On your channels now", "Sur vos chaînes maintenant").text(), onAir, key = { "${it.first.id}:${it.second.start}" }, testTag = "row-sport-on-air") { _, (c, p) ->
                             ChannelCard(SportChannel(c, LiveLogic.NowNext(p, null))) { playChannel(c) }
@@ -223,7 +222,8 @@ internal fun SportHome(
                     opened = null
                     scope.launch {
                         androidx.compose.runtime.withFrameNanos { }
-                        runCatching { pageFocus.restoreFocusedChild() }
+                        // Back on the card it was opened from, else on the hero.
+                        runCatching { (if (returnTo != null) returnFocus else first).requestFocus() }
                     }
                 },
             )
@@ -404,15 +404,20 @@ private fun FilterRow(
 }
 
 @Composable
-private fun MatchRow(title: String, id: String, matches: List<SportMatch>, onOpen: (SportMatch) -> Unit) {
-    CardRow(title, matches, key = { it.id }, testTag = "row-sport-$id") { i, m -> MatchCard(m, "match-$id-$i") { onOpen(m) } }
+private fun MatchRow(
+    title: String, id: String, matches: List<SportMatch>, returnTo: String?, returnFocus: FocusRequester, onOpen: (SportMatch) -> Unit,
+) {
+    CardRow(title, matches, key = { it.id }, testTag = "row-sport-$id") { i, m ->
+        val own = remember { FocusRequester() }
+        MatchCard(m, "match-$id-$i", if (m.id == returnTo) returnFocus else own) { onOpen(m) }
+    }
 }
 
 /** A match: the colours and crests in 16:9, how it stands above left, the score above right; its name and place under it. */
 @Composable
-private fun MatchCard(m: SportMatch, tag: String, onClick: () -> Unit) {
+private fun MatchCard(m: SportMatch, tag: String, requester: FocusRequester, onClick: () -> Unit) {
     Column(Modifier.width(CARD_W), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        FocusCard(CARD_W, CARD_H, { onClick() }, tag = tag) {
+        FocusCard(CARD_W, CARD_H, { onClick() }, tag = tag, requester = requester) {
             CardArt(m)
             Box(Modifier.align(Alignment.TopStart).padding(14.dp)) { StatusPill(m, small = true) }
             if (m.showsScore()) Box(Modifier.align(Alignment.TopEnd).padding(14.dp).clip(RoundedCornerShape(50)).background(Color(0xB3000000)).padding(horizontal = 14.dp, vertical = 6.dp)) {
