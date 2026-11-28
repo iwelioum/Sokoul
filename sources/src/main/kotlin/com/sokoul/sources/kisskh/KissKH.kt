@@ -374,14 +374,28 @@ internal object KissKHSite {
     fun titleScore(expected: String, listed: String): Double {
         val clean = listed.replace(VERSION_TAG, " ").replace(YEAR_TAG, " ").replace(Regex("\\s+"), " ").trim()
         val names = (listOf(clean) + clean.split(" - ")).map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-        return names.maxOfOrNull { similarity(expected, it) } ?: 0.0
+        // Close names with another number are another work: "Vice Versa" is not "Vice-versa 2", nor Part One Part Two.
+        return names.filter { sequelNumbers(it) == sequelNumbers(expected) }.maxOfOrNull { similarity(expected, it) } ?: 0.0
     }
 
+    /** The numbers a name carries, digits or words ("Part Two", "Deuxième partie"), season tags left out. */
+    fun sequelNumbers(name: String): Set<Int> = normalized(name).split(' ').mapNotNull { word ->
+        word.toIntOrNull() ?: NUMBER_WORDS[word]
+    }.toSet()
+
+    private fun normalized(value: String) = Normalizer.normalize(value.lowercase(), Normalizer.Form.NFD)
+        .replace(Regex("\\p{M}+"), "").replace(Regex("\\bseason\\s+\\d+\\b|\\bs\\d+\\b", RegexOption.IGNORE_CASE), " ")
+        .replace(Regex("[^a-z0-9]+"), " ").trim()
+
+    private val NUMBER_WORDS = mapOf(
+        "one" to 1, "first" to 1, "premier" to 1, "premiere" to 1,
+        "two" to 2, "second" to 2, "seconde" to 2, "deuxieme" to 2, "ii" to 2,
+        "three" to 3, "third" to 3, "troisieme" to 3, "iii" to 3,
+        "four" to 4, "fourth" to 4, "quatrieme" to 4, "iv" to 4,
+    )
+
     fun similarity(left: String, right: String): Double {
-        fun normalize(value: String) = Normalizer.normalize(value.lowercase(), Normalizer.Form.NFD)
-            .replace(Regex("\\p{M}+"), "").replace(Regex("\\bseason\\s+\\d+\\b|\\bs\\d+\\b", RegexOption.IGNORE_CASE), " ")
-            .replace(Regex("[^a-z0-9]+"), " ").trim()
-        val a = normalize(left); val b = normalize(right)
+        val a = normalized(left); val b = normalized(right)
         if (a.isEmpty() || b.isEmpty()) return 0.0
         val previous = IntArray(b.length + 1) { it }; val current = IntArray(b.length + 1)
         for (i in a.indices) {

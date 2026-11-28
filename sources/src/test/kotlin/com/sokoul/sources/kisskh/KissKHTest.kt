@@ -199,4 +199,15 @@ class KissKHTest {
         assertTrue(KissKHSite.isDub("Arcane (Dub)"))
         assertFalse(KissKHSite.isDub("Arcane"))
     }
+
+    /** Seen live 2026-11-28: "Vice-versa 2" (Inside Out 2) took the Thai series "Vice Versa". */
+    @Test fun anotherNumberIsAnotherWork() {
+        assertEquals(0.0, KissKHSite.titleScore("Vice-versa 2", "Vice Versa"), 0.0)
+        assertEquals(0.0, KissKHSite.titleScore("Dune: Part Two", "Dune: Part One"), 0.0)
+        assertEquals(1.0, KissKHSite.titleScore("Dune: Part Two", "Dune: Part Two"), 0.0)
+        assertTrue(KissKHSite.titleScore("Dune : Deuxième partie", "Dune: Part Two") > 0.0)
+        assertEquals(1.0, KissKHSite.titleScore("Dr. Romantic 2", "Dr. Romantic 2 - Doctor Romantic 2"), 0.0)
+        assertEquals(1.0, KissKHSite.titleScore("Reply 1988", "Reply 1988"), 0.0)
+        assertEquals(1.0, KissKHSite.titleScore("Arcane", "Arcane Season 2 (Dub)"), 0.0)
+    }
 }
