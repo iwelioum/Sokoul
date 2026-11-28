@@ -6,7 +6,7 @@ Settings are hard to use. Eight flat categories sit at fixed 1920-px positions w
 
 On the touch tablet, touching or scrolling leaves several rows lit. `tvFocusable` (`ui/Focus.kt`) marks a row hovered on any pointer `Move`, including touch, and only `Exit` clears it. A finger released inside the row never sends `Exit`, and focus loss reports `isFocused || hovered`.
 
-The owner's brief `Sokoul-refonte-reglages.md` and the validated Figma file "Sokoul — Réglages" (https://www.figma.com/design/FIGMA-FILE-KEY) define the target: two families ("For this profile" / "For this device", after Formuler MYTVOnline 4), the player audio panels' glass and focus material, one navigation stack, choice lists, reorderable priorities, search with aliases and four motions.
+The owner's brief `docs/design/Sokoul-refonte-reglages.md` and the validated Figma file "Sokoul — Réglages" (https://www.figma.com/design/FIGMA-FILE-KEY) define the target: two families ("For this profile" / "For this device", after Formuler MYTVOnline 4), the player audio panels' glass and focus material, one navigation stack, choice lists, reorderable priorities, search with aliases and four motions.
 
 ## What Changes
 

@@ -29,6 +29,9 @@
 - [x] 5.3 Coflix (`CoflixDirect`): search grid, film or `/episode/<slug>-<S>x<E>/` page, `cfServers` + `cfPlayerToken`, lecteurvideo hosts (base64), server title similarity ported rule for rule, TMDB poster preferred; secure DNS extended to coflix/french-stream (server's list). Live: Inception and Breaking Bad S01E01 play in VF (uqload).
 - [x] 5.4 FStream (`FStreamDirect`): search rows carry TMDB posters (identity), `film_api.php` / `episodes_p.php`; a series is found first by its TMDB id (`get_seasons.php?serie_tag=s-<id>`), then by search. No account needed. Live: Inception (Uqload) and Breaking Bad S01E02 play in VF; its "Premium" (fsvid) player opened without frames (TimedOut), left for the extractor.
 - [x] 5.10 VoirDrama (`VoirDramaDirect`, series, VOSTFR): search, season page matched by its air date (`TmdbClient.namesAndImages` now gives season dates), `thisChapterSources`. Live: Squid Game S01E01 plays (Voe).
+- [x] 2026-11-28 live check of the home pages from the PC: Cpasmal (www.cpasmal.rip), J1F (1jour1film1126b.shop) and
+      Wiflix (flemmix.co) answer 200 with their real page and no "Just a moment" wall; the Kotlin sources use these
+      addresses. flemmix.rip still leads to the neufneuf.space gate (5.6 note). Search and playback: run :app:sitesAudit.
 - [ ] 5.5 Cpasmal and 5.7 J1F: Cloudflare "Just a moment" for any non-browser TLS client (the server used CycleTLS with Chrome's JA3 and proxies; J1F's domain also moved to 1jour1film1126.shop). Not portable to OkHttp; needs a browser engine or a server/worker that passes the challenge.
 - [ ] 5.6 Wiflix: flemmix.rip now redirects to an "Accès sécurisé" gate (neufneuf.space).
 - [ ] 5.8 SwiftFlow and 5.11 KissKH: no base URL (nor SwiftFlow key) in the user's server settings — they never answered there either.

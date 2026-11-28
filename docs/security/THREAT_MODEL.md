@@ -56,7 +56,7 @@ are checked independently (`AccessGate.kt`, `Sessions.kt`).
 | A2 | Release APK signed with the debug key, `versionCode = 1`; no update channel. | Medium | code | Phase 8 |
 | A3 | ~60 outside services, one HTTP client each, no circuit breaker, no kill switch, no licence register. | Medium | code | Phase 3 |
 | A4 | Streaming sites and hosts in `sources/`, Torrentio/Comet, served to every account by the server. Rights not established. | High (legal) | code | **Mitigated 2026-11-26** (`provider-policy`): every site and the sports streams default to owner only; the owner opens or closes each in Sources › Web sources. Open: the apps still query sites directly |
-| A5 | `cloudflareproxy/worker.js` is an open CORS proxy; not referenced by current code. | Low (not deployed, assumed) | code | Phase 1 (archive) |
+| A5 | `cloudflareproxy/worker.js` is an open CORS proxy; not referenced by current code. | Low (not deployed, assumed) | code | **Removed 2026-11-28**: tested locally (open to any origin, forwarded injected headers, broke HLS); KissKH reaches its site through `CatalogueDns` instead. |
 | O1 | No CI, no restore script, backups in the same folder as the key. | Medium | code | Phases 8–9 |
 
 ## Native server deployment

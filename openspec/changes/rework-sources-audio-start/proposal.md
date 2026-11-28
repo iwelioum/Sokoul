@@ -2,7 +2,7 @@
 
 ## Why
 
-Sokoul judges a version's audio in two different ways: the ranking (`VersionRanking.rank`) knows the proven language of a file and the foreign-dub rule added by PRs #5 and #6, while the public `VersionRanking.heard` used by source preferences and the mid-play upgrade offer does not. Once a version plays, a missing French track still stops it and opens another one, up to four times, and the PC and the TV pick audio tracks with different rules (the TV has no "Original" rule and no fallback). A French-preferring viewer saw a MULTI release of *Inception* start in English, and the cause is not yet known. This change follows the implementation book `Sokoul-refonte-sources-audio-lecture.md` (revised after PRs #5/#6) and the two source audits.
+Sokoul judges a version's audio in two different ways: the ranking (`VersionRanking.rank`) knows the proven language of a file and the foreign-dub rule added by PRs #5 and #6, while the public `VersionRanking.heard` used by source preferences and the mid-play upgrade offer does not. Once a version plays, a missing French track still stops it and opens another one, up to four times, and the PC and the TV pick audio tracks with different rules (the TV has no "Original" rule and no fallback). A French-preferring viewer saw a MULTI release of *Inception* start in English, and the cause is not yet known. This change follows the implementation book `docs/design/Sokoul-refonte-sources-audio-lecture.md` (revised after PRs #5/#6) and the two source audits.
 
 ## What Changes
 

@@ -1,6 +1,6 @@
 # Design
 
-Source of truth: `Sokoul-refonte-reglages.md` (owner brief) and the Figma file "Sokoul — Réglages" (`FIGMA-FILE-KEY`).
+Source of truth: `docs/design/Sokoul-refonte-reglages.md` (owner brief) and the Figma file "Sokoul — Réglages" (`FIGMA-FILE-KEY`).
 - Pages 01–06 are the screens.
 - "Composants" holds the parts.
 - "07 · Mouvements" holds the motion.

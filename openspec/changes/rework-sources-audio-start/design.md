@@ -2,7 +2,7 @@
 
 ## Context
 
-Source of the work: `Sokoul-refonte-sources-audio-lecture.md` (implementation book, revised after PRs #5/#6) and the two source audits of 2026-11-17. This pass implements lots 0–2: trace and reproduce, stabilise the session, unify audio evaluation. Lots 3 (aggregation, caches, search services) and 4 (screens, settings, migration) stay as open tasks.
+Source of the work: `docs/design/Sokoul-refonte-sources-audio-lecture.md` (implementation book, revised after PRs #5/#6) and the two source audits of 2026-11-17. This pass implements lots 0–2: trace and reproduce, stabilise the session, unify audio evaluation. Lots 3 (aggregation, caches, search services) and 4 (screens, settings, migration) stay as open tasks.
 
 The book names mpv for the PC: the PC engine is libVLC through vlcj (`app/.../desktop/player/DesktopPlayer.kt`), the TV engine is Media3 (`tv/.../desktop/player/DesktopPlayer.kt`). Both sit behind `PlayerEngine`/`VlcEngine` (`playback/session/Playback.kt`); the TV compiles the same session code.
 
