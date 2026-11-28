@@ -155,7 +155,7 @@ internal fun MatchCenterScreen(
                     }
                     if (status == EventStatus.Finished && d.stats.isNotEmpty()) {
                         TvSectionLabel(L("STATISTICS", "STATISTIQUES").text(), Modifier.padding(top = 12.dp))
-                        d.stats.take(MAX_STATS).forEach { s -> TvActionRow(s.label, null, trailing = "${s.home ?: "–"}  –  ${s.away ?: "–"}") {} }
+                        d.stats.take(MAX_STATS).forEach { s -> TvActionRow(statLabel(s.key, s.label), null, trailing = "${s.home ?: "–"}  –  ${s.away ?: "–"}") {} }
                     }
                     if (status == EventStatus.Scheduled) {
                         if (d.headToHead.isNotEmpty()) {
@@ -241,6 +241,37 @@ private fun resultLabel(r: String?): String? = when (r) {
 
 private fun pastLine(g: PastGame) = "${g.home} ${g.homeScore ?: "–"} – ${g.awayScore ?: "–"} ${g.away}"
 private fun dayLine(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM yyyy"))
+
+/** The statistic in the interface's language; one not listed keeps the provider's own words. */
+private fun statLabel(key: String, given: String): String = STAT_LABELS[key]?.text() ?: given
+
+private val STAT_LABELS = mapOf(
+    "possessionPct" to L("Possession", "Possession"),
+    "totalShots" to L("Shots", "Tirs"),
+    "shotsOnTarget" to L("Shots on target", "Tirs cadrés"),
+    "wonCorners" to L("Corners", "Corners"),
+    "foulsCommitted" to L("Fouls", "Fautes"),
+    "yellowCards" to L("Yellow cards", "Cartons jaunes"),
+    "redCards" to L("Red cards", "Cartons rouges"),
+    "offsides" to L("Offsides", "Hors-jeu"),
+    "saves" to L("Saves", "Arrêts"),
+    "passPct" to L("Pass accuracy", "Passes réussies"),
+    "accuratePasses" to L("Accurate passes", "Passes réussies"),
+    "totalPasses" to L("Passes", "Passes"),
+    "fieldGoalsMade-fieldGoalsAttempted" to L("Field goals", "Tirs réussis"),
+    "fieldGoalPct" to L("Field goal %", "Réussite aux tirs (%)"),
+    "threePointFieldGoalsMade-threePointFieldGoalsAttempted" to L("Three-pointers", "Tirs à 3 points"),
+    "threePointFieldGoalPct" to L("Three-point %", "Réussite à 3 points (%)"),
+    "freeThrowsMade-freeThrowsAttempted" to L("Free throws", "Lancers francs"),
+    "freeThrowPct" to L("Free throw %", "Réussite aux lancers (%)"),
+    "totalRebounds" to L("Rebounds", "Rebonds"),
+    "offensiveRebounds" to L("Offensive rebounds", "Rebonds offensifs"),
+    "defensiveRebounds" to L("Defensive rebounds", "Rebonds défensifs"),
+    "assists" to L("Assists", "Passes décisives"),
+    "steals" to L("Steals", "Interceptions"),
+    "blocks" to L("Blocks", "Contres"),
+    "turnovers" to L("Turnovers", "Balles perdues"),
+)
 
 /** A provider's backup feeds ("BEIN 5 [BK]", "[BK1]") are the same channel: only the best ranked is proposed. */
 internal fun mainFeed(name: String): String = name.replace(Regex("""(?i)\s*[\[(]\s*BK\d*\s*[\])]"""), "").trim().uppercase()

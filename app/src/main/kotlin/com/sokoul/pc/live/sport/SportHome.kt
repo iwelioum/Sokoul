@@ -1,5 +1,7 @@
 package com.sokoul.pc.live.sport
 
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.focusGroup
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -74,6 +76,7 @@ internal data class SportChannel(val channel: Channel, val nowNext: LiveLogic.No
  * competitions. OK on a match opens "Where to watch": the Sokoul servers that have it and the provider's channels that
  * show it. Matches come from ESPN's public scoreboards; the streams stay Sokoul's.
  */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 internal fun SportHome(
     deps: AppDeps,
@@ -142,7 +145,9 @@ internal fun SportHome(
     // The hero: what is being played, else what starts next, else what has just ended.
     val heroes = (live + tonight + tomorrow + results).distinctBy { it.id }.take(HERO_COUNT)
 
-    val openMatch: (SportMatch) -> Unit = { opened = it }
+    // The card a match was opened from, so that Back returns the focus to it.
+    val pageFocus = remember { FocusRequester() }
+    val openMatch: (SportMatch) -> Unit = { pageFocus.saveFocusedChild(); opened = it }
     val playChannel: (Channel) -> Unit = { channel ->
         scope.launch {
             // A channel found in the guide may be outside the provider's "sport" groups: it then plays on its own.
@@ -156,7 +161,7 @@ internal fun SportHome(
 
     CompositionLocalProvider(LocalSportSpoilers provides { match: SportMatch -> spoilers.hides(match.id, match.scored) }) {
     Box(Modifier.fillMaxSize().background(Palette.Background).testTag("sports-screen")) {
-        LazyColumn(Modifier.fillMaxSize().testTag("sports-events"), state = list, contentPadding = PaddingValues(bottom = 96.dp)) {
+        LazyColumn(Modifier.fillMaxSize().focusRequester(pageFocus).focusGroup().testTag("sports-events"), state = list, contentPadding = PaddingValues(bottom = 96.dp)) {
             when {
                 profile.kids -> item("kids") { Notice(L("Choose an adult profile to browse these external sports sources.", "Choisissez un profil adulte pour consulter ces sources sportives externes.").text()) }
                 matches == null -> item("loading") { Notice(L("Loading sports…", "Chargement du sport…").text()) }
@@ -214,7 +219,13 @@ internal fun SportHome(
                 onChooseChannel = { c -> choices.choose(profile.id, m, c.id); choiceRevision++ },
                 onChannel = { opened = null; playChannel(it) },
                 onWhereToWatch = { watching = m },
-                onClose = { opened = null },
+                onClose = {
+                    opened = null
+                    scope.launch {
+                        androidx.compose.runtime.withFrameNanos { }
+                        runCatching { pageFocus.restoreFocusedChild() }
+                    }
+                },
             )
         }
         watching?.let { m ->
