@@ -160,6 +160,8 @@ class StartupTest {
 
     @Test
     fun import_with_locked_source_does_not_fail() {
+        // Only Windows makes a lock mandatory (another program holding the old database); Linux locks are advisory.
+        org.junit.Assume.assumeTrue(System.getProperty("os.name").startsWith("Windows"))
         val source = legacySource()
         FileChannel.open(source.toPath(), StandardOpenOption.WRITE).use { channel ->
             channel.lock().use {
