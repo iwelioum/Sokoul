@@ -1,0 +1,701 @@
+{
+ "header": {
+  "id": "401876400",
+  "competitions": [
+   {
+    "id": "401876400",
+    "date": "2026-11-22T19:45Z",
+    "status": {
+     "type": {
+      "id": "28",
+      "name": "STATUS_FULL_TIME",
+      "state": "post",
+      "completed": true,
+      "description": "Full Time",
+      "detail": "FT",
+      "shortDetail": "FT"
+     }
+    },
+    "competitors": [
+     {
+      "id": "176",
+      "homeAway": "home",
+      "score": "2",
+      "team": {
+       "id": "176",
+       "displayName": "Marseille",
+       "shortDisplayName": "Marseille",
+       "abbreviation": "OLM",
+       "logos": [
+        {
+         "href": "https://a.espncdn.com/i/teamlogos/soccer/500/176.png",
+         "width": 500,
+         "height": 500,
+         "alt": "",
+         "rel": [
+          "full",
+          "default"
+         ],
+         "lastUpdated": "2026-08-20T19:45Z"
+        }
+       ]
+      }
+     },
+     {
+      "id": "2697",
+      "homeAway": "away",
+      "score": "3",
+      "team": {
+       "id": "2697",
+       "displayName": "Le Mans",
+       "shortDisplayName": "Le Mans",
+       "abbreviation": "MNS",
+       "logos": [
+        {
+         "href": "https://a.espncdn.com/i/teamlogos/soccer/500/2697.png",
+         "width": 500,
+         "height": 500,
+         "alt": "",
+         "rel": [
+          "full",
+          "default"
+         ],
+         "lastUpdated": "2019-07-16T20:44Z"
+        }
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "gameInfo": {
+  "venue": {
+   "fullName": "Stade Vélodrome"
+  }
+ },
+ "broadcasts": [
+  {
+   "media": {
+    "name": "beIN Sports"
+   }
+  }
+ ],
+ "keyEvents": [
+  {
+   "type": {
+    "id": "80",
+    "text": "Kickoff",
+    "type": "kickoff"
+   },
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 0.0,
+    "displayValue": ""
+   }
+  },
+  {
+   "type": {
+    "id": "70",
+    "text": "Goal",
+    "type": "goal"
+   },
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 1955.0,
+    "displayValue": "33'"
+   },
+   "team": {
+    "id": "176",
+    "displayName": "Marseille"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "259743",
+      "displayName": "Amine Gouiri"
+     }
+    },
+    {
+     "athlete": {
+      "id": "307115",
+      "displayName": "CJ Egan-Riley"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "id": "70",
+    "text": "Goal",
+    "type": "goal"
+   },
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 2394.0,
+    "displayValue": "40'"
+   },
+   "team": {
+    "id": "176",
+    "displayName": "Marseille"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "289114",
+      "displayName": "Igor Paixão"
+     }
+    },
+    {
+     "athlete": {
+      "id": "259743",
+      "displayName": "Amine Gouiri"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "id": "81",
+    "text": "Halftime",
+    "type": "halftime"
+   },
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 2700.0,
+    "displayValue": "45'+3'"
+   }
+  },
+  {
+   "type": {
+    "id": "94",
+    "text": "Yellow Card",
+    "type": "yellow-card"
+   },
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 3147.0,
+    "displayValue": "53'"
+   },
+   "team": {
+    "id": "2697",
+    "displayName": "Le Mans"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "232335",
+      "displayName": "Antoine Rabillard"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 3740.0,
+    "displayValue": "63'"
+   },
+   "team": {
+    "id": "2697",
+    "displayName": "Le Mans"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "315460",
+      "displayName": "Jean Vercruysse"
+     }
+    },
+    {
+     "athlete": {
+      "id": "232335",
+      "displayName": "Antoine Rabillard"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 3748.0,
+    "displayValue": "63'"
+   },
+   "team": {
+    "id": "2697",
+    "displayName": "Le Mans"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "357006",
+      "displayName": "Erwan Colas"
+     }
+    },
+    {
+     "athlete": {
+      "id": "233702",
+      "displayName": "Dame Guèye"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "id": "94",
+    "text": "Yellow Card",
+    "type": "yellow-card"
+   },
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 3983.0,
+    "displayValue": "67'"
+   },
+   "team": {
+    "id": "176",
+    "displayName": "Marseille"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "343114",
+      "displayName": "Tochukwu Nnadi"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "id": "94",
+    "text": "Yellow Card",
+    "type": "yellow-card"
+   },
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 4097.0,
+    "displayValue": "69'"
+   },
+   "team": {
+    "id": "176",
+    "displayName": "Marseille"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "152270",
+      "displayName": "Geoffrey Kondogbia"
+     }
+    }
+   ]
+  }
+ ],
+ "rosters": [
+  {
+   "team": {
+    "id": "176",
+    "displayName": "Marseille",
+    "abbreviation": "OLM"
+   },
+   "formation": "4-2-3-1",
+   "roster": [
+    {
+     "starter": true,
+     "jersey": "1",
+     "athlete": {
+      "displayName": "Jeffrey de Lange"
+     },
+     "position": {
+      "abbreviation": "G"
+     }
+    },
+    {
+     "starter": true,
+     "jersey": "21",
+     "athlete": {
+      "displayName": "Nayef Aguerd"
+     },
+     "position": {
+      "abbreviation": "CD-L"
+     }
+    },
+    {
+     "starter": true,
+     "jersey": "4",
+     "athlete": {
+      "displayName": "CJ Egan-Riley"
+     },
+     "position": {
+      "abbreviation": "CD-R"
+     }
+    },
+    {
+     "starter": false,
+     "jersey": "74",
+     "athlete": {
+      "displayName": "Kelyann Bezahaf"
+     },
+     "position": {
+      "abbreviation": "SUB"
+     }
+    }
+   ]
+  },
+  {
+   "team": {
+    "id": "2697",
+    "displayName": "Le Mans",
+    "abbreviation": "MNS"
+   },
+   "formation": "3-1-4-2",
+   "roster": [
+    {
+     "starter": false,
+     "jersey": "37",
+     "athlete": {
+      "displayName": "Adnane Hamza Kharroubi"
+     },
+     "position": {
+      "abbreviation": null
+     }
+    },
+    {
+     "starter": false,
+     "jersey": "8",
+     "athlete": {
+      "displayName": "Alexandre Lauray"
+     },
+     "position": {
+      "abbreviation": null
+     }
+    },
+    {
+     "starter": false,
+     "jersey": "28",
+     "athlete": {
+      "displayName": "Erwan Colas"
+     },
+     "position": {
+      "abbreviation": null
+     }
+    },
+    {
+     "starter": false,
+     "jersey": "37",
+     "athlete": {
+      "displayName": "Adnane Hamza Kharroubi"
+     },
+     "position": {
+      "abbreviation": null
+     }
+    }
+   ]
+  }
+ ],
+ "boxscore": {
+  "teams": [
+   {
+    "team": {
+     "id": "176"
+    },
+    "statistics": [
+     {
+      "name": "yellowCards",
+      "displayValue": "3",
+      "label": "Yellow Cards"
+     },
+     {
+      "name": "possessionPct",
+      "displayValue": "55.2",
+      "label": "Possession"
+     },
+     {
+      "name": "totalShots",
+      "displayValue": "11",
+      "label": "SHOTS"
+     }
+    ]
+   },
+   {
+    "team": {
+     "id": "2697"
+    },
+    "statistics": [
+     {
+      "name": "yellowCards",
+      "displayValue": "4",
+      "label": "Yellow Cards"
+     },
+     {
+      "name": "possessionPct",
+      "displayValue": "44.8",
+      "label": "Possession"
+     },
+     {
+      "name": "totalShots",
+      "displayValue": "18",
+      "label": "SHOTS"
+     }
+    ]
+   }
+  ]
+ },
+ "seasonseries": [
+  {
+   "type": "head-to-head",
+   "events": [
+    {
+     "date": "2010-01-20T18:00:00Z",
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "2",
+       "team": {
+        "displayName": "Marseille"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "1",
+       "team": {
+        "displayName": "Le Mans"
+       }
+      }
+     ]
+    },
+    {
+     "date": "2009-09-12T17:00:00Z",
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "1",
+       "team": {
+        "displayName": "Le Mans"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "2",
+       "team": {
+        "displayName": "Marseille"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "lastFiveGames": [
+  {
+   "team": {
+    "id": "176"
+   },
+   "events": [
+    {
+     "atVs": "@",
+     "gameDate": "2026-10-22T16:45Z",
+     "score": "1-0",
+     "homeTeamScore": "1",
+     "awayTeamScore": "0",
+     "gameResult": "L",
+     "leagueName": "UEFA Europa League",
+     "opponent": {
+      "displayName": "SK Sturm Graz"
+     }
+    },
+    {
+     "atVs": "vs",
+     "gameDate": "2026-10-25T16:15Z",
+     "score": "4-3",
+     "homeTeamScore": "4",
+     "awayTeamScore": "3",
+     "gameResult": "W",
+     "leagueName": "French Ligue 1",
+     "opponent": {
+      "displayName": "Le Havre AC"
+     }
+    }
+   ]
+  },
+  {
+   "team": {
+    "id": "2697"
+   },
+   "events": [
+    {
+     "atVs": "@",
+     "gameDate": "2026-10-10T18:45Z",
+     "score": "3-1",
+     "homeTeamScore": "3",
+     "awayTeamScore": "1",
+     "gameResult": "L",
+     "leagueName": "French Ligue 1",
+     "opponent": {
+      "displayName": "Paris Saint-Germain"
+     }
+    },
+    {
+     "atVs": "vs",
+     "gameDate": "2026-10-16T18:45Z",
+     "score": "3-0",
+     "homeTeamScore": "0",
+     "awayTeamScore": "3",
+     "gameResult": "L",
+     "leagueName": "French Ligue 1",
+     "opponent": {
+      "displayName": "Toulouse"
+     }
+    }
+   ]
+  }
+ ],
+ "standings": {
+  "groups": [
+   {
+    "standings": {
+     "entries": [
+      {
+       "team": "Paris Saint-Germain",
+       "id": "160",
+       "stats": [
+        {
+         "name": "gamesPlayed",
+         "displayValue": "11"
+        },
+        {
+         "name": "losses",
+         "displayValue": "1"
+        },
+        {
+         "name": "pointDifferential",
+         "displayValue": "+13"
+        },
+        {
+         "name": "points",
+         "displayValue": "26"
+        },
+        {
+         "name": "ties",
+         "displayValue": "2"
+        },
+        {
+         "name": "wins",
+         "displayValue": "8"
+        },
+        {
+         "name": "rank",
+         "displayValue": "1"
+        }
+       ]
+      },
+      {
+       "team": "Paris FC",
+       "id": "6851",
+       "stats": [
+        {
+         "name": "gamesPlayed",
+         "displayValue": "12"
+        },
+        {
+         "name": "losses",
+         "displayValue": "3"
+        },
+        {
+         "name": "pointDifferential",
+         "displayValue": "+10"
+        },
+        {
+         "name": "points",
+         "displayValue": "23"
+        },
+        {
+         "name": "ties",
+         "displayValue": "2"
+        },
+        {
+         "name": "wins",
+         "displayValue": "7"
+        },
+        {
+         "name": "rank",
+         "displayValue": "2"
+        }
+       ]
+      },
+      {
+       "team": "Brest",
+       "id": "6997",
+       "stats": [
+        {
+         "name": "gamesPlayed",
+         "displayValue": "12"
+        },
+        {
+         "name": "losses",
+         "displayValue": "3"
+        },
+        {
+         "name": "pointDifferential",
+         "displayValue": "+8"
+        },
+        {
+         "name": "points",
+         "displayValue": "21"
+        },
+        {
+         "name": "ties",
+         "displayValue": "3"
+        },
+        {
+         "name": "wins",
+         "displayValue": "6"
+        },
+        {
+         "name": "rank",
+         "displayValue": "3"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "news": {
+  "articles": [
+   {
+    "headline": "Luis Enrique insists PSG won't 'start crying' over Doué, Kvaratskhelia injuries"
+   },
+   {
+    "headline": "Paris Saint-Germain drop one of this season's best kits in latest Jordan collab"
+   }
+  ]
+ }
+}

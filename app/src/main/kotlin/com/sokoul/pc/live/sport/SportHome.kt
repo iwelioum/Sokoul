@@ -120,6 +120,15 @@ internal fun SportHome(
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val tab = LocalActiveTab.current
+    // The Sports Center (openspec sports-center): match details through the provider engine, spoiler-free mode and the
+    // owner's own match↔channel associations, per profile.
+    val engine = remember(deps) { com.sokoul.iptv.data.sport.SportProviderEngine(listOf(com.sokoul.iptv.data.sport.EspnSummaryProvider(deps.smallHttp))) }
+    val choices = remember(deps) { ManualChannelChoice(deps.db::setting, deps.db::putSetting) }
+    var spoilers by remember(profile.id) {
+        mutableStateOf(com.sokoul.iptv.data.sport.SpoilerPolicy.of(deps.db.setting(com.sokoul.iptv.data.sport.SpoilerPolicy.key(profile.id))))
+    }
+    var watching by remember(profile.id) { mutableStateOf<SportMatch?>(null) }
+    var choiceRevision by remember { mutableIntStateOf(0) }
 
     val all = matches.orEmpty()
     val shown = all.filter { (kind == null || it.league.kind == kind) && (league == null || it.league == league) }
@@ -145,6 +154,7 @@ internal fun SportHome(
         }
     }
 
+    CompositionLocalProvider(LocalSportSpoilers provides { match: SportMatch -> spoilers.hides(match.id, match.scored) }) {
     Box(Modifier.fillMaxSize().background(Palette.Background).testTag("sports-screen")) {
         LazyColumn(Modifier.fillMaxSize().testTag("sports-events"), state = list, contentPadding = PaddingValues(bottom = 96.dp)) {
             when {
@@ -185,11 +195,34 @@ internal fun SportHome(
                 }
             }
         }
-        opened?.let { m ->
-            WhereToWatch(deps, m, source, channels, onClose = { opened = null }, onChannel = { opened = null; playChannel(it) }) { id, stream, title ->
+        opened?.takeIf { watching == null }?.let { m ->
+            // The owner's channels that may show it: the guide's programmes naming a club, and the sports channels now.
+            val candidates by produceState(emptyList<Pair<Channel, com.sokoul.desktop.data.Program?>>(), m.id, channels) {
+                val guide = withContext(Dispatchers.IO) {
+                    runCatching { SportGuideMatch.find(m) { word, from, until -> deps.tv.searchTv(word, true, 0, from, until).hits } }.getOrDefault(emptyList())
+                }
+                value = guide.map { (c, p) -> c to p } + channels.map { it.channel to it.nowNext?.now }
+            }
+            val chosen = remember(m.id, choiceRevision) { choices.chosen(profile.id, m) }
+            MatchCenterScreen(
+                m, engine, spoilers, candidates, chosen,
+                onReveal = { spoilers = spoilers.reveal(m.id) },
+                onSpoilerFree = { on ->
+                    spoilers = spoilers.copy(enabled = on)
+                    deps.db.putSetting(com.sokoul.iptv.data.sport.SpoilerPolicy.key(profile.id), if (on) "1" else null)
+                },
+                onChooseChannel = { c -> choices.choose(profile.id, m, c.id); choiceRevision++ },
+                onChannel = { opened = null; playChannel(it) },
+                onWhereToWatch = { watching = m },
+                onClose = { opened = null },
+            )
+        }
+        watching?.let { m ->
+            WhereToWatch(deps, m, source, channels, onClose = { watching = null }, onChannel = { watching = null; opened = null; playChannel(it) }) { id, stream, title ->
                 onPlay(id, stream, title, m.home.logo) { deps.profiles.current.id == profile.id && !deps.profiles.current.kids }
             }
         }
+    }
     }
 }
 
@@ -234,8 +267,8 @@ private fun MatchHero(matches: List<SportMatch>, first: FocusRequester, onWatch:
                 Label(m.league.label.uppercase(), Type.RowTitle.copy(fontWeight = FontWeight.Black, letterSpacing = 1.sp), maxLines = 1)
                 StatusPill(m)
             }
-            TeamLine(m.home, m.scored)
-            TeamLine(m.away, m.scored)
+            TeamLine(m.home, m.showsScore())
+            TeamLine(m.away, m.showsScore())
             Label(listOfNotNull(startLine(m), m.venue).joinToString(" · "), Type.Meta, Palette.Secondary, maxLines = 1)
             m.broadcasts.takeIf { it.isNotEmpty() }?.let { Label(broadcastLine(m), Type.Body, Palette.Secondary, maxLines = 1) }
             Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -371,7 +404,7 @@ private fun MatchCard(m: SportMatch, tag: String, onClick: () -> Unit) {
         FocusCard(CARD_W, CARD_H, { onClick() }, tag = tag) {
             CardArt(m)
             Box(Modifier.align(Alignment.TopStart).padding(14.dp)) { StatusPill(m, small = true) }
-            if (m.scored) Box(Modifier.align(Alignment.TopEnd).padding(14.dp).clip(RoundedCornerShape(50)).background(Color(0xB3000000)).padding(horizontal = 14.dp, vertical = 6.dp)) {
+            if (m.showsScore()) Box(Modifier.align(Alignment.TopEnd).padding(14.dp).clip(RoundedCornerShape(50)).background(Color(0xB3000000)).padding(horizontal = 14.dp, vertical = 6.dp)) {
                 Label("${m.home.score ?: "–"} – ${m.away.score ?: "–"}", Type.Body.copy(fontWeight = FontWeight.Bold), maxLines = 1)
             }
         }
@@ -526,7 +559,7 @@ private fun WhereToWatch(
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(36.dp)) {
                 Art(m.home.logo, Modifier.size(150.dp), scale = ContentScale.Fit, placeholder = Color.Transparent)
-                if (m.scored) Label("${m.home.score ?: "–"} – ${m.away.score ?: "–"}", Type.RowTitle.copy(fontSize = 110.sp, fontWeight = FontWeight.Black), maxLines = 1)
+                if (m.showsScore()) Label("${m.home.score ?: "–"} – ${m.away.score ?: "–"}", Type.RowTitle.copy(fontSize = 110.sp, fontWeight = FontWeight.Black), maxLines = 1)
                 Art(m.away.logo, Modifier.size(150.dp), scale = ContentScale.Fit, placeholder = Color.Transparent)
             }
             Label(m.title, Type.RowTitle.copy(fontSize = 46.sp), maxLines = 2)
