@@ -30,3 +30,7 @@ player's events for the resume point, the next episode and the fallback.
 ### Requirement: Apps leave framed versions out
 
 The PC and Android apps SHALL NOT offer a framed version.
+
+#### Scenario: KissKH returns a player page
+- **WHEN** a web source returns a `LinkFormat.Frame` link to the PC or Android app
+- **THEN** the versions list leaves it out and keeps the direct media links
