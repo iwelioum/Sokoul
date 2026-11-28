@@ -1,5 +1,5 @@
 param(
-    [string]$PairAddress = '192.168.0.25:40877',
+    [Parameter(Mandatory)][string]$PairAddress,
     [string]$ConnectAddress = '',
     [string]$ApkPath = ''
 )

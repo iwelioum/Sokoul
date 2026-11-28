@@ -1,8 +1,9 @@
 # Builds the TV/tablet APK with the private API keys, installs it on the tablet and starts Sokoul.
 # Keys: $env:SOKOUL_KEYS_FILE, else ~/.sokoul-private/tv-keys.properties (outside the checkout, never committed).
-# Default: the Galaxy Tab S7 FE over USB (serial TABLET-SERIAL). Over Wi-Fi: -Device 192.168.0.24:5555 after
-# `adb -s TABLET-SERIAL tcpip 5555` (lost at each reboot).
-param([string]$Device = 'TABLET-SERIAL')
+# Default: the tablet named in tools/device.ps1 (its USB serial). Over Wi-Fi: -Device <address>:5555 after
+# `adb -s <serial> tcpip 5555` (lost at each reboot).
+param([string]$Device = '')
+if (!$Device) { $Device = & (Join-Path $PSScriptRoot 'device.ps1') tablet; if (!$Device) { exit 1 } }
 $ErrorActionPreference = 'Continue'
 $root = Split-Path $PSScriptRoot -Parent
 if (!$env:SOKOUL_KEYS_FILE) { $env:SOKOUL_KEYS_FILE = Join-Path $HOME '.sokoul-private\tv-keys.properties' }

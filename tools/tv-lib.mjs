@@ -1,8 +1,18 @@
 // Live checks on the Google TV over adb: the app's tools, the remote, and what the screen shows.
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 
-const DEVICE = process.env.SOKOUL_TV ?? '192.168.0.23:5555'
+/** The device's adb address from ~/.sokoul-private/devices.properties (kept out of the repository). */
+function deviceFromFile(name) {
+  const file = join(homedir(), '.sokoul-private', 'devices.properties')
+  if (!existsSync(file)) return undefined
+  const line = readFileSync(file, 'utf8').split(/\r?\n/).find(l => l.split('=')[0].trim() === name)
+  return line?.slice(line.indexOf('=') + 1).trim()
+}
+
+const DEVICE = process.env.SOKOUL_TV ?? deviceFromFile('tv')
 const FILES = '/sdcard/Android/data/com.sokoul.tv/files'
 const LOCAL = 'renders/tv'
 const env = { ...process.env, MSYS_NO_PATHCONV: '1' }

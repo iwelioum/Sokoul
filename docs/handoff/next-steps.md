@@ -153,8 +153,8 @@ Prompt:
 ./gradlew.bat :app:createDistributable
 powershell -NoProfile -File tools/install-desktop.ps1
 powershell -NoProfile -File tools/build-tv.ps1
-adb connect 192.168.0.23:5555
-adb -s 192.168.0.23:5555 install -r build-output/tv/outputs/apk/release/tv-release.apk
+adb connect <tv-address>:5555
+adb -s <tv-address>:5555 install -r build-output/tv/outputs/apk/release/tv-release.apk
 ```
 
 Then in Sokoul: Settings › Language › Español; open a film page (Spanish title and summary); Settings › Playback › Audio languages (Spanish first) and play *Frozen* (Spanish track); switch to العربية and look at the home page and the player; switch back to Système. Report anything in English or on the wrong side.

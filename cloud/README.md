@@ -29,11 +29,15 @@ They run inside the Workers runtime with a local D1 and test-only values.
 
 ## Putting it online (owner, once; nothing here is done without the owner)
 
+The tracked `wrangler.toml` holds placeholders (hostname, Access team and audience, D1 id) and serves the tests.
+The real values live in `wrangler.private.toml`, a copy of it that git ignores; `npm run deploy` and the `--remote`
+commands below use it (`--config wrangler.private.toml`).
+
 1. `cd cloud; npx wrangler login` (opens Cloudflare in the browser; turn on two-factor sign-in on that account first:
    whoever controls it can read the sealed keys).
-2. `npx wrangler d1 create sokoul-accounts`, then copy the printed `database_id` into `wrangler.toml`.
-3. `npx wrangler d1 migrations apply sokoul-accounts --remote`
-4. In `wrangler.toml`: `ACCESS_TEAM_DOMAIN` (e.g. `<team>.cloudflareaccess.com`) and `ACCESS_AUD` (step 7);
+2. `npx wrangler d1 create sokoul-accounts`, then copy the printed `database_id` into `wrangler.private.toml`.
+3. `npx wrangler d1 migrations apply sokoul-accounts --remote --config wrangler.private.toml`
+4. In `wrangler.private.toml`: the route's hostname, `ACCESS_TEAM_DOMAIN` (e.g. `<team>.cloudflareaccess.com`) and `ACCESS_AUD` (step 7);
    `npx wrangler secret put OWNER_EMAIL` with your e-mail (a secret, so it stays out of git).
 5. `npx wrangler secret put VAULT_KEY` and paste 32 random bytes in base64 (`~/.sokoul-private/cloud-vault-key.txt`
    once made), e.g. from PowerShell:

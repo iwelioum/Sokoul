@@ -7,7 +7,7 @@
     "test": "vitest run",
     "site": "node tools/build-site.mjs",
     "dev": "npm run site && wrangler dev",
-    "deploy": "npm run site && wrangler deploy"
+    "deploy": "npm run site && wrangler deploy --config wrangler.private.toml"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "1.8.0",

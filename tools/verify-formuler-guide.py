@@ -7,9 +7,21 @@ import re
 import subprocess
 import time
 
+
+def device_from_file(name):
+    """The device's adb address from ~/.sokoul-private/devices.properties (kept out of the repository), or None."""
+    path = Path.home() / '.sokoul-private' / 'devices.properties'
+    if path.exists():
+        for line in path.read_text(encoding='utf-8').splitlines():
+            key, sep, value = line.partition('=')
+            if sep and key.strip() == name:
+                return value.strip()
+    return None
+
+
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('mode', choices=['groups', 'performance', 'state'])
-parser.add_argument('--device', default='192.168.0.22:5555')
+parser.add_argument('--device', default=os.environ.get('SOKOUL_FORMULER') or device_from_file('formuler'))
 parser.add_argument('--label', default='after')
 parser.add_argument('--persistent', action='store_true', help='Use the precompiled shell key driver instead of starting input per key')
 parser.add_argument('--gap-ms', type=int, default=120, help='Persistent-driver key interval')

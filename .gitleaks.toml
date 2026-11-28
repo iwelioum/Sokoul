@@ -1,0 +1,19 @@
+# Secret scan settings (CI job "Secret scan"): gitleaks' default rules, minus the known false positives below.
+# Real keys never belong in the repository: they live in ~/.sokoul-private and the apps' local settings.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Made-up keys in tests, and constants a site ships in its own public pages"
+paths = [
+  '''(^|/)src/test/''',
+  '''(^|/)__tests__/''',
+  '''(^|/)tests/''',
+  # KissKH's subtitle and player keys, read from the site's public JavaScript.
+  '''^sources/src/main/kotlin/com/sokoul/sources/kisskh/''',
+  '''^API/Mainapi/services/kisskh/approvedAlgorithms\.js$''',
+]
+regexes = [
+  # The TV keyboard's letters.
+  '''ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789''',
+]

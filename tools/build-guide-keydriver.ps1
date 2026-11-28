@@ -1,4 +1,5 @@
-param([string]$Device = '192.168.0.22:5555')
+param([string]$Device = '')
+if (!$Device) { $Device = & (Join-Path $PSScriptRoot 'device.ps1') formuler; if (!$Device) { exit 1 } }
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
