@@ -30,3 +30,12 @@ migrations_dir = "migrations"
 
 # Secrets, never here: `npx wrangler secret put VAULT_KEY` (32 random bytes, base64) and
 # `npx wrangler secret put OWNER_EMAIL` (first owner e-mail) and `npx wrangler secret put TMDB_KEY` (API Read Access Token).
+
+# The watch party rooms (src/party.ts): one SQLite-backed Durable Object, allowed on the free plan.
+[[durable_objects.bindings]]
+name = "PARTIES"
+class_name = "Parties"
+
+[[migrations]]
+tag = "v1-parties"
+new_sqlite_classes = ["Parties"]

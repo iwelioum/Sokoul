@@ -14,6 +14,8 @@ Never here: video, Real-Debrid or IPTV calls, streaming sites. Video goes from e
 | `/web/*` | Cloudflare Access **and** the Worker's own check of the Access assertion | browsers: sign-in, the page that confirms a TV code |
 | `/api/link/start`, `/api/link/poll` | none (a pending link gives nothing until confirmed) | a TV or tablet showing its code |
 | `GET /api/sports/scores` | bearer session token | the website's TV page: Ligue 1 and Ligue 2 fixtures from OpenFootball (CC0, cached 1 h), three days back to two weeks ahead, same shape as the home server's reply |
+| `POST /api/party/create`, `/api/party/join` | bearer session token | the apps' watch party: a room in the `Parties` Durable Object, same events as the home server's (docs/server.md, Watch party) |
+| `GET /api/party/<id>/socket` | the room token (`Sokoul-Party-Token`), given only by the two routes above | the room's WebSocket |
 | `/api/*` (rest) | bearer session token (SHA-256 stored, 90 days sliding, revocable) | apps and browsers; `GET /api/keys` (values) answers linked devices only, a browser sees `/api/keys/state` |
 | `/health` | none | the apps' "is this a Sokoul server" check |
 
@@ -73,7 +75,8 @@ After production deploy, check the Access challenge for the root, console and as
 ## Limits (free plan, read 2026-11-26)
 
 100 000 requests and 100 000 D1 row writes per day, 500 MB per database. Far above ten people. If a limit is hit,
-the apps keep playing and sync after midnight UTC.
+the apps keep playing and sync after midnight UTC. The watch party uses one SQLite-backed Durable Object (free plan);
+its rooms live in memory, so a room nobody has joined for a while may be gone after the object sleeps.
 
 TMDB public metadata may use the edge cache; requests fall back to TMDB if Cache API is unavailable. Member search
 text is excluded from its shared cache. AniList non-search queries use a five-minute bounded isolate cache and

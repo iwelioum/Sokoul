@@ -16,6 +16,8 @@ export interface Env {
   MANGADEX_BLOCKED_GROUPS?: string;
   /** The deployed static files (site/), where the signed updates are (openspec/changes/forced-updates). */
   ASSETS?: Fetcher;
+  /** The watch party rooms (party.ts), one Durable Object. */
+  PARTIES?: DurableObjectNamespace;
   /** Tests only: a stand-in for the update files. */
   UPDATES?: import('./updates').UpdateStore;
 }

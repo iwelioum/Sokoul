@@ -142,6 +142,8 @@ Written 2026-11-25 from the behaviour the callers need, with new tests.
   server; the "server address" field and socket.io-client are gone. Checks: `WatchPartyTest` (server, 3) and
   `WatchPartyServerTest` (two app clients against the server started in the test: create, join by code, chat,
   play/pause, next episode, leave).
+  The account cloud has the same rooms and events (`cloud/src/party.ts`, a Durable Object), since the devices are
+  linked to the cloud; `cloud/test/party.test.ts`. Live once the owner deploys the Worker.
 
 ## 9. Lot 8 · Switch-over and removal
 

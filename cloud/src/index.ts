@@ -17,6 +17,9 @@ import { catalogRoute } from './catalog';
 import * as updates from './updates';
 import { calendar } from './football';
 import { ApiError, Env, errorResponse, json, noContent, readJson } from './util';
+import { PARTY_TOKEN_HEADER } from './party';
+
+export { Parties } from './party';
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -48,6 +51,8 @@ export async function route(request: Request, env: Env, now: number): Promise<Re
       response = errorResponse(e);
     }
   }
+  // A socket upgrade (watch party) goes back as it is: rebuilding it would drop the socket.
+  if (response.status === 101) return response;
   const headers = new Headers(response.headers);
   headers.set('sokoul-api', String(API_VERSION));
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
@@ -113,11 +118,30 @@ async function handle(request: Request, env: Env, now: number): Promise<Response
   }
   if (!path.startsWith('/api/')) throw new ApiError(404, 'not_found');
 
+  // --- watch party socket: the room token, handed only to signed-in devices, is the lock ------------------------
+  const socket = /^\/api\/party\/([A-Za-z0-9_-]{1,64})\/socket$/.exec(path);
+  if (socket && method === 'GET') {
+    if (!env.PARTIES) throw new ApiError(404, 'not_found');
+    const headers = new Headers({ upgrade: request.headers.get('upgrade') ?? '' });
+    const roomToken = request.headers.get(PARTY_TOKEN_HEADER);
+    if (roomToken) headers.set(PARTY_TOKEN_HEADER, roomToken);
+    const nickname = url.searchParams.get('nickname');
+    return parties(env).fetch(new Request(`https://party/socket/${socket[1]}${nickname ? '?nickname=' + encodeURIComponent(nickname) : ''}`, { headers }));
+  }
+
   // --- session door ------------------------------------------------------------------------------------------------
   const me = await accounts.principal(request, env, now);
   const parts = path.split('/').filter(Boolean).slice(1); // after "api"
   const [a, b] = parts.map(decodeURIComponent);
   if (path === '/api/sports/scores' && method === 'GET') return json(await calendar(now));
+  if (a === 'party' && (b === 'create' || b === 'join') && parts.length === 2 && method === 'POST') {
+    if (!env.PARTIES) throw new ApiError(404, 'not_found');
+    const body = await readJson<Record<string, unknown>>(request, 16 * 1024);
+    const answer = await parties(env).fetch(new Request(`https://party/${b}`, {
+      method: 'POST', body: JSON.stringify({ ...body, userId: me.userId }),
+    }));
+    return new Response(answer.body, { status: answer.status, headers: answer.headers });
+  }
 
   if (a === 'me' && parts.length === 1) {
     if (method === 'GET') return json(accounts.meBody({ id: me.userId, name: me.name, role: me.role }));
@@ -182,4 +206,9 @@ async function handle(request: Request, env: Env, now: number): Promise<Response
     if (parts.length === 2 && method === 'DELETE') { await accounts.removeMember(env, me, b); return noContent(); }
   }
   throw new ApiError(404, 'not_found');
+}
+
+/** The one Durable Object that keeps the watch party rooms (party.ts). */
+function parties(env: Env) {
+  return env.PARTIES!.get(env.PARTIES!.idFromName('rooms'));
 }
