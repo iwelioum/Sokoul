@@ -34,6 +34,13 @@
       addresses. flemmix.rip still leads to the neufneuf.space gate (5.6 note). Search and playback: run :app:sitesAudit.
 - [ ] 5.5 Cpasmal and 5.7 J1F: Cloudflare "Just a moment" for any non-browser TLS client (the server used CycleTLS with Chrome's JA3 and proxies; J1F's domain also moved to 1jour1film1126.shop). Not portable to OkHttp; needs a browser engine or a server/worker that passes the challenge.
 - [ ] 5.6 Wiflix: flemmix.rip now redirects to an "Accès sécurisé" gate (neufneuf.space).
+  - 2026-11-28 live, search and playback (`:app:sitesAudit`, 8 titles): Cpasmal and Wiflix `UNAVAILABLE blocked` on
+    all 8, J1F `NOT_FOUND` on all 8. Cpasmal's search answers `403 cf-mitigated: challenge`, flemmix.co's search
+    `Bot shield active.`: the home pages answer, the searches do not (the earlier home-page check alone said too
+    little). The legacy backend fails too today: Cpasmal 503, Wiflix "aucun proxy disponible", J1F finds the film
+    page but no `J1F_SRV`.
 - [ ] 5.8 SwiftFlow and 5.11 KissKH: no base URL (nor SwiftFlow key) in the user's server settings — they never answered there either.
+  - 2026-11-28: KissKH no longer needs a setting: the apps reach it through the catalogue DNS (6/8 audit titles).
+    SwiftFlow still has no base URL or key in the settings (`NOT_FOUND` at once, no request).
 - [x] 5.9 Omega: French-Stream's IMDb catalogue, same site as FStream (ported); not duplicated.
 - [x] 5.12 Checks: WebSitesParseTest 4/4, PurStreamDirectTest 3/3, AnimeSamaDirectTest 8/8, AnimeSamaSourceTest 9/9, MultiSourceSearchTest 6/6, PlaybackTest 93/93. TV (Formuler), no Docker: Inception lists FStream, Coflix and PurStream read by the app; FStream · Uqload plays.

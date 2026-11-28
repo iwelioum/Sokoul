@@ -56,3 +56,20 @@
 - [ ] 7.2 Review route authentication, response schemas, key redaction, rate limits, cache partitioning and provider kill switches. Check: security tests and updated `docs/security/THREAT_MODEL.md`.
 - [ ] 7.3 Review provider terms, attribution and embedded player restrictions. Check: updated `docs/providers/API_INVENTORY.md` and `PROVIDER_COMPLIANCE.md`.
 - [ ] 7.4 Retire the legacy sports score/stream path only after replacement acceptance and an explicit provider-policy decision. Check: legacy disabled in config, route tests, LAN port check and server health check.
+
+## State check 2026-11-28 (code read, no device run)
+
+- The merge of 2026-11-28 (`0adcb54`) kept the branch's sport model (`SportEvent`, `SportProviderEngine`) and dropped
+  `SportMatchCenterTest` and `SportScoreWireTest`, which tested the other model: the checks quoted in 1.1, 1.3 and 2.1
+  name tests that no longer exist. Today's sport tests: `EspnSummaryParserTest`, `SportProviderEngineTest`,
+  `SpoilerPolicyTest`, `ScoreTimelineTest`, `FavouriteTeamsTest`, `TeamSheetParseTest`, `Formula1ParseTest`,
+  `SportScoresTest`, `SportGuideMatchTest`, `SportsSourcesTest` (all pass). The Match Center screen has no UI test.
+- 1.2: `MatchCenterScreen` shows score, key events, statistics, line-ups and table from the ESPN summary, "Où regarder",
+  a reminder and "Caler sur ma vidéo"; still unchecked until rendered states are inspected.
+- 4.1/4.2: `SportScoreOverlay` with `ScoreTimeline` (delay choice, a goal shown only once the delay has passed,
+  `ScoreTimelineTest`); session reset and player controls still to test.
+- 5.1: ScoreBat is only in the provider registry and the key cards (`Providers.kt`, `ServiceCheck`); no server feed
+  adapter yet.
+- 6.1: followed teams are stored per profile (`FavouriteTeams`, setting `sport.teams.<profile>`) but not synced.
+- 6.2: the Match Center sets the Live TV channel reminder (`Reminders`); no kick-off reminder of its own.
+- 3.x: the native server has no `/api/sport/*` route; the apps still read sport from the legacy backend.

@@ -29,3 +29,12 @@ Use the running PC app and its Kotlin implementation as the reference for the co
 | IPTV | Xtream and M3U direct channels, favourites, personal channel collections, recently watched channels, Xtream guide, replay and subscription VOD | M3U replay and VOD, group ordering, timeshift controls, reminders and recordings |
 | Sport | Calendar, scores, IPTV sports channels and the legacy event relay | Match-to-guide linking and verification of playable events on a reachable provider |
 | Settings | Sources and keys with shared guides, menu and shelf arrangement, playback preferences and web interface language | Native device controls and remaining display, audio and language options |
+
+## State check 2026-11-28
+
+- Code: `web/manifest.webmanifest`, safe-area insets and `dvh` in `app.css`, sign-in and profile choice (2.1); Home,
+  Title and Search screens (2.2); `screens/player.js` with HLS.js (`vendor/hls.min.js`) and resume points through
+  sync (2.3).
+- Headless Chrome on `MOCK_CLOUD=1 node web/dev/mock-server.mjs`, 430x932 and 2560x1440: Home, Search and Title
+  render without a console error. Found: with no genre links, Search showed a lone "Explorer" heading; now nothing.
+- Still to do on the owner's devices: "Add to Home Screen" on the iPhone, playback and resume on the TV after web.

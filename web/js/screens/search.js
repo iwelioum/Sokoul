@@ -98,6 +98,8 @@ export function render({ root, query, signal }) {
         const plan = await api.section('movies', { signal: request.signal });
         if (request.signal.aborted) return;
         const links = plan.flatMap((row) => row.links || []).filter((link) => link.route.startsWith('shelf/genre/'));
+        // No genres from this host: no lone heading either.
+        if (!links.length) { results.replaceChildren(); return; }
         results.replaceChildren(h('h2.row-heading.search-heading', t('explore')), h('div.explore-grid',
           links.map((link, i) => h(`a.tile.tile-explore.genre-${i % 8}`, { href: '#/' + link.route + '?label=' + encodeURIComponent(link.title) },
             h('div.card-art.art-explore', h('span.genre-shape'), h('span.explore-fade'), h('span.explore-name', link.title))))));

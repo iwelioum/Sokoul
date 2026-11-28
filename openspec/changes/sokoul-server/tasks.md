@@ -141,6 +141,10 @@ Written 2026-11-25 from the behaviour the callers need, with new tests.
 ## 9. Lot 8 · Switch-over and removal
 
 - [ ] 9.1 Apps point to the new server; the old routes are no longer called (`git grep "/api/"` in the apps).
+  Code check 2026-11-28: not yet. The PC app still asks the legacy backend (`mainapi_url`, default 127.0.0.1:25565) for
+  the web sites (`WebSources`, `/api/<site>/...`), Anime-Sama (`AnimeSamaSource`) and sport (`SportsSources`,
+  `SportHome`); the watch party defaults to 25566. Docker's five containers run (mainapi, proxiesembed, watchparty,
+  redis, mysql).
 - [ ] 9.2 Delete `API/`, `docs/third-party/MOVIX-LICENSE` and the upstream row and derived-code section of
   `docs/third-party/README.md`.
 - [ ] 9.3 Update README, `docs/architecture.md`, `docs/building.md` and `docs/configuration.md`.

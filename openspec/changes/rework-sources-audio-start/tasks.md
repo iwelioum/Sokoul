@@ -74,7 +74,10 @@ Card 1 live follow-up (2026-11-18): launched current checkout with `./gradlew.ba
   - The viewer's audio languages had been migrated to `ar` while the app once ran in Arabic on the real data (legacy "System" follows the interface language at migration time); set back to `fr,original`.
 - [x] 8.2 Anime-Sama steps in `source_timings` (asked/skipped, lookup, resolve status, links, timeout).
 - [x] 8.3 Checks: `:core:test` all green (ReleaseNameTest 12, two new cases); AudioMatchTest 20 (Dual Audio ranking, version without size); PlaybackTest 91. Live, installed build, Frieren S1E9: the French MULTis, then the three Anime-Sama VF, Sokudo "dual audio" from rank 43.
-- [ ] 8.4 Next, to decide with the user: read the Anime-Sama catalogue in the app (Kotlin) with the existing local extractor, so that anime VF works without Docker and on the TV without the PC.
+- [x] 8.4 Next, to decide with the user: read the Anime-Sama catalogue in the app (Kotlin) with the existing local extractor, so that anime VF works without Docker and on the TV without the PC.
+  Code check 2026-11-28: `AnimeSamaSource` reads the site itself when the server cannot be reached (`direct`, players to
+  the local extractor); the server uses `sources/.../animesama/AnimeSama.kt`. Tests: `AnimeSamaSourceTest`,
+  `AnimeSamaOfflineTest`, `AnimeSamaSiteTest`.
 
 ## 9. Phase 0 grid and PR #7 (2026-11-18, installed app, Docker stopped)
 
