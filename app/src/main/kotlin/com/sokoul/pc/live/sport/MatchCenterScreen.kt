@@ -82,9 +82,14 @@ internal fun MatchCenterScreen(
     val hidden = spoilers.hides(m.id, m.eventStatus().started)
     val detail = loaded?.value?.let(spoilers::detail)
     val status = detail?.event?.status ?: m.eventStatus()
-    val ranked = remember(m.id, candidates, chosenChannel) { ChannelMatcher.rank(m, candidates, chosenChannel).take(MAX_CHANNELS) }
+    val ranked = remember(m.id, candidates, chosenChannel) { ChannelMatcher.rank(m, candidates, chosenChannel).distinctBy { mainFeed(it.channel.name) }.take(MAX_CHANNELS) }
     val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+    // Once the button is composed: asked at once, the focus went nowhere on the TV.
+    LaunchedEffect(Unit) {
+        androidx.compose.runtime.withFrameNanos { }
+        androidx.compose.runtime.withFrameNanos { }
+        runCatching { first.requestFocus() }
+    }
 
     Box(
         Modifier.fillMaxSize().background(Palette.Background).testTag("match-center")
@@ -186,8 +191,8 @@ internal fun confidenceLabel(c: ChannelCandidate): String {
     val why = c.reasons.firstOrNull()?.let(::reasonLabel)
     return when (c.confidence) {
         MatchConfidence.Chosen -> L("Your choice", "Votre choix").text()
-        MatchConfidence.Likely -> L("Likely", "Probable").text() + (why?.let { ": $it" } ?: "")
-        MatchConfidence.Possible -> L("Possible", "Possible").text() + (why?.let { ": $it" } ?: "")
+        MatchConfidence.Likely -> L("Likely", "Probable").text() + (why?.let { L(": $it", " : $it").text() } ?: "")
+        MatchConfidence.Possible -> L("Possible", "Possible").text() + (why?.let { L(": $it", " : $it").text() } ?: "")
     }
 }
 
@@ -230,6 +235,9 @@ private fun resultLabel(r: String?): String? = when (r) {
 
 private fun pastLine(g: PastGame) = "${g.home} ${g.homeScore ?: "–"} – ${g.awayScore ?: "–"} ${g.away}"
 private fun dayLine(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM yyyy"))
+
+/** A provider's backup feeds ("BEIN 5 [BK]", "[BK1]") are the same channel: only the best ranked is proposed. */
+internal fun mainFeed(name: String): String = name.replace(Regex("""(?i)\s*[\[(]\s*BK\d*\s*[\])]"""), "").trim().uppercase()
 
 private const val MAX_CHANNELS = 6
 private const val MAX_STATS = 8

@@ -1,5 +1,6 @@
 package com.sokoul.pc.live
 
+import androidx.compose.ui.input.key.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -10,7 +11,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -41,6 +41,7 @@ internal fun FormulerGuideHeader(
 ) {
     val style = FormulerGuideStyle
     val tab = LocalActiveTab.current
+    val revealBar = com.sokoul.pc.ui.LocalRevealBar.current
     val live = program != null && program.start <= now && program.end > now
     BoxWithConstraints(modifier.fillMaxWidth().height(style.headerHeight)
         .padding(horizontal = Form.pick(Metrics.PageMargin, 32.dp, 24.dp), vertical = 14.dp)
@@ -53,6 +54,9 @@ internal fun FormulerGuideHeader(
             Row(Modifier.height(36.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 ChannelLogo(channel.name, channel.logo, Modifier.size(72.dp, 36.dp).testTag("tv-hero-logo"), guideId = channel.epgKey)
+                // The number the remote's digits jump to.
+                if (channel.number > 0) Label(channel.number.toString(), Type.Body.copy(fontSize = 29.sp, fontWeight = FontWeight.SemiBold), style.secondary,
+                    Modifier.testTag("tv-hero-number"), maxLines = 1)
                 if (program != null) Label(TvCatalog.shortLabel(channel.name), Type.Body.copy(fontWeight = FontWeight.SemiBold), style.secondary,
                     Modifier.weight(1f, fill = false).testTag("tv-hero-name"), maxLines = 1)
                 if (live) Label(L("LIVE", "DIRECT").text(), Type.Body.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold), style.live, maxLines = 1)
@@ -79,7 +83,10 @@ internal fun FormulerGuideHeader(
                 Label(it, Type.Body.copy(fontSize = 23.sp, lineHeight = 27.sp), style.secondary, maxLines = 1)
             }
             PillButton(L("Watch", "Regarder").text(), onWatch,
-                Modifier.focusProperties { if (tab != null) up = tab }.testTag("tv-watch"), requester = watchFocus)
+                Modifier.onPreviewKeyEvent { e ->
+                    // The bar hides itself: it has to be brought back before it can take focus.
+                    e.type == KeyEventType.KeyDown && e.key == Key.DirectionUp && com.sokoul.pc.ui.upToBar(tab, revealBar)
+                }.testTag("tv-watch"), requester = watchFocus)
         }
         val shape = RoundedCornerShape(18.dp)
         Box(Modifier.width(previewWidth).aspectRatio(16f / 9f).clip(shape).background(style.surface)
