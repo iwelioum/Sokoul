@@ -1,5 +1,9 @@
 package com.sokoul.iptv.data.net
 
+import com.sokoul.iptv.data.sport.EventStatus
+import com.sokoul.iptv.data.sport.EventTeam
+import com.sokoul.iptv.data.sport.SportEvent
+import com.sokoul.iptv.data.sport.SportProvenance
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -83,6 +87,28 @@ import java.time.format.DateTimeFormatter
 ) {
     val title get() = "${home.name} – ${away.name}"
     val scored get() = state == MatchState.Live || state == MatchState.Finished
+
+    companion object {
+        /** The page's view of an event: the same match, in the shape the cards read. */
+        fun of(e: SportEvent, league: SportLeague) = SportMatch(
+            id = e.id,
+            league = league,
+            start = e.kickoff,
+            state = when (e.status) {
+                EventStatus.Scheduled -> MatchState.Upcoming
+                EventStatus.Live, EventStatus.HalfTime -> MatchState.Live
+                EventStatus.Finished -> MatchState.Finished
+                EventStatus.Postponed -> MatchState.Off
+            },
+            clock = e.clock,
+            venue = e.venue,
+            home = team(e.home),
+            away = team(e.away),
+            broadcasts = e.broadcasts,
+        )
+
+        private fun team(t: EventTeam) = SportTeam(t.abbr ?: t.name, t.name, t.color, t.logo, t.score)
+    }
 }
 
 /** ESPN's public scoreboards, read as Sokoul's matches. Pure parsing: tested on a saved answer. */
@@ -93,46 +119,52 @@ object SportScoresParse {
     private fun JsonObject.obj(k: String) = this[k] as? JsonObject
     private fun JsonObject.arr(k: String) = (this[k] as? JsonArray).orEmpty()
 
-    fun matches(body: String, league: SportLeague): List<SportMatch> = runCatching {
+    fun matches(body: String, league: SportLeague): List<SportMatch> = events(body, league, 0L).map { SportMatch.of(it, league) }
+
+    /** The scoreboard in the Sports Center's model, with where it comes from. */
+    fun events(body: String, league: SportLeague, fetchedAt: Long): List<SportEvent> = runCatching {
         val root = json.parseToJsonElement(body) as JsonObject
-        root.arr("events").mapNotNull { e -> (e as? JsonObject)?.let { match(it, league) } }
+        root.arr("events").mapNotNull { e -> (e as? JsonObject)?.let { event(it, league, fetchedAt) } }
     }.getOrDefault(emptyList())
 
-    private fun match(e: JsonObject, league: SportLeague): SportMatch? {
+    private fun event(e: JsonObject, league: SportLeague, fetchedAt: Long): SportEvent? {
         val c = e.arr("competitions").firstOrNull() as? JsonObject ?: return null
         val start = e.str("date")?.let { parseDate(it) } ?: return null
         val type = c.obj("status")?.obj("type")
-        val state = when (type?.str("state")) {
-            "pre" -> MatchState.Upcoming
-            "in" -> MatchState.Live
-            "post" -> if (type.str("completed") == "true" || type.str("name")?.contains("FINAL") == true) MatchState.Finished else MatchState.Off
-            else -> MatchState.Off
+        val status = when (type?.str("state")) {
+            "pre" -> EventStatus.Scheduled
+            "in" -> if (type.str("name")?.contains("HALFTIME") == true) EventStatus.HalfTime else EventStatus.Live
+            "post" -> if (type.str("completed") == "true" || type.str("name")?.contains("FINAL") == true) EventStatus.Finished else EventStatus.Postponed
+            else -> EventStatus.Postponed
         }
         val teams = c.arr("competitors").mapNotNull { it as? JsonObject }
         val home = teams.firstOrNull { it.str("homeAway") == "home" } ?: teams.getOrNull(0) ?: return null
         val away = teams.firstOrNull { it.str("homeAway") == "away" } ?: teams.getOrNull(1) ?: return null
-        val clock = if (state == MatchState.Live) (c.obj("status")?.str("displayClock")?.takeIf { it.isNotBlank() && it != "0'" && it != "0:00" } ?: type?.str("shortDetail")) else null
-        return SportMatch(
-            id = e.str("id") ?: return null,
+        val clock = if (status.inPlay) (c.obj("status")?.str("displayClock")?.takeIf { it.isNotBlank() && it != "0'" && it != "0:00" } ?: type?.str("shortDetail")) else null
+        val id = e.str("id") ?: return null
+        return SportEvent(
+            id = id,
             league = league,
-            start = start,
-            state = state,
-            clock = clock,
-            venue = c.obj("venue")?.str("fullName"),
+            kickoff = start,
+            status = status,
             home = team(home) ?: return null,
             away = team(away) ?: return null,
+            clock = clock,
+            venue = c.obj("venue")?.str("fullName"),
             broadcasts = c.arr("broadcasts").flatMap { b -> (b as? JsonObject)?.arr("names").orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull } }.distinct(),
+            provenance = SportProvenance("ESPN", fetchedAt, id),
         )
     }
 
-    private fun team(o: JsonObject): SportTeam? {
+    private fun team(o: JsonObject): EventTeam? {
         val t = o.obj("team") ?: return null
-        return SportTeam(
-            abbr = t.str("abbreviation") ?: t.str("shortDisplayName") ?: return null,
+        return EventTeam(
+            id = t.str("id"),
             name = t.str("shortDisplayName") ?: t.str("displayName") ?: return null,
-            color = t.str("color")?.takeIf { it.length == 6 }?.toLongOrNull(16)?.let { 0xFF000000 or it },
+            abbr = t.str("abbreviation") ?: t.str("shortDisplayName") ?: return null,
             logo = t.str("logo"),
             score = o.str("score"),
+            color = t.str("color")?.takeIf { it.length == 6 }?.toLongOrNull(16)?.let { 0xFF000000 or it },
         )
     }
 

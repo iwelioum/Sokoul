@@ -24,6 +24,8 @@ data class EventTeam(
     val abbr: String?,
     val logo: String?,
     val score: String? = null,
+    /** The club's colour (0xFFRRGGBB), when the provider gives one. */
+    val color: Long? = null,
 )
 
 data class SportEvent(
