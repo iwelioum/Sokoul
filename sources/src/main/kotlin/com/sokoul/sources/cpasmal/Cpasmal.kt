@@ -18,9 +18,6 @@ import okhttp3.FormBody
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import org.jsoup.Jsoup
-import java.text.Normalizer
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 /**
@@ -36,8 +33,6 @@ class Cpasmal(
     override val name = "Cpasmal"
     private val client = http.newBuilder().dns(dns).callTimeout(20, TimeUnit.SECONDS).followRedirects(true).build()
     private val noFollowClient = http.newBuilder().dns(dns).callTimeout(20, TimeUnit.SECONDS).followRedirects(false).build()
-    private val pages = ConcurrentHashMap<String, Pair<Long, String>>()
-    private val PRIORITY = listOf("voe", "uqload")
 
     override suspend fun find(query: SourceQuery): SourceResult = traced { links(query) }
 
@@ -51,123 +46,48 @@ class Cpasmal(
     private suspend fun movieLinks(title: String, year: String?): List<SourceLink>? {
         val pageUrl = search(title, year, "movie") ?: return null
         val html = get(pageUrl) ?: return null
-        val doc = Jsoup.parse(html, pageUrl)
-        val links = mutableListOf<SourceLink>()
-        for (el in doc.select(".liens-c .lien")) {
-            val onclick = el.attr("onclick")
-            val m = Regex("getxfield\\('([^']*)',\\s*'([^']*)',\\s*'([^']*)'\\)").find(onclick) ?: continue
-            val (id, xfield, token) = m.destructured
-            val lang = if (xfield.contains("vostfr", true)) "VOSTFR" else "VF"
-            val ajaxUrl = "$baseUrl/engine/ajax/getxfield.php?id=$id&xfield=$xfield&token=$token"
-            val ajaxHtml = get(ajaxUrl) ?: continue
-            val iframeSrc = Regex("src=\"([^\"]+)\"").find(ajaxHtml)?.groupValues?.get(1) ?: continue
-            links += SourceLink(name, hostOf(iframeSrc) ?: name, iframeSrc, audioLanguageOf(lang), null, LinkFormat.Embed)
+        val links = CpasmalSite.movieCalls(html).take(MAX_PLAYERS).mapNotNull { call ->
+            val ajax = get("$baseUrl/engine/ajax/getxfield.php?id=${enc(call.id)}&xfield=${enc(call.xfield)}&token=${enc(call.token)}") ?: return@mapNotNull null
+            val src = CpasmalSite.iframeSrc(ajax) ?: return@mapNotNull null
+            link(src, call.vostfr)
         }
-        return sortByPriority(links)
+        return CpasmalSite.sortByPriority(links)
     }
 
     private suspend fun seriesLinks(title: String, year: String?, season: Int, episode: Int): List<SourceLink>? {
         val showUrl = search(title, year, "tv") ?: return null
-        val showHtml = get(showUrl) ?: return null
-        val showDoc = Jsoup.parse(showHtml, showUrl)
-        val seasonUrl = showDoc.select(".th-seas").firstOrNull { el ->
-            Regex("^saison\\s+(\\d+)$", RegexOption.IGNORE_CASE)
-                .find(el.selectFirst(".th-count")?.text()?.trim() ?: "")
-                ?.groupValues?.get(1)?.toIntOrNull() == season
-        }?.closest("a")?.absUrl("href") ?: return null
-
-        val episodeUrl = "${seasonUrl.removeSuffix(".html")}/$episode-episode.html"
+        val seasonUrl = CpasmalSite.seasonUrl(get(showUrl) ?: return null, showUrl, season) ?: return null
+        val episodeUrl = CpasmalSite.episodeUrl(seasonUrl, episode)
         val epHtml = get(episodeUrl) ?: return null
-        val epDoc = Jsoup.parse(epHtml, episodeUrl)
-        val links = mutableListOf<SourceLink>()
-
-        for (el in epDoc.select(".liens-c .lien")) {
-            val onclick = el.attr("onclick")
-
-            // Redirect-style: getxfield(this, 'id', 'xfield', 'serial')
-            val redirectMatch = Regex("getxfield\\s*\\(\\s*this\\s*,\\s*'(\\d+)'\\s*,\\s*'(\\w+)'\\s*,\\s*'serial'").find(onclick)
-            if (redirectMatch != null) {
-                val (id, xfield) = redirectMatch.destructured
-                if (!Regex("_(vf|vostfr)$", RegexOption.IGNORE_CASE).containsMatchIn(xfield)) continue
-                val lang = if (xfield.endsWith("_vostfr", true)) "VOSTFR" else "VF"
-                val ajaxUrl = "$baseUrl/episode/$id/$xfield"
-                val location = getRedirectLocation(ajaxUrl)
-                if (location != null && location.startsWith("http")) {
-                    links += SourceLink(name, hostOf(location) ?: name, location, audioLanguageOf(lang), null, LinkFormat.Embed)
-                }
-                continue
-            }
-
-            // playEpisode style
-            val playMatch = Regex("playEpisode\\(this,\\s*'([^']*)',\\s*'([^']*)'\\)").find(onclick) ?: continue
-            val (id, xfield) = playMatch.destructured
-            val lang = if (xfield.contains("vostfr", true)) "VOSTFR" else "VF"
-            val form = FormBody.Builder().add("id", id).add("xfield", xfield).add("action", "playEpisode").build()
-            val ajaxHtml = post("$baseUrl/engine/inc/serial/app/ajax/Season.php", form, episodeUrl) ?: continue
-            val iframeSrc = Jsoup.parse(ajaxHtml).selectFirst("iframe[src]")?.attr("src") ?: continue
-            links += SourceLink(name, hostOf(iframeSrc) ?: name, iframeSrc, audioLanguageOf(lang), null, LinkFormat.Embed)
+        val links = CpasmalSite.episodeCalls(epHtml).take(MAX_PLAYERS).mapNotNull { call ->
+            val src = if (call.redirect) {
+                getRedirectLocation("$baseUrl/episode/${enc(call.id)}/${enc(call.xfield)}")?.takeIf { it.startsWith("http") }
+            } else {
+                val form = FormBody.Builder().add("id", call.id).add("xfield", call.xfield).add("action", "playEpisode").build()
+                post("$baseUrl/engine/inc/serial/app/ajax/Season.php", form, episodeUrl)?.let(CpasmalSite::iframeSrc)
+            } ?: return@mapNotNull null
+            link(src, call.vostfr)
         }
-        return sortByPriority(links)
+        return CpasmalSite.sortByPriority(links)
     }
 
+    private fun link(url: String, vostfr: Boolean) =
+        SourceLink(name, hostOf(url) ?: name, url, audioLanguageOf(if (vostfr) "VOSTFR" else "VF"), null, LinkFormat.Embed)
+
+    private fun enc(v: String) = java.net.URLEncoder.encode(v, "UTF-8")
+
+    private fun searchForm(story: String) = FormBody.Builder()
+        .add("do", "search").add("subaction", "search")
+        .add("search_start", "1").add("full_search", "0").add("story", story).build()
+
     private suspend fun search(title: String, year: String?, type: String): String? {
-        val norm = normalize(title)
-        val form = FormBody.Builder()
-            .add("do", "search").add("subaction", "search")
-            .add("search_start", "1").add("full_search", "0").add("story", title).build()
-        val html = post("$baseUrl/index.php", form, "$baseUrl/") ?: return null
-        val doc = Jsoup.parse(html, baseUrl)
-
-        data class Scored(val url: String, val score: Int)
-        val results = mutableListOf<Scored>()
-
-        for (el in doc.select("div.thumb")) {
-            val link = el.selectFirst("a.th-img")?.absUrl("href") ?: continue
-            val tText = normalize(el.selectFirst(".th-desc .th-capt")?.text()?.replace(Regex("\\s*\\(\\d{4}\\)\\s*"), " ")?.trim() ?: continue)
-            val yText = el.selectFirst(".th-desc .th-year")?.text()?.trim()
-            val isSerie = el.selectFirst(".th-Serie") != null
-            val isMovie = el.selectFirst(".th-Film") != null
-            if (type == "movie" && !isMovie) continue
-            if (type == "tv" && !isSerie) continue
-
-            var score = when {
-                tText == norm -> 100
-                tText.startsWith("$norm ") -> (50 * (norm.length.toDouble() / tText.length)).toInt().coerceIn(5, 50)
-                tText.endsWith(" $norm") -> (50 * (norm.length.toDouble() / tText.length)).toInt().coerceIn(5, 50)
-                tText.contains(norm) -> 5
-                norm.contains(tText) -> 3
-                else -> continue
-            }
-            if (year != null && yText != null) {
-                val diff = kotlin.math.abs((yText.replace(Regex("\\D"), "").toIntOrNull() ?: 0) - (year.toIntOrNull() ?: 0))
-                score += when {
-                    diff == 0 -> 50; diff == 1 -> 20; diff > 5 -> -100; else -> -30
-                }
-            }
-            if (score > 0) results += Scored(link, score)
-        }
-
-        val best = results.maxByOrNull { it.score }
+        val html = post("$baseUrl/index.php", searchForm(title), "$baseUrl/") ?: return null
+        val best = CpasmalSite.best(html, baseUrl, title, year, type)
         if (best != null && best.score >= 20) return best.url
-
-        // Retry with year appended
-        if (year != null && (best == null || best.score < 140)) {
-            val form2 = FormBody.Builder()
-                .add("do", "search").add("subaction", "search")
-                .add("search_start", "1").add("full_search", "0").add("story", "$title $year").build()
-            val html2 = post("$baseUrl/index.php", form2, "$baseUrl/") ?: return best?.url
-            val doc2 = Jsoup.parse(html2, baseUrl)
-            for (el in doc2.select("div.thumb")) {
-                val link = el.selectFirst("a.th-img")?.absUrl("href") ?: continue
-                val tText = normalize(el.selectFirst(".th-desc .th-capt")?.text()?.replace(Regex("\\s*\\(\\d{4}\\)\\s*"), " ")?.trim() ?: continue)
-                if (tText == norm || tText.startsWith("$norm ") || tText.endsWith(" $norm")) {
-                    val isSerie = el.selectFirst(".th-Serie") != null
-                    val isMovie = el.selectFirst(".th-Film") != null
-                    if (type == "movie" && !isMovie) continue
-                    if (type == "tv" && !isSerie) continue
-                    return link
-                }
-            }
+        // A second search with the year, for the titles too common to come up first.
+        if (year != null) {
+            val html2 = post("$baseUrl/index.php", searchForm("$title $year"), "$baseUrl/") ?: return best?.url
+            CpasmalSite.closeMatch(html2, baseUrl, title, type)?.let { return it }
         }
         return best?.url
     }
@@ -218,13 +138,8 @@ class Cpasmal(
         }
     }
 
-    private fun sortByPriority(links: List<SourceLink>): List<SourceLink> = links.sortedBy { link ->
-        val host = hostOf(link.url) ?: ""
-        val idx = PRIORITY.indexOfFirst { host.contains(it, true) }
-        if (idx >= 0) idx else PRIORITY.size
+    private companion object {
+        /** Each player costs one AJAX call: a page listing dozens is cut here. */
+        const val MAX_PLAYERS = 12
     }
-
-    private fun normalize(str: String): String = Normalizer.normalize(str.lowercase(), Normalizer.Form.NFD)
-        .replace(Regex("[\\p{InCombiningDiacriticalMarks}]"), "")
-        .replace(Regex("[:\\s\\-.,!?'\"()]+"), " ").replace(Regex("\\s+"), " ").trim()
 }
