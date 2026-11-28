@@ -1,12 +1,15 @@
 package com.sokoul.pc.live.sport
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.testTag
@@ -52,13 +55,20 @@ internal fun TeamPanel(team: TeamRef, sheets: TeamSheets, spoilerFree: Boolean, 
     val loaded by produceState<TeamSheet?>(null, team.id, team.league) { value = sheets.load(team.league, team.id) }
     var revealed by remember(team.id) { mutableStateOf(false) }
     val hidden = spoilerFree && !revealed
+    // The loading row goes away when the sheet arrives, and its focus went to the page behind: asked back each time.
+    val rows = remember { FocusRequester() }
+    LaunchedEffect(loaded) {
+        withFrameNanos { }
+        withFrameNanos { }
+        runCatching { rows.requestFocus() }
+    }
     Box(
         Modifier.fillMaxSize().background(Color(0xB3000000))
             .onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.Escape) { onClose(); true } else false },
         contentAlignment = Alignment.Center,
     ) {
         TvPanel(team.name, team.league.label, Modifier.testTag("team-panel"), width = 900.dp, height = 960.dp) {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.focusRequester(rows).focusGroup().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 val sheet = loaded
                 if (sheet == null) {
                     TvPanelNotice(L("Loading the team…", "Chargement de l'équipe…").text())
