@@ -144,6 +144,10 @@ internal fun SportHome(
     }
     var watching by remember(profile.id) { mutableStateOf<SportMatch?>(null) }
     var choiceRevision by remember { mutableIntStateOf(0) }
+    var scoreBar by remember {
+        mutableStateOf(SportOnScreen.barOn(deps.db.setting(SportOnScreen.BAR_SETTING)) to
+            com.sokoul.iptv.data.sport.ScoreTimeline.delay(deps.db.setting(SportOnScreen.DELAY_SETTING)))
+    }
     // The followed teams, kept per profile: their matches get a row of their own.
     var favourites by remember(profile.id) {
         mutableStateOf(com.sokoul.iptv.data.sport.FavouriteTeams.of(deps.db.setting(com.sokoul.iptv.data.sport.FavouriteTeams.setting(profile.id))))
@@ -240,7 +244,10 @@ internal fun SportHome(
                     deps.db.putSetting(com.sokoul.iptv.data.sport.SpoilerPolicy.key(profile.id), if (on) "1" else null)
                 },
                 onChooseChannel = { c -> choices.choose(profile.id, m, c.id); choiceRevision++ },
-                onChannel = { opened = null; playChannel(it) },
+                onChannel = { opened = null; SportOnScreen.followed = SportOnScreen.Followed(m, it.id); playChannel(it) },
+                scoreBar = scoreBar,
+                onScoreBar = { on -> scoreBar = on to scoreBar.second; deps.db.putSetting(SportOnScreen.BAR_SETTING, if (on) null else "0") },
+                onScoreDelay = { s -> scoreBar = scoreBar.first to s; deps.db.putSetting(SportOnScreen.DELAY_SETTING, s.toString()) },
                 onWhereToWatch = { watching = m },
                 favourites = favourites,
                 onFollow = { team ->
@@ -283,7 +290,7 @@ internal fun SportHome(
             }
         })
         watching?.let { m ->
-            WhereToWatch(deps, m, source, channels, onClose = { watching = null }, onChannel = { watching = null; opened = null; playChannel(it) }) { id, stream, title ->
+            WhereToWatch(deps, m, source, channels, onClose = { watching = null }, onChannel = { watching = null; opened = null; SportOnScreen.followed = SportOnScreen.Followed(m, it.id); playChannel(it) }) { id, stream, title ->
                 onPlay(id, stream, title, m.home.logo) { deps.profiles.current.id == profile.id && !deps.profiles.current.kids }
             }
         }

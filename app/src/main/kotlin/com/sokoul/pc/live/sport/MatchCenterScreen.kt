@@ -78,6 +78,10 @@ internal fun MatchCenterScreen(
     /** Whether a reminder is set for this channel at kick-off; null when this screen cannot set one. */
     reminded: ((Channel) -> Boolean)? = null,
     onRemind: (Channel) -> Unit = {},
+    /** The score bar over the channel: on or off, and its delay in seconds; null hides both rows. */
+    scoreBar: Pair<Boolean, Int>? = null,
+    onScoreBar: (Boolean) -> Unit = {},
+    onScoreDelay: (Int) -> Unit = {},
 ) {
     var refresh by remember { mutableIntStateOf(0) }
     val loaded by produceState<Sourced<MatchDetail>?>(null, m.id, refresh) {
@@ -155,6 +159,16 @@ internal fun MatchCenterScreen(
                         if (on) L("Reminder set", "Rappel activé").text() else L("Remind me at kick-off", "Me le rappeler au coup d'envoi").text(),
                         TvCatalog.shortLabel(best.name), Modifier.testTag("match-center-remind"), trailing = if (on) "✓" else null,
                     ) { onRemind(best) }
+                }
+                if (status != EventStatus.Finished && scoreBar != null && !spoilers.enabled) {
+                    val (on, seconds) = scoreBar
+                    TvSectionLabel(L("SCORE OVER THE PICTURE", "SCORE SUR LA VIDÉO").text(), Modifier.padding(top = 12.dp))
+                    TvActionRow(L("Show the score", "Afficher le score").text(), null, Modifier.testTag("match-center-bar"), trailing = if (on) "✓" else null) { onScoreBar(!on) }
+                    if (on) TvActionRow(
+                        L("Match my video", "Caler sur ma vidéo").text(),
+                        L("The score waits for a picture that runs late", "Le score attend une image en retard").text(),
+                        Modifier.testTag("match-center-delay"), trailing = "$seconds s",
+                    ) { onScoreDelay(com.sokoul.iptv.data.sport.ScoreTimeline.next(seconds)) }
                 }
                 TvSectionLabel(L("YOUR TEAMS", "VOS ÉQUIPES").text(), Modifier.padding(top = 12.dp))
                 listOf(m.home.name, m.away.name).forEach { team ->
