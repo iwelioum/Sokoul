@@ -3,12 +3,11 @@ import { t, shortDate } from '../i18n.js';
 import { user } from '../store.js';
 import { h, icon, problem, skeletonLines, setTitle, serviceName } from '../ui.js';
 
-const CONTENT = ['iptv', 'realdebrid', 'subtitles', 'mainapi'];
+const CONTENT = ['iptv', 'realdebrid', 'subtitles'];
 const SUBTITLES = ['opensubtitles', 'subdl'];
-const GLYPHS = { iptv: 'screen', realdebrid: 'film', subtitles: 'layers', mainapi: 'server', tmdb: 'film' };
+const GLYPHS = { iptv: 'screen', realdebrid: 'film', subtitles: 'layers', tmdb: 'film' };
 
 function state(credential, guide) {
-  if (guide.id === 'mainapi') return t('managedServer');
   if (!guide.editable) return t('noKeyRequired');
   if (!credential && guide.lentBy) return t('lentBy', { name: guide.lentBy });
   if (!credential) return t('notSet');
@@ -259,7 +258,7 @@ function lendPanel(guide, loans, signal) {
 function details(guide, credential, signal, loans) {
   const borrowed = loans?.received.find((loan) => loan.service === guide.id);
   // Real-Debrid allows one public IP at a time: a lent account gets its owner banned (KeyLoans.NOT_LENDABLE).
-  const canLend = loans?.mayLend && credential?.verdict === 'accepted' && guide.id !== 'mainapi' && guide.id !== 'realdebrid';
+  const canLend = loans?.mayLend && credential?.verdict === 'accepted' && guide.id !== 'realdebrid';
   return [h('h1.page-title', guide.name), h('p.lead', guide.adds),
     borrowed && !credential ? h('p.lead.borrowed-note', t('usingLentKey', { name: borrowed.lenderName })) : null,
     ...keySetup(guide, credential, signal),

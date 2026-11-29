@@ -19,7 +19,7 @@ data class WebServiceGuide(
 
 fun webServiceGuides(language: String): List<WebServiceGuide> {
     fun GuideText.local() = if (language == "fr-FR") fr else en
-    return ServiceGuides.all.filter { it.id in Vault.SERVICES || it.id in setOf("tvmaze", "mainapi") }.map {
+    return ServiceGuides.all.filter { it.id in Vault.SERVICES || it.id == "tvmaze" }.map {
         WebServiceGuide(it.id, it.name, it.adds.local(), it.cost.local(), it.steps.map { step -> step.local() },
             it.link, it.linkLabel?.local(), it.privacy.local(), it.id in Vault.SERVICES)
     }

@@ -44,8 +44,11 @@ val generateDesktopKeys = tasks.register("generateDesktopKeys") {
     doLast {
         val p = Properties()
         if (props.isFile && !noKeys) props.inputStream().use { p.load(it) }
+        // The retired legacy backend's key and address (API/, removed 2026-11-28) never go into a build again.
+        val retired = setOf("mainapi", "mainapi_url")
         val keys = p.stringPropertyNames().filter { it.startsWith("sokoul.key.") }.sorted()
             .associate { it.removePrefix("sokoul.key.") to p.getProperty(it).trim() }
+            .filterKeys { it !in retired }
         fun esc(s: String) = s.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$")
         val body = keys.entries.joinToString(",\n") { (k, v) -> "        \"${esc(k)}\" to \"${esc(v)}\"" }
         val out = keysDir.get().file("com/sokoul/desktop/data/DesktopKeys.kt").asFile

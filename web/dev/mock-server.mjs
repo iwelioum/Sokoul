@@ -208,11 +208,11 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const mockGuides = [
   ['iptv', 'IPTV'], ['realdebrid', 'Real-Debrid'], ['opensubtitles', 'OpenSubtitles'],
-  ['subdl', 'Subdl'], ['mainapi', 'Serveur Sokoul'], ['tmdb', 'TMDB'], ['omdb', 'OMDb'],
+  ['subdl', 'Subdl'], ['tmdb', 'TMDB'], ['omdb', 'OMDb'],
   ['fanart', 'fanart.tv'], ['tvdb', 'TheTVDB'], ['tvmaze', 'TVmaze'], ['watchmode', 'Watchmode'],
   ['tastedive', 'TasteDive'], ['motn', 'Movie of the Night'],
 ].map(([id, name]) => ({
-  id, name, editable: !['tvmaze', 'mainapi'].includes(id),
+  id, name, editable: id !== 'tvmaze',
   adds: `Configurer ${name} dans Sokoul.`, steps: ['Saisissez un identifiant de démonstration.'],
   privacy: 'Ce serveur de développement conserve uniquement le masque.',
 }));
